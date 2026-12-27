@@ -121,7 +121,7 @@ main .page{padding-block:clamp(30px,4vw,58px) 52px}
 .page .chapter-link:after{content:"↗";grid-column:3;grid-row:1;color:var(--orange);font-size:14px;text-align:right}
 .page .chapter-link>span:nth-child(2){column-gap:8px}
 .page .chapter-link>span:nth-child(2)>strong{flex-basis:256px}
-.page .step-body p.artifact{border-color:#ed791c;background:#ffebd7;color:#9a4108}
+.page .step-body a.artifact{border-color:#ed791c;background:#ffebd7;color:#9a4108}
 .page .stage.finish .step-body{grid-column:2;grid-row:1;align-self:center}
 .page .stage.finish .step-marker{grid-column:1;grid-row:1}
 .page .stage.finish{padding-block:17px 9px}
@@ -166,6 +166,10 @@ main .page{padding-block:clamp(30px,4vw,58px) 52px}
 <div class="method" aria-label="Projektový plán">
 <!--STAGES-->
 </div></div></main>
+<dialog class="reader" id="final-spec" aria-labelledby="final-title">
+<div class="reader-bar"><strong>Packeta CRM</strong><button id="back-map">← Zpět na mapu</button></div>
+<article class="doc-chapter final-copy"><h1 id="final-title">Ucelená verze produktové specifikace</h1><p>Dokument bude k dispozici po dokončení revize v bodě 4.</p></article>
+</dialog>
 <dialog class="reader" id="reader" aria-label="Výchozí produktová specifikace">
 <div class="reader-bar"><strong>Výchozí produktová specifikace</strong><div class="tools"><button class="live-toggle" aria-pressed="false">Upravit texty</button><button class="export" hidden>Stáhnout texty</button></div><button type="button" id="close-reader" aria-label="Zavřít dokument">Zavřít ×</button><div id="format" role="group" aria-label="Formátování textu" hidden><button type="button" data-cmd="bold" aria-pressed="false"><b>Tučně</b></button><button type="button" data-cmd="insertUnorderedList" aria-pressed="false">• Odrážky</button><button type="button" data-cmd="formatBlock" aria-pressed="false">Nadpis</button></div><small role="status" class="notice" hidden></small></div>
 <div class="reader-layout"><nav class="reader-nav" aria-label="Části"><!--TABS--></nav><div class="reader-content">
@@ -176,6 +180,10 @@ main .page{padding-block:clamp(30px,4vw,58px) 52px}
 <div class="writing"><small id="saved" role="status"></small><div id="fields"></div></div>
 </dialog>
 <style>
+.artifact{text-decoration:none}
+.artifact:after{content:"↗"}
+.artifact:hover{text-decoration:underline}
+.final-copy{max-width:850px;margin:7vh auto;padding:0 24px}
 #edit{float:right;background:none;color:var(--orange);border:0;padding:4px 0 5px 8px;font-size:14px;text-decoration:underline;text-underline-offset:4px}
 #editor .reader-bar{justify-content:flex-end;flex-wrap:wrap;gap:8px}
 #part{margin-right:auto;max-width:100%;padding:8px;font:inherit;border:0;border-radius:3px;background:var(--paper)}
@@ -246,7 +254,26 @@ function showChapter(n, focus=true){
 function go(n){history.pushState(null,'','#cast-'+n);showChapter(n)}
 function closeReader(){if(reader.open)reader.close();document.body.style.overflow='';if(lastTrigger)lastTrigger.focus({preventScroll:true})}
 function goAbout(){history.pushState(null,'','#about');closeReader()}
+const finalSpec=document.getElementById('final-spec');
+function returnToMap(){
+ history.pushState(null,'','#krok-4');
+ finalSpec.close();document.body.style.overflow='';
+ document.querySelector('.artifact').focus({preventScroll:true});
+}
+if(finalSpec){
+ document.getElementById('back-map').onclick=returnToMap;
+ finalSpec.addEventListener('cancel',e=>{e.preventDefault();returnToMap()});
+ document.querySelector('.artifact').addEventListener('click',e=>{
+  if(e.target.closest('[contenteditable]'))e.preventDefault();
+ });
+}
 function followHash(){
+ if(finalSpec?.open&&location.hash!=='#ucelena-specifikace'){finalSpec.close();document.body.style.overflow=''}
+ if(finalSpec&&location.hash==='#ucelena-specifikace'){
+  closeReader();
+  if(!finalSpec.open)finalSpec.showModal();
+  document.body.style.overflow='hidden';return;
+ }
   const match=location.hash.match(/^#(?:cast|kapitola)-([1-6])$/);
   if(match)showChapter(Number(match[1]),false);else closeReader()
 }
@@ -266,7 +293,7 @@ function initEditor(){
  document.querySelectorAll('aside a').forEach(a=>a.addEventListener('click',()=>a.blur()));
  const key='packeta-rich-draft-1';
  const rows=[...document.querySelectorAll('.chapter-link')];
- const groups=[...['.subtitle,.principle h2,.principle p,.step-body h2,.step-body>p,.release .label,.chapter-link>span:nth-child(2)>strong,.chapter-link>span:nth-child(2)>small,.cycle-node,.feedback span:first-child,.cycle-ok span,.prompt,.cycle-ok small:not(:empty)'].map(q=>[...document.querySelectorAll(q)]),...docs.map(d=>[...d.querySelectorAll('p:not(.doc-eyebrow),h3,li')])];
+ const groups=[...['.subtitle,.principle h2,.principle p,.step-body h2,.step-body>p,.step-body>.artifact span,.release .label,.chapter-link>span:nth-child(2)>strong,.chapter-link>span:nth-child(2)>small,.cycle-node,.feedback span:first-child,.cycle-ok span,.prompt,.cycle-ok small:not(:empty)'].map(q=>[...document.querySelectorAll(q)]),...docs.map(d=>[...d.querySelectorAll('p:not(.doc-eyebrow),h3,li')])];
  rows.forEach(row=>row.addEventListener('mouseenter',()=>row.querySelector('.preview-copy').scrollTop=0));
  const originals=groups.map(g=>g.map(el=>el.textContent));
  let draft={};
@@ -282,6 +309,7 @@ function initEditor(){
   }
  }catch{}
  function sync(){
+  by('final-title').textContent=document.querySelector('.artifact span').textContent;
   rows.forEach((row,i)=>{
    const title=row.querySelector('strong').textContent;
    const heading=docs[i].querySelector('h1');
