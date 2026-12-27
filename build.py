@@ -59,11 +59,11 @@ milestones={
 for n,title,body,ver,q in [
 (5,'Vývoj první verze aplikace','<p>AI vývoj a testování, zda vše funguje a odpovídá produktové specifikaci.</p>','První funkční verze',''),
 (6,'Konfrontace s původním zadáním','<p>Nyní konečně – vyhodnocení, zda aplikace plně řeší všechny body zadání. Náprava částečného nebo chybějícího pokrytí zadání.</p>','Upravená aplikace','Soulad se zadáním'),
-(7,'Doplnění datového modelu a dat','<p>Průzkum a vyhledání skutečných dat.</p><p>Uživatelé, role, zákazníci, firmy, kontakty, podrobné údaje, vazby a historie práce. Oddělení skutečných údajů od fiktivních vztahů a historie.</p>','Aplikace s daty','Ověřené vazby a data'),
+(7,'Doplnění datového modelu a dat','<p>Naplnění aplikace co možná nejvíce reálnými daty</p><p>Uživatelé, role, zákazníci, kontakty, detaily zákazníků, aktivity</p>','Aplikace s daty','Ověřené vazby a data'),
 (8,'Srovnání s konkurenčními produkty','<p>Výběr deseti nejúspěšnějších konkurenčních komerčních produktů. Analýza jejich funkcionalit, struktury a způsobu práce. Porovnání a vytvoření seznamu položek k doplnění.</p>','Rozšířená aplikace','Ověřené doplnění')]:
     a.append(stage(n,title,body+milestones.get(n,'')+cycle(n,ver,q),'iterative'))
 a.append(stage(9,'“Finální” verze aplikace','','finish'))
-a.append(stage(10,'Průběžné vylepšování','<p>Podněty z každodenní práce s aplikací, výběr změn a opakované ověřování jejich přínosu v praxi.</p>'+cycle(10,'Aktuální funkční aplikace',''),'iterative'))
+a.append(stage(10,'Průběžné vylepšování a konstrukce výhledového backlogu','<p>Podněty z každodenní práce s aplikací, výběr změn a opakované ověřování jejich přínosu v praxi.</p>'+cycle(10,'Aktuální funkční aplikace',''),'iterative'))
 template=(base/'template.html').read_text()
 htmlout=template.replace('<!--STAGES-->','\n'.join(a)).replace('<!--DOCS-->',docs).replace('<!--TABS-->',tabs)
 (base/'index.html').write_text(htmlout)
