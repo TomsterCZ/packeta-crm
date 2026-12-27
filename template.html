@@ -167,7 +167,7 @@ main .page{padding-block:clamp(30px,4vw,58px) 52px}
 <!--STAGES-->
 </div></div></main>
 <dialog class="reader" id="reader" aria-label="Výchozí produktová specifikace">
-<div class="reader-bar"><strong>Výchozí produktová specifikace</strong><div class="tools"><button class="live-toggle" aria-pressed="false">Upravit texty</button><button class="export" hidden>Stáhnout texty</button></div><button type="button" id="close-reader" aria-label="Zavřít dokument">Zavřít ×</button><small role="status" class="notice" hidden></small></div>
+<div class="reader-bar"><strong>Výchozí produktová specifikace</strong><div class="tools"><button class="live-toggle" aria-pressed="false">Upravit texty</button><button class="export" hidden>Stáhnout texty</button></div><button type="button" id="close-reader" aria-label="Zavřít dokument">Zavřít ×</button><div id="format" role="group" aria-label="Formátování textu" hidden><button type="button" data-cmd="bold" aria-pressed="false"><b>Tučně</b></button><button type="button" data-cmd="insertUnorderedList" aria-pressed="false">• Odrážky</button><button type="button" data-cmd="formatBlock" aria-pressed="false">Nadpis</button></div><small role="status" class="notice" hidden></small></div>
 <div class="reader-layout"><nav class="reader-nav" aria-label="Části"><!--TABS--></nav><div class="reader-content">
 <!--DOCS-->
 <div class="reader-paging"><button type="button" id="prev">← Předchozí část</button><button type="button" id="next">Další část →</button></div></div></div></dialog>
@@ -202,6 +202,29 @@ body.live .chapter-link:hover{background:transparent}
 body.live .chapter-link:after{cursor:pointer}
 .reader .doc-chapter :is(p,li,h1,h3),.preview-copy>span,.page .step-body p{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:900px){.page-head .tools{float:none;margin:0 0 10px}#reader .reader-bar strong{width:100%}#reader .tools{margin-left:0;gap:7px}#reader .reader-bar{gap:6px;justify-content:space-between}#reader .reader-bar button{padding:5px 7px;font-size:12px}.reader-nav{top:150px}}
+.doc-chapter{font-size:15px;line-height:1.42}
+.doc-chapter h1{font-size:clamp(28px,4vw,39px);margin-bottom:14px}
+.doc-chapter h3{font-size:19px;margin:21px 0 6px}
+.doc-chapter p,.prose div{margin:0 0 10px}
+.doc-chapter li{padding-bottom:5px}
+.doc-chapter ul{margin:6px 0 10px;padding-left:21px}
+.prose{min-height:6em;overflow-wrap:anywhere;white-space:pre-wrap}
+.prose:focus{outline:none}
+.prose [style],.prose *{scroll-margin-top:180px}
+.prose[contenteditable]{cursor:text;caret-color:var(--orange)}
+.prose[contenteditable] :is(h3,p,li,div){cursor:text}
+.preview-copy :is(p,h3,ul,li,div){color:inherit;font-size:inherit;line-height:inherit;margin:0 0 5px}
+.preview-copy .preview-h3{font-size:12px;color:#9e3812;margin-top:10px}
+.preview-copy ul{list-style:none;padding:0}
+.preview-copy li{border:0}
+.preview-copy strong{display:inline;font-size:inherit}
+#format{display:flex;gap:6px;flex-basis:100%}
+#reader #format button{font-size:13px;padding:4px 10px}
+#format button[aria-pressed=true]{background:var(--pale);color:#70240b}
+#reader .notice{line-height:1.2;padding:0}
+body.live #reader .reader-nav{top:165px}
+body.live .doc-chapter h1{scroll-margin-top:185px}
+@media(max-width:700px){.doc-chapter h3{font-size:18px}#reader #format button{padding:5px 8px}#reader .notice{font-size:11px}.prose{scroll-margin-top:210px}}
 </style>
 <script>
 'use strict';
@@ -241,7 +264,7 @@ function initEditor(){
  const by=id=>document.getElementById(id), editor=by('editor'), fields=by('fields'), part=by('part'), status=by('saved');
  if(!editor)return;
  document.querySelectorAll('aside a').forEach(a=>a.addEventListener('click',()=>a.blur()));
- const key='packeta-text-draft-green-loop';
+ const key='packeta-rich-draft-1';
  const rows=[...document.querySelectorAll('.chapter-link')];
  const groups=[...['.subtitle,.principle h2,.principle p,.step-body h2,.step-body>p,.release .label,.chapter-link>span:nth-child(2)>strong,.chapter-link>span:nth-child(2)>small,.cycle-node,.feedback span:first-child,.cycle-ok span,.prompt,.cycle-ok small:not(:empty)'].map(q=>[...document.querySelectorAll(q)]),...docs.map(d=>[...d.querySelectorAll('p:not(.doc-eyebrow),h3,li')])];
  rows.forEach(row=>row.addEventListener('mouseenter',()=>row.querySelector('.preview-copy').scrollTop=0));
@@ -251,12 +274,10 @@ function initEditor(){
   const current=localStorage.getItem(key);
   if(current)draft=JSON.parse(current);
   else{
-   const old=JSON.parse(localStorage.getItem('packeta-text-draft-releases')||localStorage.getItem('packeta-text-draft-circles')||localStorage.getItem('packeta-text-draft-six-parts')||'{}');
-   const positions=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,-1,-1,-1,-1,67,-1,69];
+   const old=JSON.parse(localStorage.getItem('packeta-text-draft-green-loop')||'{}');
    for(const [id,v] of Object.entries(old)){
-    const [i,j]=id.split('-').map(Number);
-    if(i>0&&typeof v==='string')draft[id]=v.replace(/^[1-6]\.(?=\d+\.)/,['','I.','II.','III.','IV.','V.','VI.'][i]);
-    if(i===0&&positions[j]>=0&&localStorage.getItem('packeta-text-draft-releases'))draft['0-'+positions[j]]=v;
+    const i=Number(id.split('-')[0]);
+    if(i!==1&&i!==4&&typeof v==='string')draft[id]=v;
    }
   }
  }catch{}
@@ -267,13 +288,7 @@ function initEditor(){
    if(heading.textContent!==title)heading.textContent=title;
    nav[i].lastChild.textContent=' '+title;
    row.querySelector('.hover-preview strong').textContent=title;
-   const preview=row.querySelector('.preview-copy');
-   preview.replaceChildren(...groups[i+1].map(el=>{
-    const block=document.createElement('span');
-    block.className='preview-'+el.localName;
-    block.textContent=el.textContent;
-    return block;
-   }));
+   refreshPreview(i);
    const name=row.querySelector('.chapter-number').textContent+' '+title;
    if(!part.options[i+1])part.add(new Option(name));else part.options[i+1].text=name;
   });
@@ -284,11 +299,97 @@ function initEditor(){
   else el.textContent=value;
  }
  groups.forEach((g,i)=>g.forEach((el,j)=>{const v=draft[i+'-'+j];if(typeof v==='string')replace(el,v)}));
+ const bodies=docs.map(doc=>doc.querySelector('.prose'));
+ const toolbar=by('format');
+ function clean(root){
+  const result=document.createElement('div');
+  function copy(src,dst){
+   for(const child of src.childNodes){
+    if(child.nodeType===3){dst.append(child.data);continue}
+    if(child.nodeType!==1)continue;
+    const tag=child.localName;
+    if(['script','style','iframe','object','svg'].includes(tag))continue;
+    const safe=tag==='b'?'strong':tag==='span'&&['bold','700'].includes(child.style.fontWeight)?'strong':tag;
+    if(!['strong','p','div','br','ul','li','h3'].includes(safe)){copy(child,dst);continue}
+    const el=document.createElement(safe);copy(child,el);dst.append(el);
+   }
+  }
+  copy(root,result);
+  return result;
+ }
+ function markdown(el){
+  if(el.nodeType===3)return el.data;
+  const t=[...el.childNodes].map(markdown).join('');
+  switch(el.localName){
+   case 'br':return '\n';
+   case 'strong':return t?'**'+t+'**':'';
+   case 'h3':return '## '+t.trim()+'\n\n';
+   case 'li':return '- '+t.trim()+'\n';
+   case 'ul':return '\n'+t+'\n';
+   case 'div':case 'p':return t+'\n\n';
+   default:return t;
+  }
+ }
+ function refreshPreview(i){
+  const preview=rows[i].querySelector('.preview-copy');
+  const safe=clean(bodies[i]);
+  safe.querySelectorAll('p,div,h3,li').forEach(el=>el.className='preview-'+el.localName);
+  preview.replaceChildren(...safe.childNodes);
+ }
+ function storeBody(i){
+  draft['body-'+i]=clean(bodies[i]).innerHTML;
+  refreshPreview(i);save();
+ }
+ bodies.forEach((body,i)=>{
+  const html=draft['body-'+i];
+  if(typeof html==='string'){
+   const template=document.createElement('template');template.innerHTML=html;
+   body.replaceChildren(...clean(template.content).childNodes);
+  }
+  body.addEventListener('input',()=>storeBody(i));
+  body.addEventListener('drop',e=>e.preventDefault());
+  body.addEventListener('paste',e=>{
+   e.preventDefault();
+   document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));
+  });
+ });
+ function currentBlock(){
+  const node=window.getSelection()?.anchorNode;
+  return (node?.nodeType===3?node.parentElement:node)?.closest('h3');
+ }
+ let lastRange;
+ document.addEventListener('selectionchange',()=>{
+  if(toolbar.hidden)return;
+  const sel=window.getSelection();
+  if(!sel?.rangeCount||!bodies[selected-1].contains(sel.anchorNode))return;
+  lastRange=sel.getRangeAt(0).cloneRange();
+  for(const b of toolbar.querySelectorAll('button')){
+   const active=b.dataset.cmd==='formatBlock'?!!currentBlock():document.queryCommandState(b.dataset.cmd);
+   b.setAttribute('aria-pressed',String(active));
+  }
+ });
+ toolbar.querySelectorAll('button').forEach(b=>{
+  b.onmousedown=e=>e.preventDefault();
+  b.onclick=()=>{
+   const body=bodies[selected-1],sel=window.getSelection();
+   if(!body.contains(sel.anchorNode)){
+    body.focus({preventScroll:true});
+    if(lastRange&&body.contains(lastRange.commonAncestorContainer)){
+     sel.removeAllRanges();sel.addRange(lastRange);
+    }
+   }
+   if(!body.contains(sel.anchorNode)||!body.contains(sel.focusNode))return;
+   const cmd=b.dataset.cmd;
+   document.execCommand(cmd,false,cmd==='formatBlock'?(currentBlock()?'p':'h3'):null);
+   storeBody(selected-1);
+  };
+ });
+
  sync();
  const switches=[...document.querySelectorAll('.live-toggle')];
  const notices=[...document.querySelectorAll('.notice')];
  const exports=[...document.querySelectorAll('.export')];
- const targets=groups.flatMap((g,i)=>g.map((el,j)=>({el,id:i+'-'+j,source:el})));
+ const targets=groups.slice(0,1).flatMap((g,i)=>g.map((el,j)=>({el,id:i+'-'+j,source:el})));
  docs.forEach((doc,i)=>{
   const source=rows[i].querySelector('strong');
   targets.push({el:doc.querySelector('h1'),source,id:'0-'+groups[0].indexOf(source)});
@@ -298,13 +399,18 @@ function initEditor(){
   notices.forEach(el=>el.textContent=msg);
  }
  function save(){
-  try{localStorage.setItem(key,JSON.stringify(draft));announce('Uloženo v tomto prohlížeči. Pro zveřejnění stáhni texty a pošli je do chatu.')}
+  try{localStorage.setItem(key,JSON.stringify(draft));announce('Uloženo v tomto prohlížeči. Pro zveřejnění stáhni texty.')}
   catch{announce('Uložení se nezdařilo. Stáhni texty před zavřením stránky.')}
  }
  function toggle(){
   const on=document.body.classList.toggle('live');
   switches.forEach(b=>{b.textContent=on?'Hotovo':'Upravit texty';b.setAttribute('aria-pressed',String(on))});
   [...notices,...exports].forEach(el=>el.hidden=!on);
+  toolbar.hidden=!on;
+  bodies.forEach(el=>{
+   if(on)el.setAttribute('contenteditable','true');
+   else el.removeAttribute('contenteditable');
+  });
   targets.forEach(({el})=>{
    if(on)el.setAttribute('contenteditable','plaintext-only');
    else el.removeAttribute('contenteditable');
@@ -340,15 +446,21 @@ function initEditor(){
   });
   editor.scrollTop=0;
  }
- status.textContent='Změny se ukládají jen v tomto prohlížeči. Pro zveřejnění stáhni upravené texty a pošli je do chatu.';
- part.onchange=draw;
+ status.textContent='Výběrem části otevřeš její text přímo v dokumentu. Změny se ukládají jen v tomto prohlížeči.';
+ part.onchange=()=>{
+  const i=part.selectedIndex;
+  if(!i){draw();return}
+  editor.close();part.selectedIndex=0;
+  go(i);
+  if(!document.body.classList.contains('live'))toggle();
+ };
  by('edit').onclick=()=>{editor.showModal();document.body.style.overflow='hidden';draw()};
  by('done').onclick=()=>editor.close();
- editor.onclose=()=>document.body.style.overflow='';
+ editor.onclose=()=>{if(!reader.open)document.body.style.overflow=''};
  window.addEventListener('resize',()=>{if(editor.open)fields.querySelectorAll('textarea').forEach(fit)});
  by('download').onclick=downloadTexts;
  function downloadTexts(){
-  const text=groups.map((g,i)=>part.options[i].text+'\n\n'+g.map(el=>el.textContent).join('\n\n')).join('\n\n\n');
+  const text=groups.map((g,i)=>part.options[i].text+'\n\n'+(i?markdown(clean(bodies[i-1])).trim().replace(/\n{3,}/g,'\n\n'):g.map(el=>el.textContent).join('\n\n'))).join('\n\n\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download='Packeta-CRM-texty.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
  };
 }
