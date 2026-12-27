@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Packeta CRM – metodika práce, výchozí produktová specifikace a projektový plán.">
+<title>Packeta CRM — About</title>
+<style>
+:root{--ink:#25221f;--muted:#625b54;--paper:#fbf8f1;--line:#d9d2c7;--orange:#b93615;--orange-bright:#f4512e;--pale:#ffe9d9;--green:#135c49;--nav:#211f20;--white:#fffdf9;--side:232px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--ink);background:var(--paper);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:16px;line-height:1.53}
+a{color:inherit}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid var(--orange-bright);outline-offset:4px}
+aside.sidebar{position:fixed;inset:0 auto 0 0;width:var(--side);background:var(--nav);color:#fff8ef;padding:32px 25px;display:flex;flex-direction:column;z-index:5}
+.wordmark{display:block;font-weight:800;font-size:27px;letter-spacing:-1.3px;text-decoration:none;line-height:1.1}.wordmark span{color:#ff795b}.sidebar nav{margin-top:64px}.sidebar nav a{display:flex;align-items:center;gap:12px;text-decoration:none;padding:12px 10px;border-left:3px solid var(--orange-bright);background:#383331;font-weight:650}.sidebar nav a span{font-family:Georgia,serif;font-weight:bold;border:1px solid #c6b9ac;border-radius:50%;width:22px;height:22px;text-align:center;line-height:20px}
+main{margin-left:var(--side)}.page{max-width:1100px;margin:auto;padding:44px 58px 68px}.page-head{border-bottom:3px solid var(--orange-bright);padding-bottom:24px;margin-bottom:27px}
+.breadcrumb{font-size:13px;color:var(--muted);margin:0 0 9px}.page-head h1{font-size:clamp(32px,4vw,45px);font-weight:800;letter-spacing:-1.8px;margin:0;line-height:1.14}.subtitle{color:var(--orange);font-weight:650;font-size:15px;margin:10px 0 0}.principle{border-left:4px solid var(--orange-bright);padding:3px 0 3px 17px;margin:0 0 30px}.principle h2{font-size:18px;margin:0 0 5px}.principle p{font-size:15px;max-width:720px;margin:0;color:var(--muted)}
+.stage{display:grid;grid-template-columns:43px minmax(0,1fr);gap:13px;position:relative;padding:20px 0 24px}.stage+.stage{border-top:1px solid var(--line)}.step-marker{position:relative}.step-marker>span{display:flex;align-items:center;justify-content:center;border:1.6px solid var(--orange);color:var(--orange);font-weight:700;font-size:16px;line-height:1;width:34px;height:34px;border-radius:50%}.stage:not(:last-child) .step-marker:after{content:'↓';position:absolute;bottom:-33px;left:11px;color:var(--orange);background:var(--paper);padding:1px;font-size:17px;z-index:1}.step-body h2{margin:1px 0 9px;font-size:24px;line-height:1.25;letter-spacing:-.65px;font-weight:750}.step-body p{margin:0 0 7px;max-width:690px;color:#443e38}.step-body p:last-child{margin-bottom:0}.accent{color:var(--orange)!important;font-weight:650}
+.without-ai{font-weight:650;color:var(--orange)!important;margin-bottom:14px!important}.chapters{padding:0;margin:0;list-style:none;border-top:1px solid var(--line)}.chapters li{position:relative;border-bottom:1px solid var(--line)}.chapters li:last-child{border:0}.chapter-link{display:grid;grid-template-columns:38px 1fr 27px;align-items:center;gap:10px;padding:12px 10px;text-decoration:none}.chapter-link strong{display:block;font-size:16px}.chapter-link small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px}.chapter-number,.chapter-arrow{color:var(--orange);font-size:14px;font-variant-numeric:tabular-nums}.chapter-link:hover,.chapter-link:focus-visible{background:#ffe9d9}.chapters li:first-child .chapter-link{background:#f8e4d4}.hover-preview{display:none;position:absolute;bottom:calc(100% + 6px);left:46px;z-index:4;background:var(--nav);color:white;box-shadow:0 5px 18px #0002;padding:15px 18px;width:min(320px,90%);pointer-events:none;font-size:14px}.hover-preview p{color:#f0ddd2;margin:4px 0}.hover-preview small{color:#ffb9a6}@media(hover:hover){.chapters li:hover .hover-preview{display:block}}.chapters li:focus-within .hover-preview{display:block}
+.iterative{padding-top:27px;padding-bottom:18px}.iterative .step-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:7px 29px;align-content:start;align-items:start}.iterative h2{grid-column:1;grid-row:1}.iterative p{grid-column:1}.iterative .flow{grid-column:2;grid-row:1/span 8;align-self:start;margin:0 0 0 8px}
+.flow{display:flex;flex-direction:column;align-items:center;position:relative;padding-right:73px;min-width:0}.cycle-node{width:100%;text-align:center;font-size:13px;line-height:1.25;padding:9px 5px;font-weight:700;min-height:35px;display:grid;place-items:center;border-radius:3px}.assignment{background:var(--nav);color:#fff}.version,.review{background:var(--pale);color:#872808}.flow-down{height:20px;width:1.5px;background:var(--orange);position:relative}.flow-down:after{content:'';position:absolute;bottom:0;left:-3.1px;border-right:1.5px solid var(--orange);border-bottom:1.5px solid var(--orange);width:7px;height:7px;transform:rotate(45deg)}.feedback{position:absolute;top:17px;right:12px;width:60px;height:113px;border-right:1.5px solid var(--orange);border-top:1.5px solid var(--orange);border-bottom:1.5px solid var(--orange);border-radius:0 12px 12px 0;color:var(--orange);display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1.15;text-align:center}.feedback:before{content:'';position:absolute;left:0;top:-4px;width:7px;height:7px;border-left:1.5px solid var(--orange);border-bottom:1.5px solid var(--orange);transform:rotate(45deg)}.feedback span:first-child{background:var(--paper);padding:4px;transform:translateX(9px)}.feedback span:last-child{display:none}.cycle-ok{text-align:center;display:flex;align-items:center;gap:8px;flex-direction:column}.cycle-ok span{font-size:12px;font-weight:750;color:#fff;background:var(--green);border-radius:16px;padding:3px 15px}.cycle-ok small{font-size:11px;color:var(--green)}.to-next{background:var(--green);height:14px} .iterative .to-next::before{content:"";position:absolute;top:100%;height:46px;border-left:1px dashed #93afa3;left:0} .iterative:last-of-type .to-next::before{display:none}.to-next:after{border-color:var(--green)}
+.finish .step-body{border-top:4px solid var(--green);background:#e2eee5;padding:14px 18px}.finish .step-marker>span{border-color:var(--green);color:var(--green)}.finish h2{color:var(--green);margin-bottom:4px}.finish p{color:var(--green);font-size:15px;font-weight:650}.site-note{font-size:12px;color:var(--muted);margin-top:20px}
+[hidden]{display:none!important}
+.reader{position:fixed;inset:0;border:none;margin:0;max-width:none;max-height:none;width:100%;height:100%;background:var(--paper);color:var(--ink);padding:0;z-index:20;overflow:auto}.reader::backdrop{background:var(--paper)}.reader-bar{position:sticky;top:0;z-index:1;background:var(--nav);color:white;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px}.reader-bar button{background:transparent;border:1px solid #837773;color:white;padding:7px 12px;border-radius:3px}.reader-bar button:hover{background:#423b38}.reader-layout{display:grid;grid-template-columns:232px minmax(0,1fr);max-width:1150px;margin:auto;gap:42px;padding:32px 30px 45px}.reader-nav{position:sticky;top:95px;align-self:start;display:flex;flex-direction:column;border-top:1px solid var(--line)}.reader-nav button{background:none;border:none;padding:13px 6px;text-align:left;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}.reader-nav button span{color:var(--orange);margin-right:8px}.reader-nav button[aria-current="true"]{font-weight:bold;color:var(--orange);background:var(--pale)}.doc-chapter{max-width:740px}.doc-eyebrow{font-size:13px;color:var(--orange);font-weight:650;margin:0 0 12px}.doc-chapter h1{font-size:clamp(31px,5vw,46px);letter-spacing:-1.5px;line-height:1.14;margin:0 0 18px}.doc-chapter h3{font-size:21px;line-height:1.3;margin:29px 0 9px;letter-spacing:-.3px}.doc-chapter p{margin:0 0 14px}.doc-chapter li{padding-bottom:9px}.doc-chapter ul{padding-left:24px}.doc-chapter strong{font-weight:700}.reader-paging{display:flex;justify-content:space-between;gap:10px;margin:35px 0 0;padding-top:18px;border-top:1px solid var(--line)}.reader-paging button{border:1px solid var(--line);background:var(--white);padding:10px 15px;color:var(--ink);border-radius:3px}.reader-paging button:disabled{opacity:.4;cursor:default}.reader-paging button:not(:disabled):hover{border-color:var(--orange);color:var(--orange)}
+@media(max-width:900px){:root{--side:185px}.page{padding:30px}.iterative .step-body{grid-template-columns:minmax(0,1fr) 255px;gap:10px 16px}.flow{padding-right:64px}.feedback{width:52px}.reader-layout{gap:22px;grid-template-columns:180px minmax(0,1fr)}}
+@media(max-width:700px){aside.sidebar{position:sticky;top:0;inset:auto;width:100%;padding:13px 18px;display:flex;flex-direction:row;align-items:center;justify-content:space-between}.wordmark{font-size:23px}.sidebar nav{margin:0}.sidebar nav a{border-left:none;border-bottom:2px solid var(--orange-bright);padding:4px 8px;font-size:14px;gap:6px;background:none}.sidebar nav a span{display:none}main{margin-left:0}.page{padding:24px 16px 42px}.page-head{padding-bottom:15px;margin-bottom:18px}.subtitle{font-size:13px}.principle{margin-bottom:12px}.stage{grid-template-columns:30px minmax(0,1fr);gap:8px;padding:16px 0 21px}.step-marker>span{width:28px;height:28px;font-size:14px}.stage:not(:last-child) .step-marker:after{left:8px;bottom:-29px}.step-body h2{font-size:21px}.step-body p{font-size:15px}.chapter-link{grid-template-columns:24px 1fr 14px;gap:6px;padding:12px 6px}.chapter-link small{font-size:12px}.iterative .step-body{display:block}.iterative .flow{max-width:310px;margin:18px auto 0 0}.iterative .to-next::before{display:none}.reader-bar{padding:12px 14px;font-size:13px}.reader-layout{display:block;padding:22px 18px}.reader-nav{position:static;display:flex;flex-direction:row;overflow-x:auto;border:0;gap:8px;margin-bottom:22px;padding-bottom:5px}.reader-nav button{flex:none;border:1px solid var(--line);padding:8px}.reader-nav button span{margin-right:4px}.doc-chapter h3{font-size:19px}.reader-paging button{font-size:14px;padding:9px 11px}}
+@media print{aside.sidebar,.reader-bar,.reader-nav,.reader-paging,.hover-preview{display:none!important}main{margin:0}.page{max-width:none;padding:10px}.stage{break-inside:avoid}.reader{position:static;height:auto;overflow:visible}.reader-layout{display:block;padding:0}.doc-chapter:not([hidden]){max-width:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<aside class="sidebar"><a class="wordmark" href="#about">Packeta <span>CRM</span></a><nav aria-label="Hlavní menu"><a href="#about" aria-current="page"><span aria-hidden="true">i</span>About</a></nav></aside>
+<main id="about"><div class="page">
+<header class="page-head"><p class="breadcrumb">About / Příprava projektu</p><h1>Packeta CRM</h1><p class="subtitle">Metodika práce · Produktová specifikace · Projektový plán</p></header>
+<section class="principle"><h2>Princip řízené restrikce informací</h2><p>Vědomé řízení pořadí vstupu informací ovlivňuje kvalitu a originalitu výsledku. Nejprve vzniká výchozí představa. Následují návrhy AI, detailní vyhodnocení zadání, reálná data a srovnání s konkurencí.</p></section>
+<div class="method" aria-label="Projektový plán">
+<!--STAGES-->
+</div><p class="site-note">Neoficiální koncepční projekt.</p></div></main>
+<dialog class="reader" id="reader" aria-label="Výchozí produktová specifikace">
+<div class="reader-bar"><strong>Packeta CRM / Produktová specifikace</strong><button type="button" id="close-reader" aria-label="Zavřít dokument">Zavřít ×</button></div>
+<div class="reader-layout"><nav class="reader-nav" aria-label="Kapitoly"><!--TABS--></nav><div class="reader-content">
+<!--DOCS-->
+<div class="reader-paging"><button type="button" id="prev">← Předchozí kapitola</button><button type="button" id="next">Další kapitola →</button></div></div></div></dialog>
+<script>
+'use strict';
+const reader = document.getElementById('reader');
+let selected = 1, lastTrigger = null;
+const chapterLinks = [...document.querySelectorAll('[data-chapter]')];
+const docs = [...document.querySelectorAll('[data-doc]')];
+const nav = [...document.querySelectorAll('[data-open]')];
+const prev = document.getElementById('prev'), next = document.getElementById('next');
+function showChapter(n, focus=true){
+  selected = Math.min(5, Math.max(1, n));
+  docs.forEach(el=>el.hidden=Number(el.dataset.doc)!==selected);
+  nav.forEach(el=>el.setAttribute('aria-current',String(Number(el.dataset.open)===selected)));
+  prev.disabled=selected===1;next.disabled=selected===5;
+  if(!reader.open){reader.showModal();document.body.style.overflow='hidden'}
+  reader.scrollTop=0;
+  if(focus)docs[selected-1].querySelector('h1').focus({preventScroll:true});
+}
+function go(n){history.pushState(null,'','#kapitola-'+n);showChapter(n)}
+function closeReader(){if(reader.open)reader.close();document.body.style.overflow='';if(lastTrigger)lastTrigger.focus({preventScroll:true})}
+function goAbout(){history.pushState(null,'','#about');closeReader()}
+function followHash(){
+  const match=location.hash.match(/^#kapitola-([1-5])$/);
+  if(match)showChapter(Number(match[1]),false);else closeReader()
+}
+chapterLinks.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();lastTrigger=a;go(Number(a.dataset.chapter))}));
+nav.forEach(b=>b.addEventListener('click',()=>go(Number(b.dataset.open))));
+prev.addEventListener('click',()=>{if(selected>1)go(selected-1)});
+next.addEventListener('click',()=>{if(selected<5)go(selected+1)});
+document.getElementById('close-reader').addEventListener('click',goAbout);
+reader.addEventListener('cancel',e=>{e.preventDefault();goAbout()});
+reader.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowLeft'&&selected>1){e.preventDefault();go(selected-1)}if(e.key==='ArrowRight'&&selected<5){e.preventDefault();go(selected+1)}});
+window.addEventListener('popstate',followHash);
+window.addEventListener('hashchange',followHash);
+followHash();
+</script>
+</body>
+</html>

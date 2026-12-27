@@ -1,0 +1,9 @@
+const vm=require('node:vm'); const fs=require('node:fs');const assert=require('node:assert/strict');
+function element(data={}){return {dataset:data,attrs:{},events:{},hidden:false,open:false,style:{},addEventListener(n,fn){this.events[n]=fn},setAttribute(k,v){this.attrs[k]=v},focus(){},querySelector(){return element()},showModal(){this.open=true},close(){this.open=false}}}
+const docs=Array.from({length:5},(_,i)=>element({doc:String(i+1)})), links=Array.from({length:5},(_,i)=>element({chapter:String(i+1)})),nav=Array.from({length:5},(_,i)=>element({open:String(i+1)})), reader=element(),prev=element(),next=element(),close=element(),body=element(),evt={preventDefault(){}};
+const ids={reader,prev,next,'close-reader':close};
+const document={body,getElementById:id=>ids[id],querySelectorAll:q=>({'[data-chapter]':links,'[data-doc]':docs,'[data-open]':nav})[q]};
+const location={hash:''},history={pushState(_,x,hash){location.hash=hash}},window=element();
+const ctx={document,location,history,window};vm.createContext(ctx);vm.runInContext(fs.readFileSync(__dirname+'/runtime.js','utf8'),ctx);
+for(let i=0;i<5;i++){links[i].events.click(evt);assert(reader.open);assert.equal(location.hash,'#kapitola-'+(i+1));assert.deepEqual(docs.map(d=>d.hidden),docs.map((_,j)=>i!==j));assert.equal(prev.disabled,i===0);assert.equal(next.disabled,i===4)}
+prev.events.click();assert.equal(location.hash,'#kapitola-4');next.events.click();assert.equal(location.hash,'#kapitola-5');nav[1].events.click();assert.equal(location.hash,'#kapitola-2');reader.events.keydown({...evt,key:'ArrowRight'});assert.equal(location.hash,'#kapitola-3');close.events.click();assert.equal(reader.open,false);assert.equal(body.style.overflow,'');location.hash='#kapitola-5';window.events.popstate();assert(reader.open);reader.events.cancel(evt);assert.equal(location.hash,'#about');assert.equal(reader.open,false);console.log('OK: otevření všech kapitol, navigace, klávesy, zavření, přímé odkazy.');
