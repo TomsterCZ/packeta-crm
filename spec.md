@@ -2,9 +2,9 @@
 
 ## I.1. Základní myšlenka
 
-Chceme vytvořit pracovní nástroj, který bude odpovídat skutečné každodenní práci konkrétního člověka. Tímto člověkem je obchodní zástupce logistické společnosti.
+Vytváříme pracovní nástroj, který bude odpovídat skutečné každodenní práci obchodního zástupce logistické společnosti.
 
-Jeho hlavním úkolem je komunikovat se současnými i potenciálními zákazníky a rozvíjet obchodní vztahy mezi nimi a společností, kterou zastupuje.
+Hlavním úkolem obchodního zástupce je komunikovat se současnými i potenciálními zákazníky a rozvíjet obchodní vztahy mezi nimi a společností, kterou zastupuje.
 
 Tato zdánlivě jednoduchá činnost na sebe bere podobu velkého množství různých aktivit.
 
@@ -16,25 +16,27 @@ Náš nástroj by měl tuto práci zjednodušit, zpřehlednit a systematizovat t
 
 Obchodní zástupci již dnes svou práci vykonávají.
 
-Píšou si poznámky na papír, zaznamenávají si, koho navštívili a co s ním řešili. Papír někdy ztratí. Na některé věci zapomenou. Když potřebují zjistit, co se zákazníkem naposledy probírali, musí procházet elektronickou poštu a dohledávat jednotlivé informace.
+Píšou si poznámky na papír, do telefonu, do počítače, zaznamenávají si, koho navštívili a co s ním řešili. Podklady někdy ztratí. Na některé věci někdy zapomenou. Když potřebují zjistit, co se zákazníkem naposledy probírali, musí procházet poštu, zprávy a poznámky a dohledávat jednotlivé informace.
 
 Podobnou práci absolvují znovu, když se jich na situaci u zákazníka zeptá někdo další. Přitom i po takové přípravě může obchodníkovi uniknout, že zákazník mezitím jednal s jinou částí firmy nebo že mu při poslední schůzce něco slíbil.
 
 Cílem je **snížit čas věnovaný administrativě na minimum a současně zvýšit kvalitu jejích výstupů**. Informace zaznamenaná při jednání má obchodníkovi posloužit při příští přípravě, při plánování další práce i ve chvíli, kdy potřebuje vysvětlit, jak se vztah se zákazníkem vyvíjí.
 
-## I.3. Kam se má vrátit ušetřený čas
+Veškerý ušetřený čas by měl obchodník věnovat tomu, v čem spočívá skutečná hodnota jeho práce. Komunikaci se zákazníky, porozumění jejich potřebám a rozvíjení obchodních vztahů.
 
-Ušetřený čas má obchodník věnovat tomu, v čem spočívá skutečná hodnota jeho práce. Má mít prostor přemýšlet nad situací konkrétního zákazníka, mluvit s ním, rozumět jeho potřebám a dobře se o něj starat.
+Ideálním výsledkem je situace, kdy jsou zákazníci nadšení jak z fungování samotného produktu, tak z úrovně péče a podpory, kterou společně s produktem dostávají.
 
-Zákazník může být spokojený s tím, jak funguje přeprava zásilek. Ambicí je, aby byl stejně nadšený i z podpory, kterou ke službě dostává. Právě kvalita péče může být důvodem, proč dá při dalším rozhodování přednost naší společnosti.
+**Kvalita této péče by se měla stát konkurenční výhodou společnosti.**
 
-## I.4. Kontinuita vztahu se zákazníkem
+## I.3. Další zadání aplikace
+
+**Kontinuita vztahu se zákazníkem**
 
 Osobní vztah s obchodníkem je důležitý. Zákazník ale může potřebovat pomoc i v době, kdy jeho obchodní zástupce není k dispozici. Obrátí se například na zákaznickou nebo technickou podporu, která může fungovat nepřetržitě.
 
 Při dalším jednání má obchodník vědět, že takový kontakt proběhl, čeho se týkal a jak dopadl. Z pohledu zákazníka pokračuje jeden obchodní vztah, i když v jednotlivých situacích komunikuje s různými lidmi.
 
-## I.5. Přenositelnost informací
+**Přenositelnost informací a jejich dostupnost při předání zákazníka**
 
 Regiony se mohou změnit. Část zákazníků jednoho obchodníka může přejít k jinému. Obchodní zástupce může odejít a na jeho místo nastoupit člověk, který dosud žádnou z přebíraných firem neznal.
 
@@ -42,13 +44,13 @@ Pokud jsou informace uložené v hlavě původního obchodníka, v jeho poznámk
 
 **Historie má zůstat u zákazníka.** Po změně přiřazení má nový obchodník automaticky dohledat, s kým se jednalo, jak se spolupráce vyvíjela, co bylo dohodnuto, jaké podmínky platily a které záležitosti zůstávají otevřené. Musí být možné navázat i v případě, že původní obchodník už nemůže zákazníka osobně předat.
 
-## I.6. Postavení u zákazníka a konkurence
+**Postavení u zákazníka a konkurence**
 
 Při rozvíjení obchodu je potřeba vědět, jaké možnosti zákazník má. Co mu dnes nabízí konkurence? Které služby pro něj skutečně zajišťuje? Co dalšího by mu mohla nabídnout?
 
 I zákazník, kterého firma považuje za svého, může většinu zásilek svěřovat někomu jinému. Záleží tedy na tom, jak velkou část jeho přepravy zajišťujeme a jakou pozici má naše služba vedle ostatních. U e-shopu napoví i to, co při výběru dopravy vidí člověk, který si právě objednává zboží.
 
-## I.7. Od jednotlivých zákazníků k celému trhu
+**Od jednotlivých zákazníků k celému trhu**
 
 Složením všech současných a potenciálních zákazníků všech obchodních zástupců by měl vzniknout obraz celého sledovaného trhu. Při rozdělení práce mezi obchodníky a jejich týmy by žádná část trhu neměla zůstat mimo pozornost firmy.
 
@@ -212,7 +214,7 @@ Obchodník má být schopen zaznamenat telefonát, osobní schůzku, videohovor 
 
 U schůzky má být možné uložit plný zápis, původní poznámky a případně zvukový nebo obrazový záznam. Vedle nich potřebuje obchodník vyznačit hlavní závěry a kroky, které z jednání vyplynuly.
 
-Do historie patří také informace o tom, že zákazník v mezidobí jednal s podporou nebo jiným útvarem společnosti. Při přípravě dalšího kontaktu musí být zřejmé, co se odehrálo i bez přímé účasti obchodníka.
+Do historie patří také informace o tom, že zákazník v mezidobí jednal s podporou nebo jiným útvarem společnosti. Obchodník má při přípravě dalšího jednání dohledat, kdy se zákazník na firmu obrátil, co potřeboval, jak věc dopadla a co ještě zbývá vyřešit.
 
 ## IV.4. Převést dohodu do další práce
 
@@ -240,6 +242,8 @@ Při přípravě schůzky má být patrné, co platí dnes, co už skončilo a j
 
 ## IV.7. Zjistit pozici u zákazníka
 
+U současných i potenciálních zákazníků potřebuje obchodník zaznamenat, kteří dopravci je obsluhují, co jim nabízejí a jaké další možnosti jim může konkurence nabídnout.
+
 U e-shopu má obchodník mít po ruce přehled o tom, jak je naše služba nabídnuta kupujícímu. Potřebuje ji vidět vedle ostatních možností dopravy v dané zemi, včetně pořadí, ceny a způsobu prezentace. U každého takového podkladu musí poznat, kdy vznikl.
 
 Samotná přítomnost dopravce v košíku ještě nevypovídá o tom, kolik balíků skutečně převáží. Při jednání mají hodnotu oba pohledy, tedy nabídka, kterou zákazník ukazuje kupujícímu, i skutečné rozdělení zásilek mezi dopravce.
@@ -248,13 +252,15 @@ Samotná přítomnost dopravce v košíku ještě nevypovídá o tom, kolik bal�
 
 K provozu aplikace bude potřeba zakládat uživatele, určovat jejich role a oprávnění, zachytit vztahy mezi nadřízenými a podřízenými a přiřazovat zákazníky obchodníkům.
 
-Při přerozdělení regionů musí být možné změnit odpovědnost za jednoho zákazníka i za celou skupinu firem. Po předání mají být novému obchodníkovi dostupné předchozí záznamy včetně dokumentů, historie komunikace a rozpracovaných úkolů.
+Při přerozdělení regionů musí být možné změnit odpovědnost za jednoho zákazníka i za celou skupinu firem. Jakmile nový obchodník zákazníka převezme, má automaticky získat přístup k celé historii spolupráce, včetně smluv, ceníků, jednání s podporou a otevřených úkolů. Musí být schopen navázat i po odchodu předchůdce bez osobního předání.
 
 ## IV.9. Dohledat změny a vyhodnotit práci
 
 U údajů má být zpětně zjistitelné, kdo je vytvořil, kdo je později upravil, jak se změnily a kdy byla změna uložena. Při předání zákazníka musí jít rozlišit práci původního obchodníka od práce jeho nástupce.
 
 Vedoucí potřebuje procházet zákazníky jednotlivých lidí i sledovat tým jako celek. Vedení obchodu má mít k dispozici souhrny a vizualizace za všechny týmy, včetně potenciálních zákazníků a dosud nepřiřazených firem.
+
+V přehledu trhu musí být možné rozlišit, kdo kterou firmu obsluhuje, jakou péči dostává a které firmy čekají na přiřazení. Vedoucí má mít možnost přejít od souhrnu za tým ke konkrétním jednáním a ověřit, zda obchodníci plní dohodnuté kroky.
 
 # V. Lidé a role
 
