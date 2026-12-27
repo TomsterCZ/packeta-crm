@@ -31,16 +31,20 @@ tabs=''.join(f'<button type="button" data-open="{i}"><span>{roman[i-1]}.</span> 
 def stage(n,title,body,cls=''):
     return f'<section class="stage {cls}" id="krok-{n}"><div class="step-marker"><span>{n}</span></div><div class="step-body"><h2>{title}</h2>{body}</div></section>'
 def cycle(i,entry,version,question):
-    return f'''<div class="flow" aria-label="Iterační cyklus kroku {i}">
-<div class="cycle-node assignment">{entry}</div><div class="flow-down" aria-hidden="true"></div>
-<div class="cycle-node version">{version}</div><div class="flow-down" aria-hidden="true"></div>
-<div class="cycle-node review">Revize a testování</div>
-<div class="feedback"><span>Návrhy změn</span><span aria-hidden="true">↑</span></div>
-<div class="flow-down" aria-hidden="true"></div><div class="cycle-ok"><span>OK</span><small>{question}</small></div><div class="flow-down to-next" aria-hidden="true"></div></div>'''
+    prompt=['Funguje to v praxi?', 'Co ještě chybí?', 'Sedí vazby a data?', 'Co se osvědčilo?'][i-5]
+    quadrants=''.join(f'<g transform="rotate({angle} 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g>' for angle in (0,90,180,270))
+    return f'''<div class="flow" role="group" aria-label="Iterační cyklus kroku {i}">
+<svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">{quadrants}
+<path d="M190 69 C202 84 228 87 258 87 Q276 87 276 100 L276 116 M272 111 L276 116 L280 111" stroke="var(--green)"/></svg>
+<div class="cycle-node assignment">{entry}</div><div class="cycle-node version">{version}</div>
+<div class="cycle-node review">Revize</div><div class="cycle-node testing">Testování</div>
+<div class="feedback"><span>Návrhy změn</span></div><div class="prompt">{prompt}</div>
+<div class="cycle-ok"><a href="#krok-{i+1}" aria-label="OK, pokračovat na krok {i+1}">OK</a><small>{question}</small></div></div>'''
+
 a=[
 stage(0,'Zběžné seznámení se zadáním','<p>Velmi letmé, bez podrobného studia detailních otázek či snahy o jejich rozbor, zapamatování.</p>'),
 stage(1,'Výchozí představa – vlastní produktová specifikace','<p class="without-ai">Vlastní "old-school" práce bez vstupu AI a bez externích vstupů.</p><ol class="chapters">'+links+'</ol>'),
-stage(2,'AI produktová specifikace','<p>Zadání výchozí produktové specifikace ChatGPT a Claudovi pro vytvoření dvou konkurenčních návrhů řešení.</p><p class="accent">Doplnění chybějících částí, nové návrhy a alternativní způsoby řešení.</p>'),
+stage(2,'AI produktová specifikace','<p>Zadání výchozí produktové specifikace ChatGPT a Claudovi pro vytvoření dvou konkurenčních návrhů řešení.</p>'),
 stage(3,'Syntéza návrhů produktové specifikace','<p>Porovnání výchozí představy s oběma návrhy AI. Výběr vhodných doplnění, alternativ a úprav. Sjednocení vybraných částí do jednoho návrhu.</p>'),
 stage(4,'Revize produktové specifikace','<p>Kontrola úplnosti návrhu a návaznosti mezi cíli, procesy, objekty, funkcemi a rolemi. Zapracování připomínek.</p><p class="artifact">Ucelená verze produktové specifikace</p>'),
 ]
