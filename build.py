@@ -23,10 +23,10 @@ def render(s):
         else:r.append('<p>'+fmt(b)+'</p>')
     if listopen:r.append('</ul>')
     return '\n'.join(r)
-bodies=[render(c.split('\n',1)[1]) for c in chapters]
+bodies=[render(c.split('\n',1)[1]).replace('>\n<','><') for c in chapters]
 roman=['I','II','III','IV','V','VI']
 links=''.join(f'<li><a class="chapter-link" href="#cast-{i}" data-chapter="{i}"><span class="chapter-number">{roman[i-1]}.</span><span><strong>{n}</strong><small>{s}</small></span><span class="hover-preview" aria-hidden="true"><strong>{n}</strong><span class="preview-copy"></span><small>Otevřít část {roman[i-1]} ↗</small></span></a></li>' for i,(n,s) in enumerate(zip(names,summaries),1))
-docs=''.join(f'<article class="doc-chapter" id="cast-{i}" data-doc="{i}" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část {roman[i-1]}</p><h1 tabindex="-1">{n}</h1>{b}</article>' for i,(n,b) in enumerate(zip(names,bodies),1))
+docs=''.join(f'<article class="doc-chapter" id="cast-{i}" data-doc="{i}" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část {roman[i-1]}</p><h1 tabindex="-1">{n}</h1><div class="prose">{b}</div></article>' for i,(n,b) in enumerate(zip(names,bodies),1))
 tabs=''.join(f'<button type="button" data-open="{i}"><span>{roman[i-1]}.</span> {n}</button>' for i,n in enumerate(names,1))
 def stage(n,title,body,cls=''):
     return f'<section class="stage {cls}" id="krok-{n}"><div class="step-marker"><span>{n}</span></div><div class="step-body"><h2>{title}</h2>{body}</div></section>'
