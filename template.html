@@ -22,12 +22,13 @@ main{margin-left:var(--side)}.page{max-width:1100px;margin:auto;padding:44px 58p
 @media(max-width:700px){aside.sidebar{position:sticky;top:0;inset:auto;width:100%;padding:13px 18px;display:flex;flex-direction:row;align-items:center;justify-content:space-between}.wordmark{font-size:23px}.sidebar nav{margin:0}.sidebar nav a{border-left:none;border-bottom:2px solid var(--orange-bright);padding:4px 8px;font-size:14px;gap:6px;background:none}.sidebar nav a span{display:none}main{margin-left:0}.page{padding:24px 16px 42px}.page-head{padding-bottom:6px;margin-bottom:18px}.subtitle{font-size:13px}.principle{margin-bottom:12px}.stage{grid-template-columns:30px minmax(0,1fr);gap:8px;padding:13px 0}.step-marker>span{width:28px;height:28px;font-size:14px}.step-body h2{font-size:21px}.step-body p{font-size:15px}.chapter-link{grid-template-columns:24px 1fr 14px;gap:6px;padding:12px 6px}.chapter-link small{font-size:12px}.iterative .step-body{display:block}.iterative .flow{max-width:310px;margin:18px auto 0 0}.iterative .to-next::before{display:none}.reader-bar{padding:12px 14px;font-size:13px}.reader-layout{display:block;padding:22px 18px}.reader-nav{position:static;display:flex;flex-direction:row;overflow-x:auto;border:0;gap:8px;margin-bottom:22px;padding-bottom:5px}.reader-nav button{flex:none;border:1px solid var(--line);padding:8px}.reader-nav button span{margin-right:4px}.doc-chapter h3{font-size:19px}.reader-paging button{font-size:14px;padding:9px 11px}}
 @media print{aside.sidebar,.reader-bar,.reader-nav,.reader-paging,.hover-preview{display:none!important}main{margin:0}.page{max-width:none;padding:10px}.stage{break-inside:avoid}.reader{position:static;height:auto;overflow:visible}.reader-layout{display:block;padding:0}.doc-chapter:not([hidden]){max-width:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-#panel{position:fixed;z-index:8;left:calc(var(--side) - 15px);top:66px;width:30px;height:30px;background:var(--paper);border:1px solid var(--line);border-radius:50%;display:grid;place-items:center}
-#panel:before{content:'';width:7px;height:7px;border-left:2px solid var(--orange);border-bottom:2px solid var(--orange);transform:translateX(1px) rotate(45deg)}
-#panel:hover{background:var(--pale);border-color:var(--orange)}
-.compact #panel{left:10px;top:14px;transform:rotate(180deg)}
-.compact .sidebar{display:none}
-.compact main{margin-left:0}
+@media(min-width:701px) and (hover:hover) and (pointer:fine){
+ main{margin-left:6px}
+ aside.sidebar{transform:translateX(calc(6px - 100%));transition:transform .19s ease-out .22s;border-right:3px solid #ed791c}
+ aside.sidebar:after{content:"";position:absolute;top:0;bottom:0;left:100%;width:10px}
+ aside.sidebar:hover,aside.sidebar:focus-within{transform:none;transition-delay:0s;box-shadow:4px 0 18px #211f2014}
+}
+@media(prefers-reduced-motion:reduce){aside.sidebar{transition:none}}
 .stage+.stage{border:0}
 .stage+.stage:before{content:'';position:absolute;top:0;left:49px;right:0;height:1px;background:var(--line)}
 .stage+.stage .step-marker:before,.flow-down{content:'';display:block;width:18px;height:18px;background:var(--orange);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M9 1v15M3.5 10.5 9 16l5.5-5.5' stroke='black' stroke-width='1.65' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -43,12 +44,12 @@ main{margin-left:var(--side)}.page{max-width:1100px;margin:auto;padding:44px 58p
 .flow:after{content:'';position:absolute;bottom:-21px;height:14px;width:25px;background:var(--paper);z-index:1}
 .flow{padding-bottom:8px}
 @media(max-width:900px){.flow{--loop:82px}.cycle-node{font-size:12px}}
-@media(max-width:700px){#panel,.flow:after{display:none}.compact .sidebar{display:flex}.stage+.stage .step-marker:before{left:5px;top:-22px}.stage+.stage:before{left:38px}.to-next{top:5px}.flow{padding-bottom:0}.chapter-link{padding:8px 5px}}
-@media print{#panel{display:none}}
+@media(max-width:700px){.flow:after{display:none}.stage+.stage .step-marker:before{left:5px;top:-22px}.stage+.stage:before{left:38px}.to-next{top:5px}.flow{padding-bottom:0}.chapter-link{padding:8px 5px}}
+
 </style>
 </head>
 <body>
-<button id="panel" aria-controls="menu" aria-expanded="true" aria-label="Zasunout menu" title="Zasunout menu"></button><aside class="sidebar" id="menu"><a class="wordmark" href="#about">Packeta <span>CRM</span></a><nav aria-label="Hlavní menu"><a href="#about" aria-current="page"><span aria-hidden="true">i</span>About</a></nav></aside>
+<aside class="sidebar" id="menu"><a class="wordmark" href="#about">Packeta <span>CRM</span></a><nav aria-label="Hlavní menu"><a href="#about" aria-current="page"><span aria-hidden="true">i</span>About</a></nav></aside>
 <main id="about"><div class="page">
 <header class="page-head"><button id="edit">Upravit texty</button><p class="breadcrumb">About / Příprava projektu</p><h1>Packeta CRM</h1><p class="subtitle">Metodika práce · Produktová specifikace · Projektový plán</p></header>
 <section class="principle"><h2>Princip řízené restrikce informací</h2><p>Vědomé řízení pořadí vstupu informací ovlivňuje kvalitu a originalitu výsledku. Nejprve vzniká výchozí představa. Následují návrhy AI, detailní vyhodnocení zadání, reálná data a srovnání s konkurencí.</p></section>
@@ -110,23 +111,10 @@ reader.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;i
 window.addEventListener('popstate',followHash);
 window.addEventListener('hashchange',followHash);
 followHash();
-const toggleMenu=document.getElementById('panel');
-if(toggleMenu){
-  function setPanel(hidden){
-    document.body.classList.toggle('compact',hidden);
-    toggleMenu.setAttribute('aria-expanded',String(!hidden));
-    toggleMenu.title=hidden?'Rozbalit menu':'Zasunout menu';
-    toggleMenu.setAttribute('aria-label',toggleMenu.title);
-    try{localStorage.setItem('packeta-sidebar',hidden?'closed':'open')}catch{}
-  }
-  let closed=false;
-  try{closed=localStorage.getItem('packeta-sidebar')==='closed'}catch{}
-  setPanel(closed);
-  toggleMenu.addEventListener('click',()=>setPanel(!document.body.classList.contains('compact')));
-}
 function initEditor(){
  const by=id=>document.getElementById(id), editor=by('editor'), fields=by('fields'), part=by('part'), status=by('saved');
  if(!editor)return;
+ document.querySelectorAll('aside a').forEach(a=>a.addEventListener('click',()=>a.blur()));
  const key='packeta-text-draft-1';
  const rows=[...document.querySelectorAll('.chapter-link')];
  const groups=[...['.subtitle,.principle h2,.principle p,.step-body h2,.step-body>p,.chapter-link>span:nth-child(2)>strong,.chapter-link>span:nth-child(2)>small,.cycle-node,.feedback span:first-child,.cycle-ok span,.cycle-ok small:not(:empty)'].map(q=>[...document.querySelectorAll(q)]),...docs.map(d=>[...d.querySelectorAll('p:not(.doc-eyebrow),h3,li')])];
