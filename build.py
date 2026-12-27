@@ -49,7 +49,7 @@ stage(0,'Zběžné seznámení se zadáním','<p>Velmi letmé, bez podrobného s
 stage(1,'Výchozí představa – vlastní produktová specifikace','<p class="without-ai">"Old-school" práce bez vstupu AI a bez externích vstupů.</p><ol class="chapters">'+links+'</ol>'),
 stage(2,'AI produktová specifikace','<p>Zadání požadavku na vytvoření produktové specifikace pro CRM aplikaci dvěma různým AI.</p>'),
 stage(3,'Syntéza návrhů produktové specifikace','<p>Porovnání výchozí představy s oběma návrhy AI. Výběr vhodných doplnění, alternativ a úprav. Sjednocení vybraných částí do jednoho návrhu.</p>'),
-stage(4,'Revize produktové specifikace','<p>Kontrola úplnosti návrhu a návaznosti mezi cíli, procesy, objekty, funkcemi a rolemi. Dvě různé oponentury AI. Zapracování připomínek.</p><p class="artifact">Ucelená verze produktové specifikace</p>'),
+stage(4,'Revize produktové specifikace','<p>Kontrola úplnosti návrhu a návaznosti mezi cíli, procesy, objekty, funkcemi a rolemi. Dvě různé oponentury AI. Zapracování připomínek.</p><a class="artifact" href="#ucelena-specifikace"><span>Ucelená verze produktové specifikace</span></a>'),
 ]
 milestones={
  6:'<span class="release"><span class="label">První ucelená verze aplikace</span> <b>v1.0</b></span>',
