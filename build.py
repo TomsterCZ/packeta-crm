@@ -25,21 +25,24 @@ def render(s):
     return '\n'.join(r)
 bodies=[render(c.split('\n',1)[1]) for c in chapters]
 roman=['I','II','III','IV','V','VI']
-links=''.join(f'<li><a class="chapter-link" href="#kapitola-{i}" data-chapter="{i}"><span class="chapter-number">{roman[i-1]}.</span><span><strong>{n}</strong><small>{s}</small></span><span class="chapter-arrow" aria-hidden="true">↗</span><span class="hover-preview" aria-hidden="true"><strong>{n}</strong><span class="preview-copy"></span><small>Otevřít část {roman[i-1]} ↗</small></span></a></li>' for i,(n,s) in enumerate(zip(names,summaries),1))
+links=''.join(f'<li><a class="chapter-link" href="#kapitola-{i}" data-chapter="{i}"><span class="chapter-number">{roman[i-1]}.</span><span><strong>{n}</strong><small>{s}</small></span><span class="hover-preview" aria-hidden="true"><strong>{n}</strong><span class="preview-copy"></span><small>Otevřít část {roman[i-1]} ↗</small></span></a></li>' for i,(n,s) in enumerate(zip(names,summaries),1))
 docs=''.join(f'<article class="doc-chapter" id="kapitola-{i}" data-doc="{i}" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část {roman[i-1]}</p><h1 tabindex="-1">{n}</h1>{b}</article>' for i,(n,b) in enumerate(zip(names,bodies),1))
 tabs=''.join(f'<button type="button" data-open="{i}"><span>{roman[i-1]}.</span> {n}</button>' for i,n in enumerate(names,1))
 def stage(n,title,body,cls=''):
     return f'<section class="stage {cls}" id="krok-{n}"><div class="step-marker"><span>{n}</span></div><div class="step-body"><h2>{title}</h2>{body}</div></section>'
 def cycle(i,version,question):
-    prompt={5:'Funguje to v praxi?',6:'Co ještě chybí?',7:'Co doplnit?',8:'Co převzít?'}[i]
+    prompt={5:'Funguje to v praxi?',6:'Co ještě chybí?',7:'Co doplnit?',8:'Co převzít?',10:'Co dále zlepšit?'}[i]
     quadrants=''.join(f'<g transform="rotate({angle} 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g>' for angle in (0,90,180,270))
-    return f'''<div class="flow" role="group" aria-label="Iterační cyklus kroku {i}">
+    extra=' ongoing' if i==10 else ''
+    branch='' if i==10 else '<path d="M190 69 C204 86 227 86 262 86 Q282 86 282 106 V130" stroke="var(--green)"/>'
+    ok='' if i==10 else f'<div class="cycle-ok"><svg class="exit" viewBox="0 0 8 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M4 0V39 M1.25 34.5 4 39 6.75 34.5"/></svg><span>OK</span><small>{question}</small></div>'
+    return f'''<div class="flow{extra}" role="group" aria-label="Iterační cyklus kroku {i}">
 <svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">{quadrants}
-<path d="M190 69 C204 86 227 86 262 86 Q282 86 282 106 V130" stroke="var(--green)"/></svg>
+{branch}</svg>
 <div class="cycle-node version">{version}</div>
 <div class="cycle-node review">Revize</div><div class="cycle-node testing">Testování</div>
 <div class="feedback"><span>Návrhy změn</span></div><div class="prompt">{prompt}</div>
-<div class="cycle-ok"><svg class="exit" viewBox="0 0 8 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M4 0V33 M1.25 28.5 4 33 6.75 28.5"/></svg><span>OK</span><small>{question}</small></div></div>'''
+{ok}</div>'''
 
 a=[
 stage(0,'Zběžné seznámení se zadáním','<p>Velmi letmé, bez podrobného studia detailních otázek či snahy o jejich rozbor, zapamatování.</p>'),
@@ -56,17 +59,11 @@ milestones={
 for n,title,body,ver,q in [
 (5,'Vývoj první verze aplikace','<p>AI vývoj a testování, zda vše funguje a odpovídá produktové specifikaci.</p>','První funkční verze',''),
 (6,'Konfrontace s původním zadáním','<p>Nyní konečně – vyhodnocení, zda aplikace plně řeší všechny body zadání. Náprava částečného nebo chybějícího pokrytí zadání.</p>','Upravená aplikace','Soulad se zadáním'),
-(7,'Doplnění datového modelu a dat','<p class="accent"><u>Průzkum a vyhledání skutečných dat</u></p><p>Uživatelé, role, zákazníci, firmy, kontakty, podrobné údaje, vazby a historie práce. Oddělení skutečných údajů od fiktivních vztahů a historie.</p>','Aplikace s daty','Ověřené vazby a data'),
+(7,'Doplnění datového modelu a dat','<p>Průzkum a vyhledání skutečných dat.</p><p>Uživatelé, role, zákazníci, firmy, kontakty, podrobné údaje, vazby a historie práce. Oddělení skutečných údajů od fiktivních vztahů a historie.</p>','Aplikace s daty','Ověřené vazby a data'),
 (8,'Srovnání s konkurenčními produkty','<p>Výběr deseti nejúspěšnějších konkurenčních komerčních produktů. Analýza jejich funkcionalit, struktury a způsobu práce. Porovnání a vytvoření seznamu položek k doplnění.</p>','Rozšířená aplikace','Ověřené doplnění')]:
     a.append(stage(n,title,body+milestones.get(n,'')+cycle(n,ver,q),'iterative'))
-a.append(stage(9,'Ověření na konkrétních případech','<p>Testování celých pracovních situací od přípravy jednání až po splnění dohodnutých úkolů. Kontrola přenosu historie při předání zákazníka.</p>'))
-a.append(stage(10,'Finální verze aplikace','','finish'))
-ongoing="""<div class="flow ongoing" role="group" aria-label="Průběžné zlepšování">
-<svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-<g id="arc"><circle cx="143" cy="22" r="3" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 151 107.25 M156.4 102.6 151 107.25 157.5 109.8"/></g>
-<use href="#arc" transform="rotate(180 143 65)"/></svg>
-<div class="cycle-node review">Úpravy</div><div class="cycle-node feedback">Revize</div></div>"""
-a.append(stage(11,'Průběžné úpravy a zlepšování','<p>Podněty z každodenní práce s aplikací, výběr změn a opakované ověřování jejich přínosu v praxi.</p>'+ongoing,'iterative'))
+a.append(stage(9,'„Finální“ verze aplikace','','finish'))
+a.append(stage(10,'Průběžné vylepšování','<p>Podněty z každodenní práce s aplikací, výběr změn a opakované ověřování jejich přínosu v praxi.</p>'+cycle(10,'Aktuální funkční aplikace',''),'iterative'))
 template=(base/'template.html').read_text()
 htmlout=template.replace('<!--STAGES-->','\n'.join(a)).replace('<!--DOCS-->',docs).replace('<!--TABS-->',tabs)
 (base/'index.html').write_text(htmlout)
