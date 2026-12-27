@@ -5,7 +5,7 @@ md=(base/'spec.md').read_text()
 chapters=re.split(r'^# [IVX]+\. ', md,flags=re.M)[1:]
 assert len(chapters)==5
 names=['Smysl a cíl','Lidé a role','Základní procesy','Objekty a vztahy','Hlavní funkcionality']
-summaries=['Hlavní účel aplikace a cíle zadání v obecné rovině.','Typy uživatelů, jejich odpovědnosti a vzájemné vztahy.','Co práci spouští, jak probíhá a čím končí.','Evidované objekty, jejich vlastnosti a vzájemné vazby.','Co aplikace umožňuje jednotlivým uživatelům.']
+summaries=['Formulace hlavního účelu aplikace a cílů zadání v obecné rovině.', 'Definice typů uživatelů, jejich odpovědnosti a vzájemné vztahy.', 'Mapování základních činností, které se aplikace snaží popisovat.', 'Evidované objekty, jejich vlastnosti a vzájemné vazby.', 'Co má aplikace umožňovat uživatelům.']
 def fmt(s):
     s=html.escape(s)
     s=re.sub(r'\*\*(.+?)\*\*',r'<strong>\1</strong>',s)
@@ -43,10 +43,10 @@ def cycle(i,entry,version,question):
 <div class="feedback"><span>Návrhy změn</span><span aria-hidden="true">↑</span></div>
 <div class="flow-down" aria-hidden="true"></div><div class="cycle-ok"><span>OK</span><small>{question}</small></div><div class="flow-down to-next" aria-hidden="true"></div></div>'''
 a=[
-stage(0,'Zběžné seznámení se zadáním','<p>K čemu aplikace slouží? Jaké problémy řeší?</p>'),
-stage(1,'Výchozí představa','<p class="without-ai">Práce bez vstupu AI</p><ol class="chapters">'+links+'</ol>'),
-stage(2,'Dva nezávislé návrhy řešení','<p>Zadání výchozí produktové specifikace ChatGPT a Claudovi pro vytvoření dvou konkurenčních návrhů řešení.</p><p class="accent">Doplnění chybějících částí, nové návrhy a alternativní způsoby řešení.</p>'),
-stage(3,'Syntéza návrhů','<p>Porovnání výchozí představy s oběma návrhy AI. Výběr vhodných doplnění, alternativ a úprav. Sjednocení vybraných částí do jednoho návrhu.</p>'),
+stage(0,'Zběžné seznámení se zadáním','<p>Velmi letmé, bez podrobného studia detailních otázek či snahy o jejich rozbor, zapamatování.</p>'),
+stage(1,'Výchozí představa','<p class="without-ai">Vlastní "old-school" práce bez vstupu AI a bez externích vstupů.</p><ol class="chapters">'+links+'</ol>'),
+stage(2,'AI produktová specifikace','<p>Zadání výchozí produktové specifikace ChatGPT a Claudovi pro vytvoření dvou konkurenčních návrhů řešení.</p><p class="accent">Doplnění chybějících částí, nové návrhy a alternativní způsoby řešení.</p>'),
+stage(3,'Syntéza návrhů řešení','<p>Porovnání výchozí představy s oběma návrhy AI. Výběr vhodných doplnění, alternativ a úprav. Sjednocení vybraných částí do jednoho návrhu.</p>'),
 stage(4,'Hotová produktová specifikace','<p>Soubor cílů, rolí, procesů, objektů, vztahů a funkcionalit po syntéze s vybranými návrhy AI.</p>'),
 ]
 for n,title,body,entry,ver,q in [
