@@ -160,13 +160,13 @@ main .page{padding-block:clamp(30px,4vw,58px) 52px}
 <body>
 <aside class="sidebar" id="menu"><a class="wordmark" href="#about">Packeta <span>CRM</span></a><nav aria-label="Hlavní menu"><a href="#about" aria-current="page"><span aria-hidden="true">i</span>O aplikaci</a></nav></aside>
 <main id="about"><div class="page">
-<header class="page-head"><button id="edit">Upravit texty</button><h1>Packeta CRM</h1><p class="subtitle">Metodika práce · Produktová specifikace · Projektový plán</p></header>
+<header class="page-head"><div class="tools"><button class="live-toggle" aria-pressed="false">Upravit texty</button><button id="edit">Přehled textů</button><button class="export" hidden>Stáhnout texty</button></div><h1>Packeta CRM</h1><p class="subtitle">Metodika práce · Výchozí produktová specifikace · Projektový plán</p><small role="status" class="notice" hidden></small></header>
 <section class="principle"><h2>Princip řízené restrikce informací</h2><p>Pořadí práce s informacemi zásadně ovlivňuje kvalitu a originalitu výsledku. Zvolená metodika zajišťuje, aby vstupy z externích zdrojů neovlivnily samotné přemýšlení nad projektem – veškeré externí vstupy jsou používány až v pokročilejší fázi práce.</p></section>
 <div class="method" aria-label="Projektový plán">
 <!--STAGES-->
 </div></div></main>
 <dialog class="reader" id="reader" aria-label="Výchozí produktová specifikace">
-<div class="reader-bar"><strong>Packeta CRM / Produktová specifikace</strong><button type="button" id="close-reader" aria-label="Zavřít dokument">Zavřít ×</button></div>
+<div class="reader-bar"><strong>Výchozí produktová specifikace</strong><div class="tools"><button class="live-toggle" aria-pressed="false">Upravit texty</button><button class="export" hidden>Stáhnout texty</button></div><button type="button" id="close-reader" aria-label="Zavřít dokument">Zavřít ×</button><small role="status" class="notice" hidden></small></div>
 <div class="reader-layout"><nav class="reader-nav" aria-label="Části"><!--TABS--></nav><div class="reader-content">
 <!--DOCS-->
 <div class="reader-paging"><button type="button" id="prev">← Předchozí část</button><button type="button" id="next">Další část →</button></div></div></div></dialog>
@@ -185,6 +185,22 @@ main .page{padding-block:clamp(30px,4vw,58px) 52px}
 #fields textarea:focus{outline:1px solid var(--orange);background:white}
 #fields textarea.heading{font-size:20px;font-weight:700;margin-top:18px}
 @media(max-width:600px){#part{width:100%}#edit{font-size:12px}.breadcrumb{font-size:12px}}
+.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.page-head .tools{float:right;margin-top:3px}
+.page-head .tools button{padding:4px 0;background:none;border:0;font-size:13px;color:var(--orange);text-decoration:underline;text-underline-offset:3px}
+#reader .reader-bar{flex-wrap:wrap;gap:8px 14px}
+#reader .tools{margin-left:auto}
+#reader .reader-bar button{font-size:14px}
+.notice{display:block;clear:both;flex:1 0 100%;font-size:12px;line-height:1.4;color:var(--muted);padding-top:4px}
+#reader .notice{color:#ffdcc2}
+[contenteditable="plaintext-only"]{cursor:text;outline:none;min-height:1em;scroll-margin-block:150px 50px;caret-color:var(--orange)}
+body.live [contenteditable="plaintext-only"]:hover{box-shadow:0 0 0 1px #e6b597}
+body.live [contenteditable="plaintext-only"]:focus{outline:1px solid #d86b33;outline-offset:3px;background:#fffaf2}
+body.live .hover-preview{display:none!important}
+body.live .chapter-link:hover{background:transparent}
+body.live .chapter-link:after{cursor:pointer}
+.reader .doc-chapter :is(p,li,h1,h3),.preview-copy>span,.page .step-body p{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:900px){.page-head .tools{float:none;margin:0 0 10px}#reader .reader-bar strong{width:100%}#reader .tools{margin-left:0;gap:7px}#reader .reader-bar{gap:6px;justify-content:space-between}#reader .reader-bar button{padding:5px 7px;font-size:12px}.reader-nav{top:150px}}
 </style>
 <script>
 'use strict';
@@ -201,22 +217,22 @@ function showChapter(n, focus=true){
   prev.disabled=selected===1;next.disabled=selected===docs.length;
   if(!reader.open){reader.showModal();document.body.style.overflow='hidden'}
   reader.scrollTop=0;
-  if(focus)docs[selected-1].querySelector('h1').focus({preventScroll:true});
+  if(focus&&!document.body.classList?.contains('live'))docs[selected-1].querySelector('h1').focus({preventScroll:true});
 }
-function go(n){history.pushState(null,'','#kapitola-'+n);showChapter(n)}
+function go(n){history.pushState(null,'','#cast-'+n);showChapter(n)}
 function closeReader(){if(reader.open)reader.close();document.body.style.overflow='';if(lastTrigger)lastTrigger.focus({preventScroll:true})}
 function goAbout(){history.pushState(null,'','#about');closeReader()}
 function followHash(){
-  const match=location.hash.match(/^#kapitola-([1-6])$/);
+  const match=location.hash.match(/^#(?:cast|kapitola)-([1-6])$/);
   if(match)showChapter(Number(match[1]),false);else closeReader()
 }
-chapterLinks.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();lastTrigger=a;go(Number(a.dataset.chapter))}));
+chapterLinks.forEach(a=>a.addEventListener('click',e=>{if(e.target?.closest?.('[contenteditable]')){e.preventDefault();return}e.preventDefault();lastTrigger=a;go(Number(a.dataset.chapter))}));
 nav.forEach(b=>b.addEventListener('click',()=>go(Number(b.dataset.open))));
 prev.addEventListener('click',()=>{if(selected>1)go(selected-1)});
 next.addEventListener('click',()=>{if(selected<docs.length)go(selected+1)});
 document.getElementById('close-reader').addEventListener('click',goAbout);
 reader.addEventListener('cancel',e=>{e.preventDefault();goAbout()});
-reader.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowLeft'&&selected>1){e.preventDefault();go(selected-1)}if(e.key==='ArrowRight'&&selected<docs.length){e.preventDefault();go(selected+1)}});
+reader.addEventListener('keydown',e=>{if(e.target?.closest?.('[contenteditable]')||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowLeft'&&selected>1){e.preventDefault();go(selected-1)}if(e.key==='ArrowRight'&&selected<docs.length){e.preventDefault();go(selected+1)}});
 window.addEventListener('popstate',followHash);
 window.addEventListener('hashchange',followHash);
 followHash();
@@ -246,7 +262,8 @@ function initEditor(){
  function sync(){
   rows.forEach((row,i)=>{
    const title=row.querySelector('strong').textContent;
-   docs[i].querySelector('h1').textContent=title;
+   const heading=docs[i].querySelector('h1');
+   if(heading.textContent!==title)heading.textContent=title;
    nav[i].lastChild.textContent=' '+title;
    row.querySelector('.hover-preview strong').textContent=title;
    const preview=row.querySelector('.preview-copy');
@@ -267,6 +284,45 @@ function initEditor(){
  }
  groups.forEach((g,i)=>g.forEach((el,j)=>{const v=draft[i+'-'+j];if(typeof v==='string')replace(el,v)}));
  sync();
+ const switches=[...document.querySelectorAll('.live-toggle')];
+ const notices=[...document.querySelectorAll('.notice')];
+ const exports=[...document.querySelectorAll('.export')];
+ const targets=groups.flatMap((g,i)=>g.map((el,j)=>({el,id:i+'-'+j,source:el})));
+ docs.forEach((doc,i)=>{
+  const source=rows[i].querySelector('strong');
+  targets.push({el:doc.querySelector('h1'),source,id:'0-'+groups[0].indexOf(source)});
+ });
+ function announce(msg){
+  status.textContent=msg;
+  notices.forEach(el=>el.textContent=msg);
+ }
+ function save(){
+  try{localStorage.setItem(key,JSON.stringify(draft));announce('Uloženo v tomto prohlížeči. Pro zveřejnění stáhni texty a pošli je do chatu.')}
+  catch{announce('Uložení se nezdařilo. Stáhni texty před zavřením stránky.')}
+ }
+ function toggle(){
+  const on=document.body.classList.toggle('live');
+  switches.forEach(b=>{b.textContent=on?'Hotovo':'Upravit texty';b.setAttribute('aria-pressed',String(on))});
+  [...notices,...exports].forEach(el=>el.hidden=!on);
+  targets.forEach(({el})=>{
+   if(on)el.setAttribute('contenteditable','plaintext-only');
+   else el.removeAttribute('contenteditable');
+  });
+  if(on)announce('Klikni do textu a piš. Změny se ukládají jen v tomto prohlížeči.');
+ }
+ switches.forEach(b=>b.onclick=toggle);
+ targets.forEach(({el,source,id})=>{
+  el.addEventListener('keydown',e=>{
+   if(e.key==='Enter'&&!e.isComposing&&el.matches('h1,h2,h3,strong,.cycle-node,.prompt')){e.preventDefault();el.blur()}
+  });
+  el.addEventListener('input',()=>{
+   if(!el.hasAttribute('contenteditable'))return;
+   const value=el.textContent;
+   if(el!==source)replace(source,value);
+   draft[id]=value;sync();save();
+  });
+ });
+ exports.forEach(b=>b.onclick=downloadTexts);
  const fit=t=>{t.style.height='auto';t.style.height=(t.scrollHeight+3)+'px'};
  function draw(){
   const i=part.selectedIndex;
@@ -277,8 +333,7 @@ function initEditor(){
    if(el.matches('h2,h3,strong'))t.className='heading';
    t.oninput=()=>{
     replace(el,t.value);draft[id]=t.value;sync();fit(t);
-    try{localStorage.setItem(key,JSON.stringify(draft));status.textContent='Uloženo v tomto prohlížeči. Veřejný web se nezměnil.'}
-    catch{status.textContent='Uložení se nezdařilo. Stáhni texty před zavřením stránky.'}
+    save();
    };
    fields.append(t);fit(t);
   });
@@ -290,7 +345,8 @@ function initEditor(){
  by('done').onclick=()=>editor.close();
  editor.onclose=()=>document.body.style.overflow='';
  window.addEventListener('resize',()=>{if(editor.open)fields.querySelectorAll('textarea').forEach(fit)});
- by('download').onclick=()=>{
+ by('download').onclick=downloadTexts;
+ function downloadTexts(){
   const text=groups.map((g,i)=>part.options[i].text+'\n\n'+g.map(el=>el.textContent).join('\n\n')).join('\n\n\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download='Packeta-CRM-texty.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
  };
