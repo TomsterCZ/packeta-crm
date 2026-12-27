@@ -10,8 +10,8 @@
 a{color:inherit}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid var(--orange-bright);outline-offset:4px}
 aside.sidebar{position:fixed;inset:0 auto 0 0;width:var(--side);background:var(--nav);color:#fff8ef;padding:25px 18px;display:flex;flex-direction:column;z-index:5}
 .wordmark{display:block;font-weight:800;font-size:23px;letter-spacing:-1.3px;text-decoration:none;line-height:1.1}.wordmark span{color:#ff795b}.sidebar nav{margin-top:42px}.sidebar nav a{display:flex;align-items:center;gap:12px;text-decoration:none;padding:8px 10px;font-size:14px;border-left:3px solid var(--orange-bright);background:#383331;font-weight:650}.sidebar nav a span{font-family:Georgia,serif;font-weight:bold;border:1px solid #c6b9ac;border-radius:50%;width:22px;height:22px;text-align:center;line-height:20px}
-main{margin-left:var(--side)}.page{max-width:1100px;margin:auto;padding:44px 58px 68px}.page-head{border-bottom:3px solid var(--orange-bright);padding-bottom:24px;margin-bottom:27px}
-.breadcrumb{font-size:13px;color:var(--muted);margin:0 0 9px}.page-head h1{font-size:clamp(32px,4vw,45px);font-weight:800;letter-spacing:-1.8px;margin:0;line-height:1.14}.subtitle{color:var(--orange);font-weight:650;font-size:15px;margin:10px 0 0}.principle{border-left:4px solid var(--orange-bright);padding:3px 0 3px 17px;margin:0 0 30px}.principle h2{font-size:18px;margin:0 0 5px}.principle p{font-size:15px;max-width:720px;margin:0;color:var(--muted)}
+main{margin-left:var(--side)}.page{max-width:1100px;margin:auto;padding:44px 58px 68px}.page-head{border-bottom:2px solid #ed791c;padding-bottom:7px;margin-bottom:21px}
+.breadcrumb{font-size:13px;color:var(--muted);margin:0 0 9px}.page-head h1{font-size:clamp(32px,4vw,45px);font-weight:800;letter-spacing:-1.8px;margin:0;line-height:1.14}.subtitle{color:#ad490c;font-weight:650;font-size:15px;margin:10px 0 0}.principle{border-left:4px solid var(--orange-bright);padding:3px 0 3px 17px;margin:0 0 30px}.principle h2{font-size:18px;margin:0 0 5px}.principle p{font-size:15px;max-width:720px;margin:0;color:var(--muted)}
 .stage{display:grid;grid-template-columns:43px minmax(0,1fr);gap:13px;position:relative;padding:14px 0}.stage+.stage{border-top:1px solid var(--line)}.step-marker{position:relative}.step-marker>span{display:flex;align-items:center;justify-content:center;border:1.6px solid var(--orange);color:var(--orange);font-weight:700;font-size:16px;line-height:1;width:34px;height:34px;border-radius:50%}.step-body h2{margin:1px 0 9px;font-size:22px;line-height:1.25;letter-spacing:-.65px;font-weight:750}.step-body p{margin:0 0 7px;max-width:690px;color:#443e38}.step-body p:last-child{margin-bottom:0}.accent{color:var(--orange)!important;font-weight:650}
 .without-ai{font-weight:650;color:var(--orange)!important;margin-bottom:14px!important}.chapters{padding:0;margin:0;list-style:none;border-top:1px solid var(--line)}.chapters li{position:relative;border-bottom:1px solid var(--line)}.chapters li:last-child{border:0}.chapter-link{display:grid;grid-template-columns:38px 1fr 27px;align-items:center;gap:10px;padding:9px 10px;text-decoration:none}.chapter-link strong{display:block;font-size:16px}.chapter-link small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px}.chapter-number,.chapter-arrow{color:var(--orange);font-size:14px;font-variant-numeric:tabular-nums}.chapter-link:hover,.chapter-link:focus-visible{background:#ffe9d9}.chapters li:first-child .chapter-link{background:#f8e4d4}.hover-preview{display:none;position:absolute;bottom:100%;left:12px;z-index:4;background:var(--nav);color:white;box-shadow:0 5px 18px #0002;padding:15px 18px;width:min(320px,94%);font-size:14px}.hover-preview>span{display:block;color:#f0ddd2;margin:4px 0}.hover-preview small{color:#ffb9a6;text-decoration:underline;text-underline-offset:3px}@media(hover:hover){.chapters li:hover .hover-preview{display:block}}.chapter-link:focus-visible .hover-preview{display:block}
 .iterative{padding-top:16px;padding-bottom:16px}.iterative .step-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:7px 29px;align-content:start;align-items:start}.iterative h2{grid-column:1;grid-row:1}.iterative p{grid-column:1}.iterative .flow{grid-column:2;grid-row:1/span 8;align-self:stretch;margin:0}
@@ -19,7 +19,7 @@ main{margin-left:var(--side)}.page{max-width:1100px;margin:auto;padding:44px 58p
 [hidden]{display:none!important}
 .reader{position:fixed;inset:0;border:none;margin:0;max-width:none;max-height:none;width:100%;height:100%;background:var(--paper);color:var(--ink);padding:0;z-index:20;overflow:auto}.reader::backdrop{background:var(--paper)}.reader-bar{position:sticky;top:0;z-index:1;background:var(--nav);color:white;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px}.reader-bar button{background:transparent;border:1px solid #837773;color:white;padding:7px 12px;border-radius:3px}.reader-bar button:hover{background:#423b38}.reader-layout{display:grid;grid-template-columns:232px minmax(0,1fr);max-width:1150px;margin:auto;gap:42px;padding:32px 30px 45px}.reader-nav{position:sticky;top:95px;align-self:start;display:flex;flex-direction:column;border-top:1px solid var(--line)}.reader-nav button{background:none;border:none;padding:13px 6px;text-align:left;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}.reader-nav button span{color:var(--orange);margin-right:8px}.reader-nav button[aria-current="true"]{font-weight:bold;color:var(--orange);background:var(--pale)}.doc-chapter{max-width:740px}.doc-eyebrow{font-size:13px;color:var(--orange);font-weight:650;margin:0 0 12px}.doc-chapter h1{font-size:clamp(31px,5vw,46px);letter-spacing:-1.5px;line-height:1.14;margin:0 0 18px}.doc-chapter h3{font-size:21px;line-height:1.3;margin:29px 0 9px;letter-spacing:-.3px}.doc-chapter p{margin:0 0 14px}.doc-chapter li{padding-bottom:9px}.doc-chapter ul{padding-left:24px}.doc-chapter strong{font-weight:700}.reader-paging{display:flex;justify-content:space-between;gap:10px;margin:35px 0 0;padding-top:18px;border-top:1px solid var(--line)}.reader-paging button{border:1px solid var(--line);background:var(--white);padding:10px 15px;color:var(--ink);border-radius:3px}.reader-paging button:disabled{opacity:.4;cursor:default}.reader-paging button:not(:disabled):hover{border-color:var(--orange);color:var(--orange)}
 @media(max-width:900px){:root{--side:185px}.page{padding:30px}.iterative .step-body{grid-template-columns:minmax(0,1fr) 255px;gap:10px 16px}.flow{padding-right:82px}.reader-layout{gap:22px;grid-template-columns:180px minmax(0,1fr)}}
-@media(max-width:700px){aside.sidebar{position:sticky;top:0;inset:auto;width:100%;padding:13px 18px;display:flex;flex-direction:row;align-items:center;justify-content:space-between}.wordmark{font-size:23px}.sidebar nav{margin:0}.sidebar nav a{border-left:none;border-bottom:2px solid var(--orange-bright);padding:4px 8px;font-size:14px;gap:6px;background:none}.sidebar nav a span{display:none}main{margin-left:0}.page{padding:24px 16px 42px}.page-head{padding-bottom:15px;margin-bottom:18px}.subtitle{font-size:13px}.principle{margin-bottom:12px}.stage{grid-template-columns:30px minmax(0,1fr);gap:8px;padding:13px 0}.step-marker>span{width:28px;height:28px;font-size:14px}.step-body h2{font-size:21px}.step-body p{font-size:15px}.chapter-link{grid-template-columns:24px 1fr 14px;gap:6px;padding:12px 6px}.chapter-link small{font-size:12px}.iterative .step-body{display:block}.iterative .flow{max-width:310px;margin:18px auto 0 0}.iterative .to-next::before{display:none}.reader-bar{padding:12px 14px;font-size:13px}.reader-layout{display:block;padding:22px 18px}.reader-nav{position:static;display:flex;flex-direction:row;overflow-x:auto;border:0;gap:8px;margin-bottom:22px;padding-bottom:5px}.reader-nav button{flex:none;border:1px solid var(--line);padding:8px}.reader-nav button span{margin-right:4px}.doc-chapter h3{font-size:19px}.reader-paging button{font-size:14px;padding:9px 11px}}
+@media(max-width:700px){aside.sidebar{position:sticky;top:0;inset:auto;width:100%;padding:13px 18px;display:flex;flex-direction:row;align-items:center;justify-content:space-between}.wordmark{font-size:23px}.sidebar nav{margin:0}.sidebar nav a{border-left:none;border-bottom:2px solid var(--orange-bright);padding:4px 8px;font-size:14px;gap:6px;background:none}.sidebar nav a span{display:none}main{margin-left:0}.page{padding:24px 16px 42px}.page-head{padding-bottom:6px;margin-bottom:18px}.subtitle{font-size:13px}.principle{margin-bottom:12px}.stage{grid-template-columns:30px minmax(0,1fr);gap:8px;padding:13px 0}.step-marker>span{width:28px;height:28px;font-size:14px}.step-body h2{font-size:21px}.step-body p{font-size:15px}.chapter-link{grid-template-columns:24px 1fr 14px;gap:6px;padding:12px 6px}.chapter-link small{font-size:12px}.iterative .step-body{display:block}.iterative .flow{max-width:310px;margin:18px auto 0 0}.iterative .to-next::before{display:none}.reader-bar{padding:12px 14px;font-size:13px}.reader-layout{display:block;padding:22px 18px}.reader-nav{position:static;display:flex;flex-direction:row;overflow-x:auto;border:0;gap:8px;margin-bottom:22px;padding-bottom:5px}.reader-nav button{flex:none;border:1px solid var(--line);padding:8px}.reader-nav button span{margin-right:4px}.doc-chapter h3{font-size:19px}.reader-paging button{font-size:14px;padding:9px 11px}}
 @media print{aside.sidebar,.reader-bar,.reader-nav,.reader-paging,.hover-preview{display:none!important}main{margin:0}.page{max-width:none;padding:10px}.stage{break-inside:avoid}.reader{position:static;height:auto;overflow:visible}.reader-layout{display:block;padding:0}.doc-chapter:not([hidden]){max-width:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 #panel{position:fixed;z-index:8;left:calc(var(--side) - 15px);top:66px;width:30px;height:30px;background:var(--paper);border:1px solid var(--line);border-radius:50%;display:grid;place-items:center}
@@ -50,7 +50,7 @@ main{margin-left:var(--side)}.page{max-width:1100px;margin:auto;padding:44px 58p
 <body>
 <button id="panel" aria-controls="menu" aria-expanded="true" aria-label="Zasunout menu" title="Zasunout menu"></button><aside class="sidebar" id="menu"><a class="wordmark" href="#about">Packeta <span>CRM</span></a><nav aria-label="Hlavní menu"><a href="#about" aria-current="page"><span aria-hidden="true">i</span>About</a></nav></aside>
 <main id="about"><div class="page">
-<header class="page-head"><p class="breadcrumb">About / Příprava projektu</p><h1>Packeta CRM</h1><p class="subtitle">Metodika práce · Produktová specifikace · Projektový plán</p></header>
+<header class="page-head"><button id="edit">Upravit texty</button><p class="breadcrumb">About / Příprava projektu</p><h1>Packeta CRM</h1><p class="subtitle">Metodika práce · Produktová specifikace · Projektový plán</p></header>
 <section class="principle"><h2>Princip řízené restrikce informací</h2><p>Vědomé řízení pořadí vstupu informací ovlivňuje kvalitu a originalitu výsledku. Nejprve vzniká výchozí představa. Následují návrhy AI, detailní vyhodnocení zadání, reálná data a srovnání s konkurencí.</p></section>
 <div class="method" aria-label="Projektový plán">
 <section class="stage " id="krok-0"><div class="step-marker"><span>0</span></div><div class="step-body"><h2>Zběžné seznámení se zadáním</h2><p>K čemu aplikace slouží? Jaké problémy řeší?</p></div></section>
@@ -155,6 +155,22 @@ main{margin-left:var(--side)}.page{max-width:1100px;margin:auto;padding:44px 58p
 <h3>Dohledat změny a vyhodnotit práci</h3>
 <p>U záznamů má být dohledatelné, kdo je vytvořil, upravil a uložil, kdy to udělal a co změnil. Vedoucí sleduje práci svého týmu. Vedení propojuje výsledky týmů do přehledu za celý trh.</p></article>
 <div class="reader-paging"><button type="button" id="prev">← Předchozí část</button><button type="button" id="next">Další část →</button></div></div></div></dialog>
+<dialog class="reader" id="editor" aria-label="Upravit texty">
+<div class="reader-bar"><select id="part" aria-label="Vybrat část"><option>Myšlenková mapa</option></select><button id="download">Stáhnout texty</button><button id="done">Hotovo ×</button></div>
+<div class="writing"><small id="saved" role="status"></small><div id="fields"></div></div>
+</dialog>
+<style>
+#edit{float:right;background:none;color:var(--orange);border:0;padding:4px 0 5px 8px;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+#editor .reader-bar{justify-content:flex-end;flex-wrap:wrap;gap:8px}
+#part{margin-right:auto;max-width:100%;padding:8px;font:inherit;border:0;border-radius:3px;background:var(--paper)}
+.writing{max-width:780px;margin:auto;padding:24px 18px 80px}
+#saved{display:block;color:var(--muted);margin-bottom:22px}
+#fields textarea{width:100%;display:block;resize:vertical;border:1px solid transparent;background:none;font:inherit;color:inherit;padding:6px 8px;line-height:1.5;margin:3px 0;overflow:auto}
+#fields textarea:hover{border-color:var(--line)}
+#fields textarea:focus{outline:1px solid var(--orange);background:white}
+#fields textarea.heading{font-size:20px;font-weight:700;margin-top:18px}
+@media(max-width:600px){#part{width:100%}#edit{font-size:12px}.breadcrumb{font-size:12px}}
+</style>
 <script>
 'use strict';
 const reader = document.getElementById('reader');
@@ -203,6 +219,63 @@ if(toggleMenu){
   setPanel(closed);
   toggleMenu.addEventListener('click',()=>setPanel(!document.body.classList.contains('compact')));
 }
+function initEditor(){
+ const by=id=>document.getElementById(id), editor=by('editor'), fields=by('fields'), part=by('part'), status=by('saved');
+ if(!editor)return;
+ const key='packeta-text-draft-1';
+ const rows=[...document.querySelectorAll('.chapter-link')];
+ const groups=[...['.subtitle,.principle h2,.principle p,.step-body h2,.step-body>p,.chapter-link>span:nth-child(2)>strong,.chapter-link>span:nth-child(2)>small,.cycle-node,.feedback span:first-child,.cycle-ok span,.cycle-ok small:not(:empty)'].map(q=>[...document.querySelectorAll(q)]),...docs.map(d=>[...d.querySelectorAll('p:not(.doc-eyebrow),h3,li')])];
+ const originals=groups.map(g=>g.map(el=>el.textContent));
+ let draft={};
+ try{draft=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
+ function sync(){
+  rows.forEach((row,i)=>{
+   const title=row.querySelector('strong').textContent;
+   docs[i].querySelector('h1').textContent=title;
+   nav[i].lastChild.textContent=' '+title;
+   row.querySelector('.hover-preview strong').textContent=title;
+   const lead=docs[i].querySelector('p:not(.doc-eyebrow):not(:has(em))');
+   if(lead)row.querySelector('.hover-preview>span').textContent=lead.textContent.length>200?lead.textContent.slice(0,197)+'…':lead.textContent;
+   const name=row.querySelector('.chapter-number').textContent+' '+title;
+   if(!part.options[i+1])part.add(new Option(name));else part.options[i+1].text=name;
+  });
+ }
+ function replace(el,value){
+  if(el.children.length===1&&el.childNodes.length===1)el.firstElementChild.textContent=value;
+  else if(el.firstElementChild&&value.startsWith(el.firstElementChild.textContent))el.replaceChildren(el.firstElementChild,value.slice(el.firstElementChild.textContent.length));
+  else el.textContent=value;
+ }
+ groups.forEach((g,i)=>g.forEach((el,j)=>{const v=draft[i+'-'+j];if(typeof v==='string')replace(el,v)}));
+ sync();
+ const fit=t=>{t.style.height='auto';t.style.height=(t.scrollHeight+3)+'px'};
+ function draw(){
+  const i=part.selectedIndex;
+  fields.replaceChildren();
+  groups[i].forEach((el,j)=>{
+   const t=document.createElement('textarea'), id=i+'-'+j;
+   t.rows=1;t.value=el.textContent;t.setAttribute('aria-label',originals[i][j].slice(0,80));
+   if(el.matches('h2,h3,strong'))t.className='heading';
+   t.oninput=()=>{
+    replace(el,t.value);draft[id]=t.value;sync();fit(t);
+    try{localStorage.setItem(key,JSON.stringify(draft));status.textContent='Uloženo v tomto prohlížeči. Veřejný web se nezměnil.'}
+    catch{status.textContent='Uložení se nezdařilo. Stáhni texty před zavřením stránky.'}
+   };
+   fields.append(t);fit(t);
+  });
+  editor.scrollTop=0;
+ }
+ status.textContent='Změny se ukládají jen v tomto prohlížeči. Pro zveřejnění stáhni upravené texty a pošli je do chatu.';
+ part.onchange=draw;
+ by('edit').onclick=()=>{editor.showModal();document.body.style.overflow='hidden';draw()};
+ by('done').onclick=()=>editor.close();
+ editor.onclose=()=>document.body.style.overflow='';
+ window.addEventListener('resize',()=>{if(editor.open)fields.querySelectorAll('textarea').forEach(fit)});
+ by('download').onclick=()=>{
+  const text=groups.map((g,i)=>part.options[i].text+'\n\n'+g.map(el=>el.textContent).join('\n\n')).join('\n\n\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download='Packeta-CRM-texty.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ };
+}
+initEditor();
 </script>
 </body>
 </html>
