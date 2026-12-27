@@ -29,9 +29,10 @@ for c in chapters:
     ps=c.split('\n\n')
     text=next((p for p in ps[1:] if not p.startswith(('#','*','-'))), '')
     excerpts.append(text[:200].rsplit(' ',1)[0]+'…' if len(text)>200 else text)
-links=''.join(f'<li><a class="chapter-link" href="#kapitola-{i}" data-chapter="{i}"><span class="chapter-number">{i:02}</span><span><strong>{n}</strong><small>{s}</small></span><span class="chapter-arrow" aria-hidden="true">↗</span></a><div class="hover-preview" aria-hidden="true"><strong>{n}</strong><p>{html.escape(excerpts[i-1])}</p><small>Otevřít celou kapitolu ↗</small></div></li>' for i,(n,s) in enumerate(zip(names,summaries),1))
-docs=''.join(f'<article class="doc-chapter" id="kapitola-{i}" data-doc="{i}" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / {i} z 5</p><h1 tabindex="-1">{n}</h1>{b}</article>' for i,(n,b) in enumerate(zip(names,bodies),1))
-tabs=''.join(f'<button type="button" data-open="{i}"><span>{i:02}</span> {n}</button>' for i,n in enumerate(names,1))
+roman=['I','II','III','IV','V']
+links=''.join(f'<li><a class="chapter-link" href="#kapitola-{i}" data-chapter="{i}"><span class="chapter-number">{roman[i-1]}.</span><span><strong>{n}</strong><small>{s}</small></span><span class="chapter-arrow" aria-hidden="true">↗</span><span class="hover-preview" aria-hidden="true"><strong>{n}</strong><span>{html.escape(excerpts[i-1])}</span><small>Otevřít část {roman[i-1]} ↗</small></span></a></li>' for i,(n,s) in enumerate(zip(names,summaries),1))
+docs=''.join(f'<article class="doc-chapter" id="kapitola-{i}" data-doc="{i}" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část {roman[i-1]}</p><h1 tabindex="-1">{n}</h1>{b}</article>' for i,(n,b) in enumerate(zip(names,bodies),1))
+tabs=''.join(f'<button type="button" data-open="{i}"><span>{roman[i-1]}.</span> {n}</button>' for i,n in enumerate(names,1))
 def stage(n,title,body,cls=''):
     return f'<section class="stage {cls}" id="krok-{n}"><div class="step-marker"><span>{n}</span></div><div class="step-body"><h2>{title}</h2>{body}</div></section>'
 def cycle(i,entry,version,question):
@@ -49,7 +50,7 @@ stage(3,'Syntéza návrhů','<p>Porovnání výchozí představy s oběma návrh
 stage(4,'Hotová produktová specifikace','<p>Soubor cílů, rolí, procesů, objektů, vztahů a funkcionalit po syntéze s vybranými návrhy AI.</p>'),
 ]
 for n,title,body,entry,ver,q in [
-(5,'Vývoj první verze aplikace','<p>Rozdělení práce mezi člověka a AI. Určení odpovědnosti za návrh, vývoj a nezávislou revizi aplikace.</p>','Zadání vývoje','První funkční verze','Spokojenost s aplikací'),
+(5,'Vývoj první verze aplikace','<p>Rozdělení práce mezi člověka a AI. Určení odpovědnosti za návrh, vývoj a nezávislou revizi aplikace.</p>','Zadání vývoje','První funkční verze',''),
 (6,'Detailní vyhodnocení původního zadání','<p>Porovnání jednotlivých požadavků s aplikací. Vyhodnocení úplného, částečného nebo chybějícího pokrytí zadání. Návrhy změn funkcionalit a designu.</p>','Zadání změn','Upravená aplikace','Soulad se zadáním'),
 (7,'Doplnění datového modelu a dat','<p class="accent"><u>Průzkum a vyhledání skutečných dat</u></p><p>Uživatelé, role, zákazníci, firmy, kontakty, podrobné údaje, vazby a historie práce. Oddělení skutečných údajů od fiktivních vztahů a historie.</p>','Zadání změn','Aplikace s daty','Ověřené vazby a data'),
 (8,'Srovnání s konkurenčními produkty','<p>Výběr deseti nejúspěšnějších konkurenčních komerčních produktů. Analýza jejich funkcionalit, struktury a způsobu práce. Porovnání a vytvoření seznamu položek k doplnění.</p>','Zadání změn','Rozšířená aplikace','Ověřené doplnění')]:
