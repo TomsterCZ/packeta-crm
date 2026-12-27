@@ -30,31 +30,40 @@ docs=''.join(f'<article class="doc-chapter" id="kapitola-{i}" data-doc="{i}" hid
 tabs=''.join(f'<button type="button" data-open="{i}"><span>{roman[i-1]}.</span> {n}</button>' for i,n in enumerate(names,1))
 def stage(n,title,body,cls=''):
     return f'<section class="stage {cls}" id="krok-{n}"><div class="step-marker"><span>{n}</span></div><div class="step-body"><h2>{title}</h2>{body}</div></section>'
-def cycle(i,entry,version,question):
-    prompt=['Funguje to v praxi?', 'Co ještě chybí?', 'Sedí vazby a data?', 'Co se osvědčilo?'][i-5]
+def cycle(i,version,question):
+    prompt={5:'Funguje to v praxi?',6:'Co ještě chybí?',7:'Co doplnit?',8:'Co převzít?',11:'Co zlepšit?'}[i]
+    target=i+1 if i<11 else 11
+    action=f'Pokračovat na krok {target}' if i<11 else 'Pokračovat v dalším kole úprav'
     quadrants=''.join(f'<g transform="rotate({angle} 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g>' for angle in (0,90,180,270))
     return f'''<div class="flow" role="group" aria-label="Iterační cyklus kroku {i}">
 <svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">{quadrants}
-<path d="M190 69 C202 84 228 87 258 87 Q276 87 276 100 L276 116 M272 111 L276 116 L280 111" stroke="var(--green)"/></svg>
-<div class="cycle-node assignment">{entry}</div><div class="cycle-node version">{version}</div>
+<path d="M190 69 C204 86 227 86 262 86 Q282 86 282 106 V130" stroke="var(--green)"/></svg>
+<div class="cycle-node version">{version}</div>
 <div class="cycle-node review">Revize</div><div class="cycle-node testing">Testování</div>
 <div class="feedback"><span>Návrhy změn</span></div><div class="prompt">{prompt}</div>
-<div class="cycle-ok"><a href="#krok-{i+1}" aria-label="OK, pokračovat na krok {i+1}">OK</a><small>{question}</small></div></div>'''
+<div class="cycle-ok"><a href="#krok-{target}" aria-label="OK – {action}">OK</a><small>{question}</small></div></div>'''
 
 a=[
 stage(0,'Zběžné seznámení se zadáním','<p>Velmi letmé, bez podrobného studia detailních otázek či snahy o jejich rozbor, zapamatování.</p>'),
-stage(1,'Výchozí představa – vlastní produktová specifikace','<p class="without-ai">Vlastní "old-school" práce bez vstupu AI a bez externích vstupů.</p><ol class="chapters">'+links+'</ol>'),
-stage(2,'AI produktová specifikace','<p>Zadání výchozí produktové specifikace ChatGPT a Claudovi pro vytvoření dvou konkurenčních návrhů řešení.</p>'),
+stage(1,'Výchozí představa – vlastní produktová specifikace','<p class="without-ai">"Old-school" práce bez vstupu AI a bez externích vstupů.</p><ol class="chapters">'+links+'</ol>'),
+stage(2,'AI produktová specifikace','<p>Zadání požadavku na vytvoření produktové specifikace pro CRM aplikaci dvěma různým AI.</p>'),
 stage(3,'Syntéza návrhů produktové specifikace','<p>Porovnání výchozí představy s oběma návrhy AI. Výběr vhodných doplnění, alternativ a úprav. Sjednocení vybraných částí do jednoho návrhu.</p>'),
-stage(4,'Revize produktové specifikace','<p>Kontrola úplnosti návrhu a návaznosti mezi cíli, procesy, objekty, funkcemi a rolemi. Zapracování připomínek.</p><p class="artifact">Ucelená verze produktové specifikace</p>'),
+stage(4,'Revize produktové specifikace','<p>Kontrola úplnosti návrhu a návaznosti mezi cíli, procesy, objekty, funkcemi a rolemi. Dvě různé oponentury AI. Zapracování připomínek.</p><p class="artifact">Ucelená verze produktové specifikace</p>'),
 ]
-for n,title,body,entry,ver,q in [
-(5,'Vývoj první verze aplikace','<p>Rozdělení práce mezi člověka a AI. Určení odpovědnosti za návrh, vývoj a nezávislou revizi aplikace.</p>','Zadání vývoje','První funkční verze',''),
-(6,'Detailní vyhodnocení původního zadání','<p>Porovnání jednotlivých požadavků s aplikací. Vyhodnocení úplného, částečného nebo chybějícího pokrytí zadání. Návrhy změn funkcionalit a designu.</p>','Zadání změn','Upravená aplikace','Soulad se zadáním'),
-(7,'Doplnění datového modelu a dat','<p class="accent"><u>Průzkum a vyhledání skutečných dat</u></p><p>Uživatelé, role, zákazníci, firmy, kontakty, podrobné údaje, vazby a historie práce. Oddělení skutečných údajů od fiktivních vztahů a historie.</p>','Zadání změn','Aplikace s daty','Ověřené vazby a data'),
-(8,'Srovnání s konkurenčními produkty','<p>Výběr deseti nejúspěšnějších konkurenčních komerčních produktů. Analýza jejich funkcionalit, struktury a způsobu práce. Porovnání a vytvoření seznamu položek k doplnění.</p>','Zadání změn','Rozšířená aplikace','Ověřené doplnění')]:
-    a.append(stage(n,title,body+cycle(n,entry,ver,q),'iterative'))
-a.append(stage(9,'První ucelená verze aplikace','<p>v1.0</p>','finish'))
+milestones={
+ 6:'<a class="release" href="https://nice2meet.you/" target="_blank" rel="noopener" title="Otevřít aktuální web projektu"><span class="label">První ucelená verze aplikace</span> <b>v1.0</b> ↗</a>',
+ 7:'<span class="release"><span class="label">Aplikace s daty</span> <b>v2.0</b></span>',
+ 8:'<span class="release"><span class="label">Rozšířená aplikace</span> <b>v3.0</b></span>'
+}
+for n,title,body,ver,q in [
+(5,'Vývoj první verze aplikace','<p>AI vývoj a testování, zda vše funguje a odpovídá produktové specifikaci.</p>','První funkční verze',''),
+(6,'Konfrontace s původním zadáním','<p>Nyní konečně – vyhodnocení, zda aplikace plně řeší všechny body zadání. Náprava částečného nebo chybějícího pokrytí zadání.</p>','Upravená aplikace','Soulad se zadáním'),
+(7,'Doplnění datového modelu a dat','<p class="accent"><u>Průzkum a vyhledání skutečných dat</u></p><p>Uživatelé, role, zákazníci, firmy, kontakty, podrobné údaje, vazby a historie práce. Oddělení skutečných údajů od fiktivních vztahů a historie.</p>','Aplikace s daty','Ověřené vazby a data'),
+(8,'Srovnání s konkurenčními produkty','<p>Výběr deseti nejúspěšnějších konkurenčních komerčních produktů. Analýza jejich funkcionalit, struktury a způsobu práce. Porovnání a vytvoření seznamu položek k doplnění.</p>','Rozšířená aplikace','Ověřené doplnění')]:
+    a.append(stage(n,title,body+milestones.get(n,'')+cycle(n,ver,q),'iterative'))
+a.append(stage(9,'Ověření na konkrétních případech','<p>Testování celých pracovních situací od přípravy jednání až po splnění dohodnutých úkolů. Kontrola přenosu historie při předání zákazníka.</p>'))
+a.append(stage(10,'Finální verze aplikace','','finish'))
+a.append(stage(11,'Průběžné úpravy a zlepšování','<p>Podněty z každodenní práce s aplikací, výběr změn a opakované ověřování jejich přínosu v praxi.</p>'+cycle(11,'Další úpravy','Další kolo'),'iterative'))
 template=(base/'template.html').read_text()
 htmlout=template.replace('<!--STAGES-->','\n'.join(a)).replace('<!--DOCS-->',docs).replace('<!--TABS-->',tabs)
 (base/'index.html').write_text(htmlout)
