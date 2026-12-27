@@ -31,9 +31,7 @@ tabs=''.join(f'<button type="button" data-open="{i}"><span>{roman[i-1]}.</span> 
 def stage(n,title,body,cls=''):
     return f'<section class="stage {cls}" id="krok-{n}"><div class="step-marker"><span>{n}</span></div><div class="step-body"><h2>{title}</h2>{body}</div></section>'
 def cycle(i,version,question):
-    prompt={5:'Funguje to v praxi?',6:'Co ještě chybí?',7:'Co doplnit?',8:'Co převzít?',11:'Co zlepšit?'}[i]
-    target=i+1 if i<11 else 11
-    action=f'Pokračovat na krok {target}' if i<11 else 'Pokračovat v dalším kole úprav'
+    prompt={5:'Funguje to v praxi?',6:'Co ještě chybí?',7:'Co doplnit?',8:'Co převzít?'}[i]
     quadrants=''.join(f'<g transform="rotate({angle} 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g>' for angle in (0,90,180,270))
     return f'''<div class="flow" role="group" aria-label="Iterační cyklus kroku {i}">
 <svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">{quadrants}
@@ -41,7 +39,7 @@ def cycle(i,version,question):
 <div class="cycle-node version">{version}</div>
 <div class="cycle-node review">Revize</div><div class="cycle-node testing">Testování</div>
 <div class="feedback"><span>Návrhy změn</span></div><div class="prompt">{prompt}</div>
-<div class="cycle-ok"><a href="#krok-{target}" aria-label="OK – {action}">OK</a><small>{question}</small></div></div>'''
+<div class="cycle-ok"><svg class="exit" viewBox="0 0 8 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M4 0V33 M1.25 28.5 4 33 6.75 28.5"/></svg><span>OK</span><small>{question}</small></div></div>'''
 
 a=[
 stage(0,'Zběžné seznámení se zadáním','<p>Velmi letmé, bez podrobného studia detailních otázek či snahy o jejich rozbor, zapamatování.</p>'),
@@ -51,7 +49,7 @@ stage(3,'Syntéza návrhů produktové specifikace','<p>Porovnání výchozí p�
 stage(4,'Revize produktové specifikace','<p>Kontrola úplnosti návrhu a návaznosti mezi cíli, procesy, objekty, funkcemi a rolemi. Dvě různé oponentury AI. Zapracování připomínek.</p><p class="artifact">Ucelená verze produktové specifikace</p>'),
 ]
 milestones={
- 6:'<a class="release" href="https://nice2meet.you/" target="_blank" rel="noopener" title="Otevřít aktuální web projektu"><span class="label">První ucelená verze aplikace</span> <b>v1.0</b> ↗</a>',
+ 6:'<span class="release"><span class="label">První ucelená verze aplikace</span> <b>v1.0</b></span>',
  7:'<span class="release"><span class="label">Aplikace s daty</span> <b>v2.0</b></span>',
  8:'<span class="release"><span class="label">Rozšířená aplikace</span> <b>v3.0</b></span>'
 }
@@ -63,7 +61,12 @@ for n,title,body,ver,q in [
     a.append(stage(n,title,body+milestones.get(n,'')+cycle(n,ver,q),'iterative'))
 a.append(stage(9,'Ověření na konkrétních případech','<p>Testování celých pracovních situací od přípravy jednání až po splnění dohodnutých úkolů. Kontrola přenosu historie při předání zákazníka.</p>'))
 a.append(stage(10,'Finální verze aplikace','','finish'))
-a.append(stage(11,'Průběžné úpravy a zlepšování','<p>Podněty z každodenní práce s aplikací, výběr změn a opakované ověřování jejich přínosu v praxi.</p>'+cycle(11,'Další úpravy','Další kolo'),'iterative'))
+ongoing="""<div class="flow ongoing" role="group" aria-label="Průběžné zlepšování">
+<svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<g id="arc"><circle cx="143" cy="22" r="3" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 151 107.25 M156.4 102.6 151 107.25 157.5 109.8"/></g>
+<use href="#arc" transform="rotate(180 143 65)"/></svg>
+<div class="cycle-node review">Úpravy</div><div class="cycle-node feedback">Revize</div></div>"""
+a.append(stage(11,'Průběžné úpravy a zlepšování','<p>Podněty z každodenní práce s aplikací, výběr změn a opakované ověřování jejich přínosu v praxi.</p>'+ongoing,'iterative'))
 template=(base/'template.html').read_text()
 htmlout=template.replace('<!--STAGES-->','\n'.join(a)).replace('<!--DOCS-->',docs).replace('<!--TABS-->',tabs)
 (base/'index.html').write_text(htmlout)
