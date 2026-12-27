@@ -7,7 +7,11 @@ d=html.fromstring(s)
 assert len(d.xpath('//section[contains(@class,"stage")]'))==12
 assert [i.get('id') for i in d.xpath('//section[contains(@class,"stage")]')]==[f'krok-{j}' for j in range(12)]
 assert len(d.xpath('//a[@data-chapter]'))==len(d.xpath('//article[@data-doc]'))==6
-assert len(d.xpath('//div[contains(@class,"cycle-ok")]'))==5
+assert len(d.xpath('//div[contains(@class,"cycle-ok")]'))==4
+assert len(d.xpath('//div[contains(@class,"flow")]'))==5
+assert not d.xpath('//a[@class="release"]|//div[@class="cycle-ok"]//a')
+assert d.xpath('//*[@id="krok-11"]//div[contains(@class,"cycle-node")]/text()')==['Úpravy','Revize']
+assert not d.xpath('//*[@id="krok-11"]//*[@class="cycle-ok"]')
 docs=d.xpath('//article[@data-doc]')
 assert 'Přenositelnost informací' in re.findall(r'Přenositelnost informací', docs[0].text_content())[0]
 assert 'Smlouvy o dočasných akcích' in docs[3].text_content()
