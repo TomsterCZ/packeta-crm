@@ -52,8 +52,8 @@ main{margin-left:var(--side)}.page{max-width:1100px;margin:auto;padding:44px 58p
 .reader-layout{max-width:1280px;grid-template-columns:minmax(170px,21%) minmax(0,1fr);gap:3vw}
 .doc-chapter p,.doc-chapter li,.step-body p{overflow-wrap:break-word;white-space:normal}
 .doc-chapter h3{break-after:avoid}
-.step-body .artifact,.finish .step-body{width:fit-content;max-width:100%;border:0;border-left:3px solid var(--green);background:#e2eee5;color:var(--green);font-weight:700;padding:6px 10px}
-.step-body .artifact{margin-top:6px;font-size:15px}.finish .step-marker>span{color:var(--green);border-color:var(--green)}.finish .step-body p{color:var(--green);font-weight:600}
+
+.finish .step-marker>span{color:var(--green);border-color:var(--green)}.finish .step-body p{color:var(--green);font-weight:600}
 .finish .step-body{display:flex;align-items:center;justify-content:flex-start;gap:16px;flex-wrap:wrap}
 .finish h2{margin:0}
 @media(hover:hover) and (min-width:701px){
@@ -96,7 +96,7 @@ main{margin-left:var(--side)}.page{max-width:1100px;margin:auto;padding:44px 58p
 
 main{container-type:inline-size}
 .iterative .step-body{display:grid;grid-template-columns:minmax(0,1fr) min(36%,295px);column-gap:30px;grid-template-rows:auto auto auto 1fr;align-items:start}
-.iterative .step-body>h2,.iterative .step-body>p{grid-column:1}.stage .step-body>h2{margin-top:0;line-height:25px}.finish .step-body{padding-block:0}.iterative.stage{padding-block:12px}
+.iterative .step-body>h2,.iterative .step-body>p{grid-column:1}.stage .step-body>h2{margin-top:0;line-height:25px}
 .iterative .step-body>p+p{margin:4px 0 0}
 .iterative .step-body .flow{grid-column:2;grid-row:1/5;align-self:end;justify-self:center;position:relative;width:100%;max-width:285px;aspect-ratio:320/130;container-type:inline-size;color:#272824;padding:0;margin:0}
 .flow svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -106,24 +106,33 @@ main{container-type:inline-size}
 .flow .review{top:1%}.flow .feedback{bottom:1%;white-space:nowrap}
 .flow .testing{left:61%;top:50%;transform:translateY(-50%)}
 .flow .prompt{top:50%;transform:translate(-50%,-50%);width:21%;font:italic 4cqw/1.08 Georgia,serif;text-wrap:balance}
-.release{grid-column:1;display:inline-flex;align-items:center;gap:9px;width:fit-content;max-width:100%;margin-top:9px;border-left:3px solid var(--green);padding:4px 9px;background:#e2eee5;color:var(--green);font-size:13px;font-weight:600;text-decoration:none}
-.release b{font-size:12px;white-space:nowrap}
-a.release:hover{text-decoration:underline}
-.flow .cycle-ok{position:absolute;left:88.125%;top:100%;width:0;height:0;color:var(--green);z-index:2}
-.cycle-ok a{position:absolute;display:grid;place-items:center;top:12px;left:0;transform:translate(-50%,-50%);background:var(--paper);padding:3px 5px;text-decoration:none;font-size:11px;font-weight:bold}
-.cycle-ok a:hover{text-decoration:underline}
-.cycle-ok:before,.cycle-ok:after{content:'';position:absolute;left:0;transform:translateX(-50%);background:currentColor;width:1.3px;height:31px}
-.cycle-ok:after{top:24px;width:8px;height:8px;background:none;border-bottom:1.4px solid;border-right:1.4px solid;transform:translateX(-50%) rotate(45deg)}
+main .page{padding-block:clamp(30px,4vw,58px) 52px}
+.page .page-head{padding-bottom:10px;margin-bottom:22px}
+.page .principle{margin-bottom:12px}
+.page .stage{padding-block:18px}
+.page .step-body>h2{margin-bottom:6px}
+.page .chapter-link{padding-block:6px}
+.page .release,.page .step-body .artifact,.page .finish .step-body{
+ display:flex;align-items:baseline;gap:12px;width:fit-content;max-width:100%;grid-column:1;
+ padding:6px 11px;border-left:3px solid var(--green);background:#e2eee5;color:var(--green);
+ font-size:14px;font-weight:650;line-height:20px;letter-spacing:normal;margin:12px 0 0
+}
+.page .release b,.page .finish .step-body h2{font:inherit;letter-spacing:inherit;margin:0}
+.page .release b{white-space:nowrap}
+.page .finish .step-body{margin:0}
+.page .finish .step-marker{align-self:center}
+.flow .cycle-ok{left:88.125%;top:100%;width:0;height:0;color:var(--green);z-index:2}
+.cycle-ok svg.exit{position:absolute;left:-4px;top:0;width:8px;height:34px}
+.cycle-ok span{position:absolute;top:18px;left:0;transform:translate(-50%,-50%);background:var(--paper);padding:2px 5px;font-size:11px;font-weight:700}
 .cycle-ok small{position:absolute;font-size:10px;line-height:1.1;right:9px;bottom:5px;width:25cqw;text-align:right}
-#krok-11{border-bottom:1px solid var(--line);margin-bottom:26px}
-#krok-11 .cycle-ok:after{display:none}
-#krok-11 .cycle-ok:before{height:12px}
-#krok-11 .cycle-ok a:after{content:'↻';margin-left:3px}
-#krok-11 .cycle-ok a{display:flex}
+.iterative .step-body .flow.ongoing{color:var(--green);align-self:center}
+.flow.ongoing .cycle-node{font-weight:600}
+@media(max-width:700px){main .page{padding-block:26px 36px}.page .page-head{margin-bottom:16px}}
+@media print{main .page{padding-block:0}.page .stage{padding-block:18px}.page{zoom:.60}}
 .stage{scroll-margin-top:16px}
 @container(max-width:745px){
  .iterative .step-body{display:block}
- .iterative .step-body .flow{margin:14px auto 0}.iterative.stage{padding-top:18px}#krok-9{padding-top:20px}
+ .iterative .step-body .flow{margin:14px auto 0}
  .page-head .subtitle{margin-left:0;display:block}
  .stage{scroll-margin-top:65px}
 }
@@ -148,37 +157,35 @@ a.release:hover{text-decoration:underline}
 <div class="cycle-node version">První funkční verze</div>
 <div class="cycle-node review">Revize</div><div class="cycle-node testing">Testování</div>
 <div class="feedback"><span>Návrhy změn</span></div><div class="prompt">Funguje to v praxi?</div>
-<div class="cycle-ok"><a href="#krok-6" aria-label="OK – Pokračovat na krok 6">OK</a><small></small></div></div></div></section>
-<section class="stage iterative" id="krok-6"><div class="step-marker"><span>6</span></div><div class="step-body"><h2>Konfrontace s původním zadáním</h2><p>Nyní konečně – vyhodnocení, zda aplikace plně řeší všechny body zadání. Náprava částečného nebo chybějícího pokrytí zadání.</p><a class="release" href="https://nice2meet.you/" target="_blank" rel="noopener" title="Otevřít aktuální web projektu"><span class="label">První ucelená verze aplikace</span> <b>v1.0</b> ↗</a><div class="flow" role="group" aria-label="Iterační cyklus kroku 6">
+<div class="cycle-ok"><svg class="exit" viewBox="0 0 8 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M4 0V33 M1.25 28.5 4 33 6.75 28.5"/></svg><span>OK</span><small></small></div></div></div></section>
+<section class="stage iterative" id="krok-6"><div class="step-marker"><span>6</span></div><div class="step-body"><h2>Konfrontace s původním zadáním</h2><p>Nyní konečně – vyhodnocení, zda aplikace plně řeší všechny body zadání. Náprava částečného nebo chybějícího pokrytí zadání.</p><span class="release"><span class="label">První ucelená verze aplikace</span> <b>v1.0</b></span><div class="flow" role="group" aria-label="Iterační cyklus kroku 6">
 <svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(0 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(90 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(180 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(270 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g>
 <path d="M190 69 C204 86 227 86 262 86 Q282 86 282 106 V130" stroke="var(--green)"/></svg>
 <div class="cycle-node version">Upravená aplikace</div>
 <div class="cycle-node review">Revize</div><div class="cycle-node testing">Testování</div>
 <div class="feedback"><span>Návrhy změn</span></div><div class="prompt">Co ještě chybí?</div>
-<div class="cycle-ok"><a href="#krok-7" aria-label="OK – Pokračovat na krok 7">OK</a><small>Soulad se zadáním</small></div></div></div></section>
+<div class="cycle-ok"><svg class="exit" viewBox="0 0 8 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M4 0V33 M1.25 28.5 4 33 6.75 28.5"/></svg><span>OK</span><small>Soulad se zadáním</small></div></div></div></section>
 <section class="stage iterative" id="krok-7"><div class="step-marker"><span>7</span></div><div class="step-body"><h2>Doplnění datového modelu a dat</h2><p class="accent"><u>Průzkum a vyhledání skutečných dat</u></p><p>Uživatelé, role, zákazníci, firmy, kontakty, podrobné údaje, vazby a historie práce. Oddělení skutečných údajů od fiktivních vztahů a historie.</p><span class="release"><span class="label">Aplikace s daty</span> <b>v2.0</b></span><div class="flow" role="group" aria-label="Iterační cyklus kroku 7">
 <svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(0 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(90 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(180 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(270 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g>
 <path d="M190 69 C204 86 227 86 262 86 Q282 86 282 106 V130" stroke="var(--green)"/></svg>
 <div class="cycle-node version">Aplikace s daty</div>
 <div class="cycle-node review">Revize</div><div class="cycle-node testing">Testování</div>
 <div class="feedback"><span>Návrhy změn</span></div><div class="prompt">Co doplnit?</div>
-<div class="cycle-ok"><a href="#krok-8" aria-label="OK – Pokračovat na krok 8">OK</a><small>Ověřené vazby a data</small></div></div></div></section>
+<div class="cycle-ok"><svg class="exit" viewBox="0 0 8 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M4 0V33 M1.25 28.5 4 33 6.75 28.5"/></svg><span>OK</span><small>Ověřené vazby a data</small></div></div></div></section>
 <section class="stage iterative" id="krok-8"><div class="step-marker"><span>8</span></div><div class="step-body"><h2>Srovnání s konkurenčními produkty</h2><p>Výběr deseti nejúspěšnějších konkurenčních komerčních produktů. Analýza jejich funkcionalit, struktury a způsobu práce. Porovnání a vytvoření seznamu položek k doplnění.</p><span class="release"><span class="label">Rozšířená aplikace</span> <b>v3.0</b></span><div class="flow" role="group" aria-label="Iterační cyklus kroku 8">
 <svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(0 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(90 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(180 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(270 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g>
 <path d="M190 69 C204 86 227 86 262 86 Q282 86 282 106 V130" stroke="var(--green)"/></svg>
 <div class="cycle-node version">Rozšířená aplikace</div>
 <div class="cycle-node review">Revize</div><div class="cycle-node testing">Testování</div>
 <div class="feedback"><span>Návrhy změn</span></div><div class="prompt">Co převzít?</div>
-<div class="cycle-ok"><a href="#krok-9" aria-label="OK – Pokračovat na krok 9">OK</a><small>Ověřené doplnění</small></div></div></div></section>
+<div class="cycle-ok"><svg class="exit" viewBox="0 0 8 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M4 0V33 M1.25 28.5 4 33 6.75 28.5"/></svg><span>OK</span><small>Ověřené doplnění</small></div></div></div></section>
 <section class="stage " id="krok-9"><div class="step-marker"><span>9</span></div><div class="step-body"><h2>Ověření na konkrétních případech</h2><p>Testování celých pracovních situací od přípravy jednání až po splnění dohodnutých úkolů. Kontrola přenosu historie při předání zákazníka.</p></div></section>
 <section class="stage finish" id="krok-10"><div class="step-marker"><span>10</span></div><div class="step-body"><h2>Finální verze aplikace</h2></div></section>
-<section class="stage iterative" id="krok-11"><div class="step-marker"><span>11</span></div><div class="step-body"><h2>Průběžné úpravy a zlepšování</h2><p>Podněty z každodenní práce s aplikací, výběr změn a opakované ověřování jejich přínosu v praxi.</p><div class="flow" role="group" aria-label="Iterační cyklus kroku 11">
-<svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(0 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(90 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(180 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(270 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g>
-<path d="M190 69 C204 86 227 86 262 86 Q282 86 282 106 V130" stroke="var(--green)"/></svg>
-<div class="cycle-node version">Další úpravy</div>
-<div class="cycle-node review">Revize</div><div class="cycle-node testing">Testování</div>
-<div class="feedback"><span>Návrhy změn</span></div><div class="prompt">Co zlepšit?</div>
-<div class="cycle-ok"><a href="#krok-11" aria-label="OK – Pokračovat v dalším kole úprav">OK</a><small>Další kolo</small></div></div></div></section>
+<section class="stage iterative" id="krok-11"><div class="step-marker"><span>11</span></div><div class="step-body"><h2>Průběžné úpravy a zlepšování</h2><p>Podněty z každodenní práce s aplikací, výběr změn a opakované ověřování jejich přínosu v praxi.</p><div class="flow ongoing" role="group" aria-label="Průběžné zlepšování">
+<svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<g id="arc"><circle cx="143" cy="22" r="3" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 151 107.25 M156.4 102.6 151 107.25 157.5 109.8"/></g>
+<use href="#arc" transform="rotate(180 143 65)"/></svg>
+<div class="cycle-node review">Úpravy</div><div class="cycle-node feedback">Revize</div></div></div></section>
 </div></div></main>
 <dialog class="reader" id="reader" aria-label="Výchozí produktová specifikace">
 <div class="reader-bar"><strong>Packeta CRM / Produktová specifikace</strong><button type="button" id="close-reader" aria-label="Zavřít dokument">Zavřít ×</button></div>
@@ -413,13 +420,20 @@ function initEditor(){
  document.querySelectorAll('aside a').forEach(a=>a.addEventListener('click',()=>a.blur()));
  const key='packeta-text-draft-releases';
  const rows=[...document.querySelectorAll('.chapter-link')];
- const groups=[...['.subtitle,.principle h2,.principle p,.step-body h2,.step-body>p,.release .label,.chapter-link>span:nth-child(2)>strong,.chapter-link>span:nth-child(2)>small,.cycle-node,.feedback span:first-child,.cycle-ok a,.prompt,.cycle-ok small:not(:empty)'].map(q=>[...document.querySelectorAll(q)]),...docs.map(d=>[...d.querySelectorAll('p:not(.doc-eyebrow),h3,li')])];
+ const groups=[...['.subtitle,.principle h2,.principle p,.step-body h2,.step-body>p,.release .label,.chapter-link>span:nth-child(2)>strong,.chapter-link>span:nth-child(2)>small,.cycle-node,.feedback span:first-child,.cycle-ok span,.prompt,.cycle-ok small:not(:empty)'].map(q=>[...document.querySelectorAll(q)]),...docs.map(d=>[...d.querySelectorAll('p:not(.doc-eyebrow),h3,li')])];
  rows.forEach(row=>row.addEventListener('mouseenter',()=>row.querySelector('.preview-copy').scrollTop=0));
  const originals=groups.map(g=>g.map(el=>el.textContent));
  let draft={};
  try{
   const current=localStorage.getItem(key);
-  if(current)draft=JSON.parse(current);
+  if(current){
+   draft=JSON.parse(current);
+   if(!draft.loopLayout){
+    const last=groups[0].length-2;
+    for(const id of Object.keys(draft))if(id.startsWith('0-')&&Number(id.slice(2))>=last)delete draft[id];
+   }
+   draft.loopLayout=true;
+  }
   else{
    const old=JSON.parse(localStorage.getItem('packeta-text-draft-circles')||localStorage.getItem('packeta-text-draft-six-parts')||'{}');
    for(const [id,v] of Object.entries(old)){
@@ -461,7 +475,7 @@ function initEditor(){
    t.rows=1;t.value=el.textContent;t.setAttribute('aria-label',originals[i][j].slice(0,80));
    if(el.matches('h2,h3,strong'))t.className='heading';
    t.oninput=()=>{
-    replace(el,t.value);draft[id]=t.value;sync();fit(t);
+    replace(el,t.value);draft.loopLayout=true;draft[id]=t.value;sync();fit(t);
     try{localStorage.setItem(key,JSON.stringify(draft));status.textContent='Uloženo v tomto prohlížeči. Veřejný web se nezměnil.'}
     catch{status.textContent='Uložení se nezdařilo. Stáhni texty před zavřením stránky.'}
    };
