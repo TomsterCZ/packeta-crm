@@ -95,27 +95,35 @@ main{margin-left:var(--side)}.page{max-width:1100px;margin:auto;padding:44px 58p
 @media print{@page{size:A4 portrait;margin:7mm}.page{padding:0;zoom:.76}.stage{break-inside:avoid}#edit{display:none}}
 
 main{container-type:inline-size}
-.iterative .step-body{display:grid;grid-template-columns:minmax(0,1fr) min(38%,320px);column-gap:24px;grid-template-rows:auto auto 1fr;align-items:start}
-.iterative .step-body>h2,.iterative .step-body>p{grid-column:1}.iterative .step-body>h2{margin-top:8px}
+.iterative .step-body{display:grid;grid-template-columns:minmax(0,1fr) min(36%,295px);column-gap:30px;grid-template-rows:auto auto auto 1fr;align-items:start}
+.iterative .step-body>h2,.iterative .step-body>p{grid-column:1}.stage .step-body>h2{margin-top:0;line-height:25px}.finish .step-body{padding-block:0}.iterative.stage{padding-block:12px}
 .iterative .step-body>p+p{margin:4px 0 0}
-.iterative .step-body .flow{grid-column:2;grid-row:1/4;align-self:center;position:relative;width:100%;max-width:320px;aspect-ratio:320/130;container-type:inline-size;color:#272824;padding:0;margin:0}
+.iterative .step-body .flow{grid-column:2;grid-row:1/5;align-self:end;justify-self:center;position:relative;width:100%;max-width:285px;aspect-ratio:320/130;container-type:inline-size;color:#272824;padding:0;margin:0}
 .flow svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .flow>div{position:absolute;text-align:center;line-height:1.12;font-size:3.85cqw}
-.flow .assignment,.flow .version{width:28%;text-align:right;left:0}
-.flow .assignment{bottom:52%;font-size:3.2cqw;color:var(--muted)}
-.flow .version{top:50%;font-weight:700}
+.flow .version{width:28%;text-align:right;left:0;top:50%;transform:translateY(-50%);font-weight:700}
 .flow .review,.flow .feedback,.flow .prompt{left:44.69%;transform:translateX(-50%)}
 .flow .review{top:1%}.flow .feedback{bottom:1%;white-space:nowrap}
 .flow .testing{left:61%;top:50%;transform:translateY(-50%)}
 .flow .prompt{top:50%;transform:translate(-50%,-50%);width:21%;font:italic 4cqw/1.08 Georgia,serif;text-wrap:balance}
-.flow .cycle-ok{right:18%;top:58.5%;width:12%;color:var(--green)}
-.cycle-ok a{display:inline-block;background:var(--paper);padding:4px 7px;text-decoration:none;font-size:3.7cqw;font-weight:bold}
+.release{grid-column:1;display:inline-flex;align-items:center;gap:9px;width:fit-content;max-width:100%;margin-top:9px;border-left:3px solid var(--green);padding:4px 9px;background:#e2eee5;color:var(--green);font-size:13px;font-weight:600;text-decoration:none}
+.release b{font-size:12px;white-space:nowrap}
+a.release:hover{text-decoration:underline}
+.flow .cycle-ok{position:absolute;left:88.125%;top:100%;width:0;height:0;color:var(--green);z-index:2}
+.cycle-ok a{position:absolute;display:grid;place-items:center;top:12px;left:0;transform:translate(-50%,-50%);background:var(--paper);padding:3px 5px;text-decoration:none;font-size:11px;font-weight:bold}
 .cycle-ok a:hover{text-decoration:underline}
-.cycle-ok small{position:absolute;font-size:3.2cqw;line-height:1.1;right:0;top:112%;width:260%;text-align:right}
+.cycle-ok:before,.cycle-ok:after{content:'';position:absolute;left:0;transform:translateX(-50%);background:currentColor;width:1.3px;height:31px}
+.cycle-ok:after{top:24px;width:8px;height:8px;background:none;border-bottom:1.4px solid;border-right:1.4px solid;transform:translateX(-50%) rotate(45deg)}
+.cycle-ok small{position:absolute;font-size:10px;line-height:1.1;right:9px;bottom:5px;width:25cqw;text-align:right}
+#krok-11{border-bottom:1px solid var(--line);margin-bottom:26px}
+#krok-11 .cycle-ok:after{display:none}
+#krok-11 .cycle-ok:before{height:12px}
+#krok-11 .cycle-ok a:after{content:'↻';margin-left:3px}
+#krok-11 .cycle-ok a{display:flex}
 .stage{scroll-margin-top:16px}
 @container(max-width:745px){
  .iterative .step-body{display:block}
- .iterative .step-body .flow{margin:9px auto 0}
+ .iterative .step-body .flow{margin:14px auto 0}.iterative.stage{padding-top:18px}#krok-9{padding-top:20px}
  .page-head .subtitle{margin-left:0;display:block}
  .stage{scroll-margin-top:65px}
 }
@@ -130,39 +138,47 @@ main{container-type:inline-size}
 <section class="principle"><h2>Princip řízené restrikce informací</h2><p>Pořadí práce s informacemi zásadně ovlivňuje kvalitu a originalitu výsledku. Zvolená metodika zajišťuje, aby vstupy z externích zdrojů neovlivnily samotné přemýšlení nad projektem – veškeré externí vstupy jsou používány až v pokročilejší fázi práce.</p></section>
 <div class="method" aria-label="Projektový plán">
 <section class="stage " id="krok-0"><div class="step-marker"><span>0</span></div><div class="step-body"><h2>Zběžné seznámení se zadáním</h2><p>Velmi letmé, bez podrobného studia detailních otázek či snahy o jejich rozbor, zapamatování.</p></div></section>
-<section class="stage " id="krok-1"><div class="step-marker"><span>1</span></div><div class="step-body"><h2>Výchozí představa – vlastní produktová specifikace</h2><p class="without-ai">Vlastní "old-school" práce bez vstupu AI a bez externích vstupů.</p><ol class="chapters"><li><a class="chapter-link" href="#kapitola-1" data-chapter="1"><span class="chapter-number">I.</span><span><strong>Smysl a cíl</strong><small>Formulace hlavního účelu aplikace a cílů zadání v obecné rovině.</small></span><span class="chapter-arrow" aria-hidden="true">↗</span><span class="hover-preview" aria-hidden="true"><strong>Smysl a cíl</strong><span class="preview-copy"></span><small>Otevřít část I ↗</small></span></a></li><li><a class="chapter-link" href="#kapitola-2" data-chapter="2"><span class="chapter-number">II.</span><span><strong>Základní procesy</strong><small>Mapování základních činností, které se aplikace snaží popisovat.</small></span><span class="chapter-arrow" aria-hidden="true">↗</span><span class="hover-preview" aria-hidden="true"><strong>Základní procesy</strong><span class="preview-copy"></span><small>Otevřít část II ↗</small></span></a></li><li><a class="chapter-link" href="#kapitola-3" data-chapter="3"><span class="chapter-number">III.</span><span><strong>Objekty a vztahy</strong><small>Evidované objekty, jejich vlastnosti a vzájemné vazby.</small></span><span class="chapter-arrow" aria-hidden="true">↗</span><span class="hover-preview" aria-hidden="true"><strong>Objekty a vztahy</strong><span class="preview-copy"></span><small>Otevřít část III ↗</small></span></a></li><li><a class="chapter-link" href="#kapitola-4" data-chapter="4"><span class="chapter-number">IV.</span><span><strong>Hlavní funkce</strong><small>Co má aplikace umožňovat uživatelům.</small></span><span class="chapter-arrow" aria-hidden="true">↗</span><span class="hover-preview" aria-hidden="true"><strong>Hlavní funkce</strong><span class="preview-copy"></span><small>Otevřít část IV ↗</small></span></a></li><li><a class="chapter-link" href="#kapitola-5" data-chapter="5"><span class="chapter-number">V.</span><span><strong>Lidé a role</strong><small>Definice typů uživatelů, jejich odpovědnosti a vzájemné vztahy.</small></span><span class="chapter-arrow" aria-hidden="true">↗</span><span class="hover-preview" aria-hidden="true"><strong>Lidé a role</strong><span class="preview-copy"></span><small>Otevřít část V ↗</small></span></a></li><li><a class="chapter-link" href="#kapitola-6" data-chapter="6"><span class="chapter-number">VI.</span><span><strong>Doplňující detaily a pokročilé funkce</strong><small>Možná rozšíření a otevřené otázky pro další práci.</small></span><span class="chapter-arrow" aria-hidden="true">↗</span><span class="hover-preview" aria-hidden="true"><strong>Doplňující detaily a pokročilé funkce</strong><span class="preview-copy"></span><small>Otevřít část VI ↗</small></span></a></li></ol></div></section>
-<section class="stage " id="krok-2"><div class="step-marker"><span>2</span></div><div class="step-body"><h2>AI produktová specifikace</h2><p>Zadání výchozí produktové specifikace ChatGPT a Claudovi pro vytvoření dvou konkurenčních návrhů řešení.</p></div></section>
+<section class="stage " id="krok-1"><div class="step-marker"><span>1</span></div><div class="step-body"><h2>Výchozí představa – vlastní produktová specifikace</h2><p class="without-ai">"Old-school" práce bez vstupu AI a bez externích vstupů.</p><ol class="chapters"><li><a class="chapter-link" href="#kapitola-1" data-chapter="1"><span class="chapter-number">I.</span><span><strong>Smysl a cíl</strong><small>Formulace hlavního účelu aplikace a cílů zadání v obecné rovině.</small></span><span class="chapter-arrow" aria-hidden="true">↗</span><span class="hover-preview" aria-hidden="true"><strong>Smysl a cíl</strong><span class="preview-copy"></span><small>Otevřít část I ↗</small></span></a></li><li><a class="chapter-link" href="#kapitola-2" data-chapter="2"><span class="chapter-number">II.</span><span><strong>Základní procesy</strong><small>Mapování základních činností, které se aplikace snaží popisovat.</small></span><span class="chapter-arrow" aria-hidden="true">↗</span><span class="hover-preview" aria-hidden="true"><strong>Základní procesy</strong><span class="preview-copy"></span><small>Otevřít část II ↗</small></span></a></li><li><a class="chapter-link" href="#kapitola-3" data-chapter="3"><span class="chapter-number">III.</span><span><strong>Objekty a vztahy</strong><small>Evidované objekty, jejich vlastnosti a vzájemné vazby.</small></span><span class="chapter-arrow" aria-hidden="true">↗</span><span class="hover-preview" aria-hidden="true"><strong>Objekty a vztahy</strong><span class="preview-copy"></span><small>Otevřít část III ↗</small></span></a></li><li><a class="chapter-link" href="#kapitola-4" data-chapter="4"><span class="chapter-number">IV.</span><span><strong>Hlavní funkce</strong><small>Co má aplikace umožňovat uživatelům.</small></span><span class="chapter-arrow" aria-hidden="true">↗</span><span class="hover-preview" aria-hidden="true"><strong>Hlavní funkce</strong><span class="preview-copy"></span><small>Otevřít část IV ↗</small></span></a></li><li><a class="chapter-link" href="#kapitola-5" data-chapter="5"><span class="chapter-number">V.</span><span><strong>Lidé a role</strong><small>Definice typů uživatelů, jejich odpovědnosti a vzájemné vztahy.</small></span><span class="chapter-arrow" aria-hidden="true">↗</span><span class="hover-preview" aria-hidden="true"><strong>Lidé a role</strong><span class="preview-copy"></span><small>Otevřít část V ↗</small></span></a></li><li><a class="chapter-link" href="#kapitola-6" data-chapter="6"><span class="chapter-number">VI.</span><span><strong>Doplňující detaily a pokročilé funkce</strong><small>Možná rozšíření a otevřené otázky pro další práci.</small></span><span class="chapter-arrow" aria-hidden="true">↗</span><span class="hover-preview" aria-hidden="true"><strong>Doplňující detaily a pokročilé funkce</strong><span class="preview-copy"></span><small>Otevřít část VI ↗</small></span></a></li></ol></div></section>
+<section class="stage " id="krok-2"><div class="step-marker"><span>2</span></div><div class="step-body"><h2>AI produktová specifikace</h2><p>Zadání požadavku na vytvoření produktové specifikace pro CRM aplikaci dvěma různým AI.</p></div></section>
 <section class="stage " id="krok-3"><div class="step-marker"><span>3</span></div><div class="step-body"><h2>Syntéza návrhů produktové specifikace</h2><p>Porovnání výchozí představy s oběma návrhy AI. Výběr vhodných doplnění, alternativ a úprav. Sjednocení vybraných částí do jednoho návrhu.</p></div></section>
-<section class="stage " id="krok-4"><div class="step-marker"><span>4</span></div><div class="step-body"><h2>Revize produktové specifikace</h2><p>Kontrola úplnosti návrhu a návaznosti mezi cíli, procesy, objekty, funkcemi a rolemi. Zapracování připomínek.</p><p class="artifact">Ucelená verze produktové specifikace</p></div></section>
-<section class="stage iterative" id="krok-5"><div class="step-marker"><span>5</span></div><div class="step-body"><h2>Vývoj první verze aplikace</h2><p>Rozdělení práce mezi člověka a AI. Určení odpovědnosti za návrh, vývoj a nezávislou revizi aplikace.</p><div class="flow" role="group" aria-label="Iterační cyklus kroku 5">
+<section class="stage " id="krok-4"><div class="step-marker"><span>4</span></div><div class="step-body"><h2>Revize produktové specifikace</h2><p>Kontrola úplnosti návrhu a návaznosti mezi cíli, procesy, objekty, funkcemi a rolemi. Dvě různé oponentury AI. Zapracování připomínek.</p><p class="artifact">Ucelená verze produktové specifikace</p></div></section>
+<section class="stage iterative" id="krok-5"><div class="step-marker"><span>5</span></div><div class="step-body"><h2>Vývoj první verze aplikace</h2><p>AI vývoj a testování, zda vše funguje a odpovídá produktové specifikaci.</p><div class="flow" role="group" aria-label="Iterační cyklus kroku 5">
 <svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(0 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(90 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(180 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(270 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g>
-<path d="M190 69 C202 84 228 87 258 87 Q276 87 276 100 L276 116 M272 111 L276 116 L280 111" stroke="var(--green)"/></svg>
-<div class="cycle-node assignment">Zadání vývoje</div><div class="cycle-node version">První funkční verze</div>
+<path d="M190 69 C204 86 227 86 262 86 Q282 86 282 106 V130" stroke="var(--green)"/></svg>
+<div class="cycle-node version">První funkční verze</div>
 <div class="cycle-node review">Revize</div><div class="cycle-node testing">Testování</div>
 <div class="feedback"><span>Návrhy změn</span></div><div class="prompt">Funguje to v praxi?</div>
-<div class="cycle-ok"><a href="#krok-6" aria-label="OK, pokračovat na krok 6">OK</a><small></small></div></div></div></section>
-<section class="stage iterative" id="krok-6"><div class="step-marker"><span>6</span></div><div class="step-body"><h2>Detailní vyhodnocení původního zadání</h2><p>Porovnání jednotlivých požadavků s aplikací. Vyhodnocení úplného, částečného nebo chybějícího pokrytí zadání. Návrhy změn funkcionalit a designu.</p><div class="flow" role="group" aria-label="Iterační cyklus kroku 6">
+<div class="cycle-ok"><a href="#krok-6" aria-label="OK – Pokračovat na krok 6">OK</a><small></small></div></div></div></section>
+<section class="stage iterative" id="krok-6"><div class="step-marker"><span>6</span></div><div class="step-body"><h2>Konfrontace s původním zadáním</h2><p>Nyní konečně – vyhodnocení, zda aplikace plně řeší všechny body zadání. Náprava částečného nebo chybějícího pokrytí zadání.</p><a class="release" href="https://nice2meet.you/" target="_blank" rel="noopener" title="Otevřít aktuální web projektu"><span class="label">První ucelená verze aplikace</span> <b>v1.0</b> ↗</a><div class="flow" role="group" aria-label="Iterační cyklus kroku 6">
 <svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(0 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(90 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(180 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(270 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g>
-<path d="M190 69 C202 84 228 87 258 87 Q276 87 276 100 L276 116 M272 111 L276 116 L280 111" stroke="var(--green)"/></svg>
-<div class="cycle-node assignment">Zadání změn</div><div class="cycle-node version">Upravená aplikace</div>
+<path d="M190 69 C204 86 227 86 262 86 Q282 86 282 106 V130" stroke="var(--green)"/></svg>
+<div class="cycle-node version">Upravená aplikace</div>
 <div class="cycle-node review">Revize</div><div class="cycle-node testing">Testování</div>
 <div class="feedback"><span>Návrhy změn</span></div><div class="prompt">Co ještě chybí?</div>
-<div class="cycle-ok"><a href="#krok-7" aria-label="OK, pokračovat na krok 7">OK</a><small>Soulad se zadáním</small></div></div></div></section>
-<section class="stage iterative" id="krok-7"><div class="step-marker"><span>7</span></div><div class="step-body"><h2>Doplnění datového modelu a dat</h2><p class="accent"><u>Průzkum a vyhledání skutečných dat</u></p><p>Uživatelé, role, zákazníci, firmy, kontakty, podrobné údaje, vazby a historie práce. Oddělení skutečných údajů od fiktivních vztahů a historie.</p><div class="flow" role="group" aria-label="Iterační cyklus kroku 7">
+<div class="cycle-ok"><a href="#krok-7" aria-label="OK – Pokračovat na krok 7">OK</a><small>Soulad se zadáním</small></div></div></div></section>
+<section class="stage iterative" id="krok-7"><div class="step-marker"><span>7</span></div><div class="step-body"><h2>Doplnění datového modelu a dat</h2><p class="accent"><u>Průzkum a vyhledání skutečných dat</u></p><p>Uživatelé, role, zákazníci, firmy, kontakty, podrobné údaje, vazby a historie práce. Oddělení skutečných údajů od fiktivních vztahů a historie.</p><span class="release"><span class="label">Aplikace s daty</span> <b>v2.0</b></span><div class="flow" role="group" aria-label="Iterační cyklus kroku 7">
 <svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(0 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(90 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(180 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(270 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g>
-<path d="M190 69 C202 84 228 87 258 87 Q276 87 276 100 L276 116 M272 111 L276 116 L280 111" stroke="var(--green)"/></svg>
-<div class="cycle-node assignment">Zadání změn</div><div class="cycle-node version">Aplikace s daty</div>
+<path d="M190 69 C204 86 227 86 262 86 Q282 86 282 106 V130" stroke="var(--green)"/></svg>
+<div class="cycle-node version">Aplikace s daty</div>
 <div class="cycle-node review">Revize</div><div class="cycle-node testing">Testování</div>
-<div class="feedback"><span>Návrhy změn</span></div><div class="prompt">Sedí vazby a data?</div>
-<div class="cycle-ok"><a href="#krok-8" aria-label="OK, pokračovat na krok 8">OK</a><small>Ověřené vazby a data</small></div></div></div></section>
-<section class="stage iterative" id="krok-8"><div class="step-marker"><span>8</span></div><div class="step-body"><h2>Srovnání s konkurenčními produkty</h2><p>Výběr deseti nejúspěšnějších konkurenčních komerčních produktů. Analýza jejich funkcionalit, struktury a způsobu práce. Porovnání a vytvoření seznamu položek k doplnění.</p><div class="flow" role="group" aria-label="Iterační cyklus kroku 8">
+<div class="feedback"><span>Návrhy změn</span></div><div class="prompt">Co doplnit?</div>
+<div class="cycle-ok"><a href="#krok-8" aria-label="OK – Pokračovat na krok 8">OK</a><small>Ověřené vazby a data</small></div></div></div></section>
+<section class="stage iterative" id="krok-8"><div class="step-marker"><span>8</span></div><div class="step-body"><h2>Srovnání s konkurenčními produkty</h2><p>Výběr deseti nejúspěšnějších konkurenčních komerčních produktů. Analýza jejich funkcionalit, struktury a způsobu práce. Porovnání a vytvoření seznamu položek k doplnění.</p><span class="release"><span class="label">Rozšířená aplikace</span> <b>v3.0</b></span><div class="flow" role="group" aria-label="Iterační cyklus kroku 8">
 <svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(0 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(90 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(180 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(270 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g>
-<path d="M190 69 C202 84 228 87 258 87 Q276 87 276 100 L276 116 M272 111 L276 116 L280 111" stroke="var(--green)"/></svg>
-<div class="cycle-node assignment">Zadání změn</div><div class="cycle-node version">Rozšířená aplikace</div>
+<path d="M190 69 C204 86 227 86 262 86 Q282 86 282 106 V130" stroke="var(--green)"/></svg>
+<div class="cycle-node version">Rozšířená aplikace</div>
 <div class="cycle-node review">Revize</div><div class="cycle-node testing">Testování</div>
-<div class="feedback"><span>Návrhy změn</span></div><div class="prompt">Co se osvědčilo?</div>
-<div class="cycle-ok"><a href="#krok-9" aria-label="OK, pokračovat na krok 9">OK</a><small>Ověřené doplnění</small></div></div></div></section>
-<section class="stage finish" id="krok-9"><div class="step-marker"><span>9</span></div><div class="step-body"><h2>První ucelená verze aplikace</h2><p>v1.0</p></div></section>
+<div class="feedback"><span>Návrhy změn</span></div><div class="prompt">Co převzít?</div>
+<div class="cycle-ok"><a href="#krok-9" aria-label="OK – Pokračovat na krok 9">OK</a><small>Ověřené doplnění</small></div></div></div></section>
+<section class="stage " id="krok-9"><div class="step-marker"><span>9</span></div><div class="step-body"><h2>Ověření na konkrétních případech</h2><p>Testování celých pracovních situací od přípravy jednání až po splnění dohodnutých úkolů. Kontrola přenosu historie při předání zákazníka.</p></div></section>
+<section class="stage finish" id="krok-10"><div class="step-marker"><span>10</span></div><div class="step-body"><h2>Finální verze aplikace</h2></div></section>
+<section class="stage iterative" id="krok-11"><div class="step-marker"><span>11</span></div><div class="step-body"><h2>Průběžné úpravy a zlepšování</h2><p>Podněty z každodenní práce s aplikací, výběr změn a opakované ověřování jejich přínosu v praxi.</p><div class="flow" role="group" aria-label="Iterační cyklus kroku 11">
+<svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(0 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(90 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(180 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g><g transform="rotate(270 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g>
+<path d="M190 69 C204 86 227 86 262 86 Q282 86 282 106 V130" stroke="var(--green)"/></svg>
+<div class="cycle-node version">Další úpravy</div>
+<div class="cycle-node review">Revize</div><div class="cycle-node testing">Testování</div>
+<div class="feedback"><span>Návrhy změn</span></div><div class="prompt">Co zlepšit?</div>
+<div class="cycle-ok"><a href="#krok-11" aria-label="OK – Pokračovat v dalším kole úprav">OK</a><small>Další kolo</small></div></div></div></section>
 </div></div></main>
 <dialog class="reader" id="reader" aria-label="Výchozí produktová specifikace">
 <div class="reader-bar"><strong>Packeta CRM / Produktová specifikace</strong><button type="button" id="close-reader" aria-label="Zavřít dokument">Zavřít ×</button></div>
@@ -395,9 +411,9 @@ function initEditor(){
  const by=id=>document.getElementById(id), editor=by('editor'), fields=by('fields'), part=by('part'), status=by('saved');
  if(!editor)return;
  document.querySelectorAll('aside a').forEach(a=>a.addEventListener('click',()=>a.blur()));
- const key='packeta-text-draft-circles';
+ const key='packeta-text-draft-releases';
  const rows=[...document.querySelectorAll('.chapter-link')];
- const groups=[...['.subtitle,.principle h2,.principle p,.step-body h2,.step-body>p,.chapter-link>span:nth-child(2)>strong,.chapter-link>span:nth-child(2)>small,.cycle-node,.feedback span:first-child,.cycle-ok a,.prompt,.cycle-ok small:not(:empty)'].map(q=>[...document.querySelectorAll(q)]),...docs.map(d=>[...d.querySelectorAll('p:not(.doc-eyebrow),h3,li')])];
+ const groups=[...['.subtitle,.principle h2,.principle p,.step-body h2,.step-body>p,.release .label,.chapter-link>span:nth-child(2)>strong,.chapter-link>span:nth-child(2)>small,.cycle-node,.feedback span:first-child,.cycle-ok a,.prompt,.cycle-ok small:not(:empty)'].map(q=>[...document.querySelectorAll(q)]),...docs.map(d=>[...d.querySelectorAll('p:not(.doc-eyebrow),h3,li')])];
  rows.forEach(row=>row.addEventListener('mouseenter',()=>row.querySelector('.preview-copy').scrollTop=0));
  const originals=groups.map(g=>g.map(el=>el.textContent));
  let draft={};
@@ -405,12 +421,10 @@ function initEditor(){
   const current=localStorage.getItem(key);
   if(current)draft=JSON.parse(current);
   else{
-   const old=JSON.parse(localStorage.getItem('packeta-text-draft-six-parts')||'{}');
-   const renumber=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,-1,21,22,23,24,25,26,27,28,29,-1,32,34,35,36,37,38,-1,41,43,44,45,46,47,48,49,-1,52,54,55,56,57,58,59,-1,62,64,65,66,67];
+   const old=JSON.parse(localStorage.getItem('packeta-text-draft-circles')||localStorage.getItem('packeta-text-draft-six-parts')||'{}');
    for(const [id,v] of Object.entries(old)){
     const [i,j]=id.split('-').map(Number);
     if(i>0&&typeof v==='string')draft[id]=v.replace(/^[1-6]\.(?=\d+\.)/,['','I.','II.','III.','IV.','V.','VI.'][i]);
-    else if(renumber[j]>=0)draft['0-'+renumber[j]]=v;
    }
   }
  }catch{}
