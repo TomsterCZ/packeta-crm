@@ -160,11 +160,11 @@ main .page{padding-block:clamp(30px,4vw,58px) 52px}
 <body>
 <aside class="sidebar" id="menu"><a class="wordmark" href="#about">Packeta <span>CRM</span></a><nav aria-label="Hlavní menu"><a href="#about" aria-current="page"><span aria-hidden="true">i</span>O aplikaci</a></nav></aside>
 <main id="about"><div class="page">
-<header class="page-head"><button id="edit">Upravit texty</button><h1>Packeta CRM</h1><p class="subtitle">Metodika práce · Produktová specifikace · Projektový plán</p></header>
+<header class="page-head"><div class="tools"><button class="live-toggle" aria-pressed="false">Upravit texty</button><button id="edit">Přehled textů</button><button class="export" hidden>Stáhnout texty</button></div><h1>Packeta CRM</h1><p class="subtitle">Metodika práce · Výchozí produktová specifikace · Projektový plán</p><small role="status" class="notice" hidden></small></header>
 <section class="principle"><h2>Princip řízené restrikce informací</h2><p>Pořadí práce s informacemi zásadně ovlivňuje kvalitu a originalitu výsledku. Zvolená metodika zajišťuje, aby vstupy z externích zdrojů neovlivnily samotné přemýšlení nad projektem – veškeré externí vstupy jsou používány až v pokročilejší fázi práce.</p></section>
 <div class="method" aria-label="Projektový plán">
 <section class="stage " id="krok-0"><div class="step-marker"><span>0</span></div><div class="step-body"><h2>Zběžné seznámení se zadáním</h2><p>Velmi letmé, bez podrobného studia detailních otázek či snahy o jejich rozbor, zapamatování.</p></div></section>
-<section class="stage " id="krok-1"><div class="step-marker"><span>1</span></div><div class="step-body"><h2>Výchozí představa – vlastní produktová specifikace</h2><p class="without-ai">"Old-school" práce bez vstupu AI a bez externích vstupů.</p><ol class="chapters"><li><a class="chapter-link" href="#kapitola-1" data-chapter="1"><span class="chapter-number">I.</span><span><strong>Smysl a cíl</strong><small>Formulace hlavního účelu aplikace a cílů zadání v obecné rovině.</small></span><span class="hover-preview" aria-hidden="true"><strong>Smysl a cíl</strong><span class="preview-copy"></span><small>Otevřít část I ↗</small></span></a></li><li><a class="chapter-link" href="#kapitola-2" data-chapter="2"><span class="chapter-number">II.</span><span><strong>Základní procesy</strong><small>Mapování základních činností, které se aplikace snaží popisovat.</small></span><span class="hover-preview" aria-hidden="true"><strong>Základní procesy</strong><span class="preview-copy"></span><small>Otevřít část II ↗</small></span></a></li><li><a class="chapter-link" href="#kapitola-3" data-chapter="3"><span class="chapter-number">III.</span><span><strong>Objekty a vztahy</strong><small>Evidované objekty, jejich vlastnosti a vzájemné vazby.</small></span><span class="hover-preview" aria-hidden="true"><strong>Objekty a vztahy</strong><span class="preview-copy"></span><small>Otevřít část III ↗</small></span></a></li><li><a class="chapter-link" href="#kapitola-4" data-chapter="4"><span class="chapter-number">IV.</span><span><strong>Hlavní funkce</strong><small>Co má aplikace umožňovat uživatelům.</small></span><span class="hover-preview" aria-hidden="true"><strong>Hlavní funkce</strong><span class="preview-copy"></span><small>Otevřít část IV ↗</small></span></a></li><li><a class="chapter-link" href="#kapitola-5" data-chapter="5"><span class="chapter-number">V.</span><span><strong>Lidé a role</strong><small>Definice typů uživatelů, jejich odpovědnosti a vzájemné vztahy.</small></span><span class="hover-preview" aria-hidden="true"><strong>Lidé a role</strong><span class="preview-copy"></span><small>Otevřít část V ↗</small></span></a></li><li><a class="chapter-link" href="#kapitola-6" data-chapter="6"><span class="chapter-number">VI.</span><span><strong>Doplňující detaily a pokročilé funkce</strong><small>Možná rozšíření a otevřené otázky pro další práci.</small></span><span class="hover-preview" aria-hidden="true"><strong>Doplňující detaily a pokročilé funkce</strong><span class="preview-copy"></span><small>Otevřít část VI ↗</small></span></a></li></ol></div></section>
+<section class="stage " id="krok-1"><div class="step-marker"><span>1</span></div><div class="step-body"><h2>Výchozí představa – vlastní produktová specifikace</h2><p class="without-ai">"Old-school" práce bez vstupu AI a bez externích vstupů.</p><ol class="chapters"><li><a class="chapter-link" href="#cast-1" data-chapter="1"><span class="chapter-number">I.</span><span><strong>Smysl a cíl</strong><small>Formulace hlavního účelu aplikace a cílů zadání v obecné rovině.</small></span><span class="hover-preview" aria-hidden="true"><strong>Smysl a cíl</strong><span class="preview-copy"></span><small>Otevřít část I ↗</small></span></a></li><li><a class="chapter-link" href="#cast-2" data-chapter="2"><span class="chapter-number">II.</span><span><strong>Základní procesy</strong><small>Mapování základních činností, které se aplikace snaží popisovat.</small></span><span class="hover-preview" aria-hidden="true"><strong>Základní procesy</strong><span class="preview-copy"></span><small>Otevřít část II ↗</small></span></a></li><li><a class="chapter-link" href="#cast-3" data-chapter="3"><span class="chapter-number">III.</span><span><strong>Objekty a vztahy</strong><small>Evidované objekty, jejich vlastnosti a vzájemné vazby.</small></span><span class="hover-preview" aria-hidden="true"><strong>Objekty a vztahy</strong><span class="preview-copy"></span><small>Otevřít část III ↗</small></span></a></li><li><a class="chapter-link" href="#cast-4" data-chapter="4"><span class="chapter-number">IV.</span><span><strong>Hlavní funkce</strong><small>Co má aplikace umožňovat uživatelům.</small></span><span class="hover-preview" aria-hidden="true"><strong>Hlavní funkce</strong><span class="preview-copy"></span><small>Otevřít část IV ↗</small></span></a></li><li><a class="chapter-link" href="#cast-5" data-chapter="5"><span class="chapter-number">V.</span><span><strong>Lidé a role</strong><small>Definice typů uživatelů, jejich odpovědnosti a vzájemné vztahy.</small></span><span class="hover-preview" aria-hidden="true"><strong>Lidé a role</strong><span class="preview-copy"></span><small>Otevřít část V ↗</small></span></a></li><li><a class="chapter-link" href="#cast-6" data-chapter="6"><span class="chapter-number">VI.</span><span><strong>Doplňující detaily a pokročilé funkce</strong><small>Možná rozšíření a otevřené otázky pro další práci.</small></span><span class="hover-preview" aria-hidden="true"><strong>Doplňující detaily a pokročilé funkce</strong><span class="preview-copy"></span><small>Otevřít část VI ↗</small></span></a></li></ol></div></section>
 <section class="stage " id="krok-2"><div class="step-marker"><span>2</span></div><div class="step-body"><h2>AI produktová specifikace</h2><p>Zadání požadavku na vytvoření produktové specifikace pro CRM aplikaci dvěma různým AI.</p></div></section>
 <section class="stage " id="krok-3"><div class="step-marker"><span>3</span></div><div class="step-body"><h2>Syntéza návrhů produktové specifikace</h2><p>Porovnání výchozí představy s oběma návrhy AI. Výběr vhodných doplnění, alternativ a úprav. Sjednocení vybraných částí do jednoho návrhu.</p></div></section>
 <section class="stage " id="krok-4"><div class="step-marker"><span>4</span></div><div class="step-body"><h2>Revize produktové specifikace</h2><p>Kontrola úplnosti návrhu a návaznosti mezi cíli, procesy, objekty, funkcemi a rolemi. Dvě různé oponentury AI. Zapracování připomínek.</p><p class="artifact">Ucelená verze produktové specifikace</p></div></section>
@@ -206,9 +206,9 @@ main .page{padding-block:clamp(30px,4vw,58px) 52px}
 </div></div></section>
 </div></div></main>
 <dialog class="reader" id="reader" aria-label="Výchozí produktová specifikace">
-<div class="reader-bar"><strong>Packeta CRM / Produktová specifikace</strong><button type="button" id="close-reader" aria-label="Zavřít dokument">Zavřít ×</button></div>
+<div class="reader-bar"><strong>Výchozí produktová specifikace</strong><div class="tools"><button class="live-toggle" aria-pressed="false">Upravit texty</button><button class="export" hidden>Stáhnout texty</button></div><button type="button" id="close-reader" aria-label="Zavřít dokument">Zavřít ×</button><small role="status" class="notice" hidden></small></div>
 <div class="reader-layout"><nav class="reader-nav" aria-label="Části"><button type="button" data-open="1"><span>I.</span> Smysl a cíl</button><button type="button" data-open="2"><span>II.</span> Základní procesy</button><button type="button" data-open="3"><span>III.</span> Objekty a vztahy</button><button type="button" data-open="4"><span>IV.</span> Hlavní funkce</button><button type="button" data-open="5"><span>V.</span> Lidé a role</button><button type="button" data-open="6"><span>VI.</span> Doplňující detaily a pokročilé funkce</button></nav><div class="reader-content">
-<article class="doc-chapter" id="kapitola-1" data-doc="1" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část I</p><h1 tabindex="-1">Smysl a cíl</h1><h3>I.1. Základní myšlenka</h3>
+<article class="doc-chapter" id="cast-1" data-doc="1" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část I</p><h1 tabindex="-1">Smysl a cíl</h1><h3>I.1. Základní myšlenka</h3>
 <p>Chceme vytvořit pracovní nástroj, který bude odpovídat skutečné každodenní práci konkrétního člověka. Tímto člověkem je obchodní zástupce logistické společnosti.</p>
 <p>Jeho hlavním úkolem je komunikovat se současnými i potenciálními zákazníky a rozvíjet obchodní vztahy mezi nimi a společností, kterou zastupuje.</p>
 <p>Tato zdánlivě jednoduchá činnost na sebe bere podobu velkého množství různých aktivit.</p>
@@ -235,7 +235,7 @@ main .page{padding-block:clamp(30px,4vw,58px) 52px}
 <h3>I.7. Od jednotlivých zákazníků k celému trhu</h3>
 <p>Složením všech současných a potenciálních zákazníků všech obchodních zástupců by měl vzniknout obraz celého sledovaného trhu. Při rozdělení práce mezi obchodníky a jejich týmy by žádná část trhu neměla zůstat mimo pozornost firmy.</p>
 <p>Pokud některá společnost dosud nemá svého obchodníka, musí být v přehledu přesto vidět. Už samotná informace, že se jí zatím nikdo nevěnuje a že je potřeba ji přiřadit, má pro vedení hodnotu.</p>
-<p>Vedoucí potřebuje rozumět situaci na trhu, posoudit úroveň jeho obsluhy a vyhodnotit práci svých lidí. Vedení obchodu potřebuje stejný obrázek v souhrnu za celou firmu. Základem pro oba pohledy je každodenní práce obchodního zástupce.</p></article><article class="doc-chapter" id="kapitola-2" data-doc="2" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část II</p><h1 tabindex="-1">Základní procesy</h1><h3>II.1. Zorientovat se ve svěřených zákaznících</h3>
+<p>Vedoucí potřebuje rozumět situaci na trhu, posoudit úroveň jeho obsluhy a vyhodnotit práci svých lidí. Vedení obchodu potřebuje stejný obrázek v souhrnu za celou firmu. Základem pro oba pohledy je každodenní práce obchodního zástupce.</p></article><article class="doc-chapter" id="cast-2" data-doc="2" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část II</p><h1 tabindex="-1">Základní procesy</h1><h3>II.1. Zorientovat se ve svěřených zákaznících</h3>
 <p>Obchodník se potřebuje čas od času podívat na všechno, co má na starosti. U koho se v poslední době něco dělo? S kým už dlouho nemluvil? Kde je domluvená další schůzka a komu ještě něco dluží?</p>
 <p>Odpovědi jsou obsažené v záznamech o zákaznících, v historii komunikace a v dohodnutých krocích. Smyslem jejich společného vedení je, aby si obchodník dokázal připomenout situaci u jednotlivých firem a sám promyslet, co má následovat.</p>
 <h3>II.2. Naplánovat další práci</h3>
@@ -260,7 +260,7 @@ main .page{padding-block:clamp(30px,4vw,58px) 52px}
 <p>Z některých bodů jednání vznikne konkrétní práce. U takového bodu dává smysl evidovat úkol, stanovit termín a sledovat, zda byl vyřešen. Při příštím kontaktu musí být dohledatelné, z jaké dohody úkol vzešel.</p>
 <p>Když se obchodník znovu podívá na své zákazníky, uvidí už výsledek posledního jednání, otevřené úkoly i příští plánovaný kontakt. Tím se jednotlivá jednání propojí do souvislé práce se zákazníkem.</p>
 <h3>II.8. Předat zákazníka jinému obchodníkovi</h3>
-<p>Při změně regionu nebo rozdělení zákazníků se změní osoba odpovědná za další práci. Zůstává zachované, kdo vedl předchozí jednání, co slíbil a co už dokončil. Nástupce si může projít historii a začít tím, co je právě potřeba vyřešit.</p></article><article class="doc-chapter" id="kapitola-3" data-doc="3" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část III</p><h1 tabindex="-1">Objekty a vztahy</h1><h3>III.1. Uživatel, role a nadřízenost</h3>
+<p>Při změně regionu nebo rozdělení zákazníků se změní osoba odpovědná za další práci. Zůstává zachované, kdo vedl předchozí jednání, co slíbil a co už dokončil. Nástupce si může projít historii a začít tím, co je právě potřeba vyřešit.</p></article><article class="doc-chapter" id="cast-3" data-doc="3" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část III</p><h1 tabindex="-1">Objekty a vztahy</h1><h3>III.1. Uživatel, role a nadřízenost</h3>
 <p>Uživatel je konkrétní člověk, který v aplikaci pracuje. Jeho role vyjadřuje, jakou práci vykonává. Vztah nadřízenosti určuje, čí práci a které zákazníky má vidět v souhrnu.</p>
 <p>Vedoucí má přístup k zákazníkům svých obchodníků. Nad ním může být další úroveň vedení s přehledem za více týmů. Možnost osobně vést jednání s konkrétním zákazníkem má zůstat zachována i na nejvyšší úrovni.</p>
 <h3>III.2. Zákazník a jeho přiřazení</h3>
@@ -301,7 +301,7 @@ main .page{padding-block:clamp(30px,4vw,58px) 52px}
 <p>U zákazníka provozujícího internetový obchod je potřeba popsat jeho web, strukturu nákupního košíku a země, pro které se nabídka dopravy sleduje. Pro různé země se může lišit výběr dopravců, způsob doručení i cena.</p>
 <p>Jedno pozorování zachycuje stav v určitém okamžiku. Patří k němu země, datum a čas, dostupné dopravní metody, jejich pořadí, zobrazení dopravců včetně log, ceny pro kupujícího a případně snímek obrazovky. Další pozorování umožní porovnat novou situaci s předchozí.</p>
 <h3>III.12. Historie změn</h3>
-<p>U všech záznamů má být možné dohledat, kdo je vytvořil, kdo je upravoval, co změnil a kdy byly změny uloženy. U schůzky je tak možné rozlišit okamžik, kdy se lidé skutečně setkali, od okamžiku, kdy obchodník zápis vytvořil nebo později doplnil.</p></article><article class="doc-chapter" id="kapitola-4" data-doc="4" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část IV</p><h1 tabindex="-1">Hlavní funkce</h1><h3>IV.1. Vést kartu zákazníka</h3>
+<p>U všech záznamů má být možné dohledat, kdo je vytvořil, kdo je upravoval, co změnil a kdy byly změny uloženy. U schůzky je tak možné rozlišit okamžik, kdy se lidé skutečně setkali, od okamžiku, kdy obchodník zápis vytvořil nebo později doplnil.</p></article><article class="doc-chapter" id="cast-4" data-doc="4" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část IV</p><h1 tabindex="-1">Hlavní funkce</h1><h3>IV.1. Vést kartu zákazníka</h3>
 <p>Obchodník má mít možnost založit novou firmu a průběžně upravovat celou její kartu. Některé informace zná už při prvním oslovení. Jiné, například skutečný objem zásilek nebo podmínky svozů v jednotlivých skladech, získá až v průběhu spolupráce.</p>
 <p>Na jednom místě má být možné doplnit kontaktní osoby a spojení na ně, upravit místa obsluhy, zaznamenat parametry služby a změnit stav spolupráce. Obchodník potřebuje také prostor pro poznámky k věcem, pro které zatím neexistuje samostatný údaj.</p>
 <h3>IV.2. Pracovat s obchodními údaji v čase</h3>
@@ -333,7 +333,7 @@ main .page{padding-block:clamp(30px,4vw,58px) 52px}
 <p>Při přerozdělení regionů musí být možné změnit odpovědnost za jednoho zákazníka i za celou skupinu firem. Po předání mají být novému obchodníkovi dostupné předchozí záznamy včetně dokumentů, historie komunikace a rozpracovaných úkolů.</p>
 <h3>IV.9. Dohledat změny a vyhodnotit práci</h3>
 <p>U údajů má být zpětně zjistitelné, kdo je vytvořil, kdo je později upravil, jak se změnily a kdy byla změna uložena. Při předání zákazníka musí jít rozlišit práci původního obchodníka od práce jeho nástupce.</p>
-<p>Vedoucí potřebuje procházet zákazníky jednotlivých lidí i sledovat tým jako celek. Vedení obchodu má mít k dispozici souhrny a vizualizace za všechny týmy, včetně potenciálních zákazníků a dosud nepřiřazených firem.</p></article><article class="doc-chapter" id="kapitola-5" data-doc="5" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část V</p><h1 tabindex="-1">Lidé a role</h1><h3>V.1. Obchodní zástupce</h3>
+<p>Vedoucí potřebuje procházet zákazníky jednotlivých lidí i sledovat tým jako celek. Vedení obchodu má mít k dispozici souhrny a vizualizace za všechny týmy, včetně potenciálních zákazníků a dosud nepřiřazených firem.</p></article><article class="doc-chapter" id="cast-5" data-doc="5" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část V</p><h1 tabindex="-1">Lidé a role</h1><h3>V.1. Obchodní zástupce</h3>
 <p>Obchodní zástupce má na starosti určitou skupinu společností. S některými již obchoduje, u jiných se teprve snaží spolupráci navázat. U každé z nich potřebuje vědět, s kým má smysl jednat, co už spolu řešili a kam se může obchodní vztah posunout.</p>
 <p>Jednou připravuje nabídku pro nového zákazníka, jindy vysvětluje fungování konkrétní služby nebo pomáhá řešit problém při svozu. Vedle práce na jednotlivých případech musí udržet přehled o všech firmách, které mu byly svěřeny.</p>
 <p>Potřebuje proto dva pohledy na tutéž práci. U jedné firmy ho zajímá celý příběh spolupráce. Při plánování dne se dívá napříč svými zákazníky a rozhoduje, komu zavolat, s kým se sejít a kde má něco dokončit.</p>
@@ -352,7 +352,7 @@ main .page{padding-block:clamp(30px,4vw,58px) 52px}
 <p>U pravidelných schůzek záleží i na tom, s kým byly sjednány. Při změně obchodního zástupce má jeho nástupce poznat, na koho se v které záležitosti obrátit.</p>
 <h3>V.6. Odpovědnost za zákazníka</h3>
 <p>Výchozí představa počítá s jedním odpovědným obchodníkem u každé přidělené firmy. Ostatní lidé mohou do spolupráce vstupovat a nadřízení mohou sledovat její průběh. Z toho ještě nevyplývá, že má být zákazník současně započítán do portfolia několika obchodníků.</p>
-<p>Zvláštní situací je firma, která teprve čeká na přiřazení. V přehledu trhu musí zůstat i po dobu, kdy za ni žádný obchodník osobně neodpovídá.</p></article><article class="doc-chapter" id="kapitola-6" data-doc="6" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část VI</p><h1 tabindex="-1">Doplňující detaily a pokročilé funkce</h1><h3>VI.1. Kdy přidat podrobnější členění</h3>
+<p>Zvláštní situací je firma, která teprve čeká na přiřazení. V přehledu trhu musí zůstat i po dobu, kdy za ni žádný obchodník osobně neodpovídá.</p></article><article class="doc-chapter" id="cast-6" data-doc="6" hidden><p class="doc-eyebrow">Výchozí produktová specifikace / Část VI</p><h1 tabindex="-1">Doplňující detaily a pokročilé funkce</h1><h3>VI.1. Kdy přidat podrobnější členění</h3>
 <p>Některé informace lze zpočátku uchovat ve formě poznámky nebo několika základních hodnot. Při práci s konkrétními zákazníky se ukáže, které z nich je potřeba opakovaně porovnávat, rozdělovat nebo vyhodnocovat. Tehdy má smysl vrátit se k původním poznámkám a rozpracovat je do samostatné funkce.</p>
 <p>Následující možnosti vycházejí z výchozí představy. Rozsah a pořadí jejich zpracování zůstávají otevřené.</p>
 <h3>VI.2. Mezinárodní skupina a regionální pobočka</h3>
@@ -397,6 +397,22 @@ Dva zákazníci se stejnou průměrnou hmotností mohou mít velmi rozdílnou sk
 #fields textarea:focus{outline:1px solid var(--orange);background:white}
 #fields textarea.heading{font-size:20px;font-weight:700;margin-top:18px}
 @media(max-width:600px){#part{width:100%}#edit{font-size:12px}.breadcrumb{font-size:12px}}
+.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.page-head .tools{float:right;margin-top:3px}
+.page-head .tools button{padding:4px 0;background:none;border:0;font-size:13px;color:var(--orange);text-decoration:underline;text-underline-offset:3px}
+#reader .reader-bar{flex-wrap:wrap;gap:8px 14px}
+#reader .tools{margin-left:auto}
+#reader .reader-bar button{font-size:14px}
+.notice{display:block;clear:both;flex:1 0 100%;font-size:12px;line-height:1.4;color:var(--muted);padding-top:4px}
+#reader .notice{color:#ffdcc2}
+[contenteditable="plaintext-only"]{cursor:text;outline:none;min-height:1em;scroll-margin-block:150px 50px;caret-color:var(--orange)}
+body.live [contenteditable="plaintext-only"]:hover{box-shadow:0 0 0 1px #e6b597}
+body.live [contenteditable="plaintext-only"]:focus{outline:1px solid #d86b33;outline-offset:3px;background:#fffaf2}
+body.live .hover-preview{display:none!important}
+body.live .chapter-link:hover{background:transparent}
+body.live .chapter-link:after{cursor:pointer}
+.reader .doc-chapter :is(p,li,h1,h3),.preview-copy>span,.page .step-body p{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:900px){.page-head .tools{float:none;margin:0 0 10px}#reader .reader-bar strong{width:100%}#reader .tools{margin-left:0;gap:7px}#reader .reader-bar{gap:6px;justify-content:space-between}#reader .reader-bar button{padding:5px 7px;font-size:12px}.reader-nav{top:150px}}
 </style>
 <script>
 'use strict';
@@ -413,22 +429,22 @@ function showChapter(n, focus=true){
   prev.disabled=selected===1;next.disabled=selected===docs.length;
   if(!reader.open){reader.showModal();document.body.style.overflow='hidden'}
   reader.scrollTop=0;
-  if(focus)docs[selected-1].querySelector('h1').focus({preventScroll:true});
+  if(focus&&!document.body.classList?.contains('live'))docs[selected-1].querySelector('h1').focus({preventScroll:true});
 }
-function go(n){history.pushState(null,'','#kapitola-'+n);showChapter(n)}
+function go(n){history.pushState(null,'','#cast-'+n);showChapter(n)}
 function closeReader(){if(reader.open)reader.close();document.body.style.overflow='';if(lastTrigger)lastTrigger.focus({preventScroll:true})}
 function goAbout(){history.pushState(null,'','#about');closeReader()}
 function followHash(){
-  const match=location.hash.match(/^#kapitola-([1-6])$/);
+  const match=location.hash.match(/^#(?:cast|kapitola)-([1-6])$/);
   if(match)showChapter(Number(match[1]),false);else closeReader()
 }
-chapterLinks.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();lastTrigger=a;go(Number(a.dataset.chapter))}));
+chapterLinks.forEach(a=>a.addEventListener('click',e=>{if(e.target?.closest?.('[contenteditable]')){e.preventDefault();return}e.preventDefault();lastTrigger=a;go(Number(a.dataset.chapter))}));
 nav.forEach(b=>b.addEventListener('click',()=>go(Number(b.dataset.open))));
 prev.addEventListener('click',()=>{if(selected>1)go(selected-1)});
 next.addEventListener('click',()=>{if(selected<docs.length)go(selected+1)});
 document.getElementById('close-reader').addEventListener('click',goAbout);
 reader.addEventListener('cancel',e=>{e.preventDefault();goAbout()});
-reader.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowLeft'&&selected>1){e.preventDefault();go(selected-1)}if(e.key==='ArrowRight'&&selected<docs.length){e.preventDefault();go(selected+1)}});
+reader.addEventListener('keydown',e=>{if(e.target?.closest?.('[contenteditable]')||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowLeft'&&selected>1){e.preventDefault();go(selected-1)}if(e.key==='ArrowRight'&&selected<docs.length){e.preventDefault();go(selected+1)}});
 window.addEventListener('popstate',followHash);
 window.addEventListener('hashchange',followHash);
 followHash();
@@ -458,7 +474,8 @@ function initEditor(){
  function sync(){
   rows.forEach((row,i)=>{
    const title=row.querySelector('strong').textContent;
-   docs[i].querySelector('h1').textContent=title;
+   const heading=docs[i].querySelector('h1');
+   if(heading.textContent!==title)heading.textContent=title;
    nav[i].lastChild.textContent=' '+title;
    row.querySelector('.hover-preview strong').textContent=title;
    const preview=row.querySelector('.preview-copy');
@@ -479,6 +496,45 @@ function initEditor(){
  }
  groups.forEach((g,i)=>g.forEach((el,j)=>{const v=draft[i+'-'+j];if(typeof v==='string')replace(el,v)}));
  sync();
+ const switches=[...document.querySelectorAll('.live-toggle')];
+ const notices=[...document.querySelectorAll('.notice')];
+ const exports=[...document.querySelectorAll('.export')];
+ const targets=groups.flatMap((g,i)=>g.map((el,j)=>({el,id:i+'-'+j,source:el})));
+ docs.forEach((doc,i)=>{
+  const source=rows[i].querySelector('strong');
+  targets.push({el:doc.querySelector('h1'),source,id:'0-'+groups[0].indexOf(source)});
+ });
+ function announce(msg){
+  status.textContent=msg;
+  notices.forEach(el=>el.textContent=msg);
+ }
+ function save(){
+  try{localStorage.setItem(key,JSON.stringify(draft));announce('Uloženo v tomto prohlížeči. Pro zveřejnění stáhni texty a pošli je do chatu.')}
+  catch{announce('Uložení se nezdařilo. Stáhni texty před zavřením stránky.')}
+ }
+ function toggle(){
+  const on=document.body.classList.toggle('live');
+  switches.forEach(b=>{b.textContent=on?'Hotovo':'Upravit texty';b.setAttribute('aria-pressed',String(on))});
+  [...notices,...exports].forEach(el=>el.hidden=!on);
+  targets.forEach(({el})=>{
+   if(on)el.setAttribute('contenteditable','plaintext-only');
+   else el.removeAttribute('contenteditable');
+  });
+  if(on)announce('Klikni do textu a piš. Změny se ukládají jen v tomto prohlížeči.');
+ }
+ switches.forEach(b=>b.onclick=toggle);
+ targets.forEach(({el,source,id})=>{
+  el.addEventListener('keydown',e=>{
+   if(e.key==='Enter'&&!e.isComposing&&el.matches('h1,h2,h3,strong,.cycle-node,.prompt')){e.preventDefault();el.blur()}
+  });
+  el.addEventListener('input',()=>{
+   if(!el.hasAttribute('contenteditable'))return;
+   const value=el.textContent;
+   if(el!==source)replace(source,value);
+   draft[id]=value;sync();save();
+  });
+ });
+ exports.forEach(b=>b.onclick=downloadTexts);
  const fit=t=>{t.style.height='auto';t.style.height=(t.scrollHeight+3)+'px'};
  function draw(){
   const i=part.selectedIndex;
@@ -489,8 +545,7 @@ function initEditor(){
    if(el.matches('h2,h3,strong'))t.className='heading';
    t.oninput=()=>{
     replace(el,t.value);draft[id]=t.value;sync();fit(t);
-    try{localStorage.setItem(key,JSON.stringify(draft));status.textContent='Uloženo v tomto prohlížeči. Veřejný web se nezměnil.'}
-    catch{status.textContent='Uložení se nezdařilo. Stáhni texty před zavřením stránky.'}
+    save();
    };
    fields.append(t);fit(t);
   });
@@ -502,7 +557,8 @@ function initEditor(){
  by('done').onclick=()=>editor.close();
  editor.onclose=()=>document.body.style.overflow='';
  window.addEventListener('resize',()=>{if(editor.open)fields.querySelectorAll('textarea').forEach(fit)});
- by('download').onclick=()=>{
+ by('download').onclick=downloadTexts;
+ function downloadTexts(){
   const text=groups.map((g,i)=>part.options[i].text+'\n\n'+g.map(el=>el.textContent).join('\n\n')).join('\n\n\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download='Packeta-CRM-texty.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
  };
