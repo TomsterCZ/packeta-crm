@@ -61,7 +61,7 @@ for n,title,body,ver,q in [
 (6,'Doplnění testovacích dat','<p>Firmy, obchodníci, kontakty, jednání, úkoly.</p><p>Základní zadání pro další vývoj a testování.</p>',None,None),
 (7,'Konfrontace s původním zadáním','<p>Nyní konečně – vyhodnocení, zda aplikace plně řeší všechny body zadání. Náprava částečného nebo chybějícího pokrytí zadání.</p>','Upravená aplikace','Soulad se zadáním'),
 (8,'Doplnění datového modelu a dat','<p>Naplnění aplikace co možná nejvíce reálnými daty</p><p>Uživatelé, role, zákazníci, kontakty, detaily zákazníků, aktivity</p>','Aplikace s daty','Ověřené vazby a data'),
-(9,'Porovnání s referenčními B2B CRM systémy','<p>Prohlídka dostupných interních CRM. Jak vypadá karta firmy, kde obchodník najde poslední jednání a jak naplánuje další krok? Porovnání stejných situací ve vlastní aplikaci a výběr změn k ověření.</p>','Upravená aplikace','Ověřené změny'),
+(9,'Porovnání s referenčními B2B CRM systémy','<p>Průzkum dostupných interních CRM.</p><p>Jsou v nich nějaké zajímavé funkcionality, které by mohly být inspirativní?</p>','Upravená aplikace','Ověřené změny'),
 (10,'Srovnání s konkurenčními produkty','<p>Výběr deseti nejúspěšnějších konkurenčních komerčních produktů. Analýza jejich funkcionalit, struktury a způsobu práce. Porovnání a vytvoření seznamu položek k doplnění.</p>','Rozšířená aplikace','Ověřené doplnění')]:
     if ver is None:
         a.append(stage(n,title,body))
