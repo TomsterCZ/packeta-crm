@@ -1,5 +1,11 @@
 # Historie verzí
 
+## 0.14.4 – 29. 12. 2026
+
+- Web firmy a e-shopu se otevírá ikonou hned za adresou.
+- Na kartě firmy je místo hodnocení segment.
+- Popisky zásilek mají pomlčku: Zásilky/m - cíl, Zásilky/m - fakt.
+
 ## 0.14.3 – 29. 12. 2026
 
 - Karta firmy a načítání z rejstříku už neukazují právní formu, datum vzniku, základní kapitál a spisovou značku. Najdete je přes odkaz do obchodního rejstříku.

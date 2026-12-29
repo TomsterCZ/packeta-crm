@@ -101,6 +101,7 @@ tfoot td{border-top:2px solid var(--ink);border-bottom:0;font-weight:700;white-s
 
 .who-is{display:inline-block;min-width:28px;padding:1px 5px;border-radius:9px;background:#efe8dc;color:#4d443b;font-size:12px;font-weight:650;text-align:center}
 table:has(.who-is) :is(th,td){padding-right:6px}table:has(.who-is) td.wide{min-width:175px}
+.live:has(.out){display:flex;align-items:flex-end}.live:has(.out) .field{min-width:0;display:grid;justify-items:start}.live:has(.out) .field>input{field-sizing:content;width:auto;max-width:calc(100% + 8px)}.live:has(.out) .go{position:static;flex:none}.out{display:grid;place-items:center;width:28px;height:30px;border-radius:4px}.out:hover{background:#f3ede1}
 /* segmenty */
 .tag.seg{background:none;box-shadow:inset 0 0 0 1px #cfc5b6;color:var(--ink)}.tag.seg.guess{box-shadow:none;border:1px dashed #a89c8b;padding:1px 9px;font-weight:500}.cell.plain{border:0}.cell.plain:hover .tag{box-shadow:inset 0 0 0 1px var(--orange)}.stat b.segb{font-size:20px}[data-sort=firmy] th{white-space:normal;vertical-align:bottom;line-height:1.3}
 .segs{max-width:680px}.segs input{width:100%;min-width:90px}.segs .num input{width:120px;text-align:right}.segs input[readonly]{background:none;border-color:transparent}.segs td{vertical-align:middle}

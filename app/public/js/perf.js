@@ -1,4 +1,4 @@
-// Zásilky/m cíl, fakt a Plnění MTD. Jediné místo výpočtu: používá ho server (seznam, souhrny) i prohlížeč (Objem prodejů).
+// Zásilky/m - cíl, fakt a Plnění MTD. Jediné místo výpočtu: používá ho server (seznam, souhrny) i prohlížeč (Objem prodejů).
 export const daysIn = (month) => new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
 export const monthEnd = (month) => `${month}-${daysIn(month)}`;
 /** Cíl platí, dokud nezačne platit jiný: bez vlastního cíle má měsíc poslední dřívější. */
