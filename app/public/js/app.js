@@ -163,19 +163,18 @@ const ACTS = {
     if (gone && !(await ask('Odebrat segment?', `U ${plural(gone, 'firmy', 'firem', 'firem')} byl segment zvolený ručně, zůstane u nich neurčený.`, { button: 'Uložit' }))) return;
     try { await api('segments', { method: 'POST', body: { segments, before: S.meta.segments } }); await loadMeta(); toast('Segmenty jsou uložené.'); await render(); } catch (e) { err.textContent = e.message; err.hidden = false; }
   },
-  /** Jedna interakce pro všechno: co už proběhlo, i schůzka, která se teprve naplánuje. */
+  /** Jedna interakce pro všechno. Zda už proběhla, nebo se teprve plánuje, plyne z data a času. */
   async contact(x) {
-    const f = await forCompany(x); if (!f) return; const part = interPart(f.c, null, x.done), base = part.ready; let plan = !!x.plan;
-    const START = { false: { starts_at: nowLocal(), type: 'telefon' }, true: { starts_at: addDays(S.meta.today, 1) + 'T10:00', type: 'osobni' } };
-    part.top = h`<div class="seg-switch wide" role="radiogroup" aria-label="Kdy">${[['', 'Už proběhla'], ['1', 'Naplánovat']].map(([k, text]) => h`<label><input type="radio" name="_plan" value="${k}" ${!!k === plan && 'checked'}><span>${text}</span></label>`)}</div>`;
+    const f = await forCompany(x); if (!f) return; const part = interPart(f.c, null, x.done), base = part.ready, START = x.plan ? { starts_at: addDays(S.meta.today, 1) + 'T10:00', type: 'osobni' } : { starts_at: nowLocal(), type: 'telefon' };
+    let el; const later = () => el.starts_at.value > nowLocal();
     part.ready = (d) => {
-      base(d); const el = $('form', d).elements;
-      if (x.person) { $('[data-person]', d).click(); $('.newperson input', d).value = x.person; }
-      const show = () => { for (const k of ['department', 'outcome', 'points_text', 'transcript']) { el[k].closest('.field').hidden = plan; } };
-      $('.seg-switch', d).addEventListener('change', (e) => { const was = START[plan]; plan = !!e.target.value; for (const k of ['starts_at', 'type']) if (el[k].value === was[k]) el[k].value = START[plan][k]; show(); }); show();
+      base(d); el = $('form', d).elements; if (x.person) { $('[data-person]', d).click(); $('.newperson input', d).value = x.person; }
+      // Zápis průběhu se u budoucího termínu nenabízí; co už je napsané, zůstane vidět a uloží se.
+      let was = null; const show = () => { const plan = later(); if (plan === was) return; for (const k of ['department', 'outcome', 'points_text', 'transcript']) el[k].closest('.field').hidden = plan && (k === 'department' || !el[k].value.trim()); $('.foot .main', d).textContent = plan ? 'Naplánovat' : 'Uložit'; if (was != null && !x.init?.type && el.type.value === (plan ? 'telefon' : 'osobni')) el.type.value = plan ? 'osobni' : 'telefon'; was = plan; };
+      for (const e of ['input', 'change']) el.starts_at.addEventListener(e, show); show();
     };
-    const people = part.before; part.before = async (d) => { await people(d); return plan ? { status: 'planovano', department: 'obchod', outcome: null, transcript: null, points_text: '' } : { status: 'probehlo' }; };
-    openForm('activities', { extra: part, title: `Nová interakce: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'probehlo' }, init: { ...START[plan], lead_id: S.me, department: department(), ...x.init }, ctx: { ...f.c, reach: V.reach }, files: true, after: (id) => { x.saved?.(id); if (plan || x.saved || x.done) return render(); location.hash = '#/jednani/' + id; } });
+    const people = part.before; part.before = async (d) => { await people(d); return { status: later() ? 'planovano' : 'probehlo' }; };
+    openForm('activities', { extra: part, title: `Nová interakce: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'probehlo' }, init: { ...START, lead_id: S.me, department: department(), ...x.init }, ctx: { ...f.c, reach: V.reach }, files: true, after: (id) => { x.saved?.(id); if (later() || x.saved || x.done) return render(); location.hash = '#/jednani/' + id; } });
   },
   plan: (x) => ACTS.contact({ ...x, plan: 1 }),
   async record(x) { const a = find('activities', x.id); openForm('activities', { extra: interPart(V.store.card, a.id), title: 'Zapsat průběh', row: { ...a, status: 'probehlo' }, sure: false, hide: ['department'], ctx: { ...V.store.card, reach: V.reach }, files: true, after: render }); },

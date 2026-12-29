@@ -1,5 +1,10 @@
 # Historie verzí
 
+## 0.18.2 – 30. 12. 2026
+
+- Odhadnutý segment má jen čárkovaný okraj bez vlnovky, na kartě firmy je u něj štítek odhad.
+- Nová interakce nemá přepínač: podle data se sama uloží jako proběhlá, nebo naplánovaná.
+
 ## 0.18.1 – 30. 12. 2026
 
 - Štítky stavu jsou jen tak široké jako jejich text, kontakty v seznamech mají menší písmo.
