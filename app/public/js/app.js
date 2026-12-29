@@ -1,6 +1,7 @@
 import { h, $, $$, S, api, save, diff, confirmChange, label, person, date, when, toast, modal, ask, openForm, submitting, upload, nowLocal, addDays, plural, stamp, control, read, recurrenceDialog } from './ui.js';
 import * as V from './views.js';
 import * as R from './recurrence.js';
+import './picker.js';
 import { monthEnd } from './perf.js';
 import { addVoice } from './voice.js';
 

@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.14.9 – 29. 12. 2026
+
+- Nový výběr data a času: hodiny a čtvrthodiny na jedno kliknutí a velké tlačítko Potvrdit. Přesný čas jde dál napsat do políčka.
+
 ## 0.14.8 – 29. 12. 2026
 
 - Pravidelná schůzka má předvyplněné téma, které jde přepsat.
