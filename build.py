@@ -31,7 +31,7 @@ tabs=''.join(f'<button type="button" data-open="{i}"><span>{roman[i-1]}.</span> 
 def stage(n,title,body,cls=''):
     return f'<section class="stage {cls}" id="krok-{n}"><div class="step-marker"><span>{n}</span></div><div class="step-body"><h2>{title}</h2>{body}</div></section>'
 def cycle(i,version,question):
-    prompt={5:"Funguje to v praxi?",6:"Sedí vazby?",7:"Co ještě chybí?",8:"Co doplnit?",9:"Co se osvědčilo?",10:"Co převzít?",12:"Co dále zlepšit?"}[i]
+    prompt={5:"Funguje to v praxi?",7:"Co ještě chybí?",8:"Co doplnit?",9:"Co se osvědčilo?",10:"Co převzít?",12:"Co dále zlepšit?"}[i]
     quadrants=''.join(f'<g transform="rotate({angle} 143 65)"><circle cx="143" cy="22" r="2.9" fill="currentColor" stroke="none"/><path d="M151 22.75 A43 43 0 0 1 185.25 57 M180.6 51.6 L185.25 57 L187.8 50.5"/></g>' for angle in (0,90,180,270))
     extra=' ongoing' if i==12 else ''
     branch='' if i==12 else '<path d="M190 69 C204 86 227 86 262 86 Q282 86 282 106 V130" stroke="var(--green)"/>'
@@ -58,11 +58,14 @@ milestones={
 }
 for n,title,body,ver,q in [
 (5,'Vývoj první verze aplikace','<p>AI vývoj a testování, zda vše funguje a odpovídá produktové specifikaci.</p>','První funkční verze',''),
-(6,'Ověření na testovacích datech','<p>Jedna sada fiktivních firem, obchodníků, kontaktů, jednání a úkolů. Při předání zákazníka jinému obchodníkovi se ověří, že zůstane dohledatelná historie i dosud nesplněné sliby.</p>','Testovací data','Ověřené předání'),
+(6,'Doplnění testovacích dat','<p>Firmy, obchodníci, kontakty, jednání, úkoly.</p><p>Základní zadání pro další vývoj a testování.</p>',None,None),
 (7,'Konfrontace s původním zadáním','<p>Nyní konečně – vyhodnocení, zda aplikace plně řeší všechny body zadání. Náprava částečného nebo chybějícího pokrytí zadání.</p>','Upravená aplikace','Soulad se zadáním'),
 (8,'Doplnění datového modelu a dat','<p>Naplnění aplikace co možná nejvíce reálnými daty</p><p>Uživatelé, role, zákazníci, kontakty, detaily zákazníků, aktivity</p>','Aplikace s daty','Ověřené vazby a data'),
 (9,'Porovnání s referenčními B2B CRM systémy','<p>Prohlídka dostupných interních CRM. Jak vypadá karta firmy, kde obchodník najde poslední jednání a jak naplánuje další krok? Porovnání stejných situací ve vlastní aplikaci a výběr změn k ověření.</p>','Upravená aplikace','Ověřené změny'),
 (10,'Srovnání s konkurenčními produkty','<p>Výběr deseti nejúspěšnějších konkurenčních komerčních produktů. Analýza jejich funkcionalit, struktury a způsobu práce. Porovnání a vytvoření seznamu položek k doplnění.</p>','Rozšířená aplikace','Ověřené doplnění')]:
+    if ver is None:
+        a.append(stage(n,title,body))
+        continue
     a.append(stage(n,title,body+milestones.get(n,'')+cycle(n,ver,q),'iterative'))
 a.append(stage(11,'“Finální” verze aplikace','','finish'))
 a.append(stage(12,'Průběžné vylepšování a konstrukce výhledového backlogu','<p>Podněty z každodenní práce s aplikací, výběr změn a opakované ověřování jejich přínosu v praxi.</p>'+cycle(12,'Aktuální funkční aplikace',''),'iterative'))
