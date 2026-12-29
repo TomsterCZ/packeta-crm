@@ -69,7 +69,9 @@ async function checkRefs(db, spec, row, changed) {
 function rules(name, r) {
   const range = (a, b) => { if (r[a] && r[b] && r[b] < r[a]) bad('Konec nesmí být před začátkem.', { field: b }); };
   if (name === 'companies') {
-    if (!/^\d{8}$/.test(r.ico)) bad('IČO musí mít 8 číslic.', { field: 'ico' });
+    // Firma bez českého IČO má zkratku státu a číslo z tamního rejstříku, např. IE723548.
+    r.ico = r.ico.replace(/\s/g, '').toUpperCase();
+    if (!/^(\d{8}|[A-Z]{2}(?=[A-Z0-9]*\d)[A-Z0-9]{4,14})$/.test(r.ico)) bad('IČO musí mít 8 číslic. U zahraniční firmy zadejte zkratku státu a číslo z rejstříku, např. IE723548.', { field: 'ico' });
     if (r.web && !/^https?:\/\//i.test(r.web)) r.web = 'https://' + r.web;
     r.search = fold([r.name, r.ico, r.web, r.region, r.industry].join(' '));
   }

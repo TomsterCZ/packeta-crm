@@ -296,11 +296,12 @@ async function companyForm() {
     if (failed) toast(`Firma je uložená, ale ${plural(failed, 'osobu', 'osoby', 'osob')} se nepodařilo přidat.`); location.hash = '#/firma/' + id;
   } });
   const f = $('form', d), box = document.createElement('div'), filled = {}; box.className = 'register small'; box.setAttribute('aria-live', 'polite'); const say = (x) => (box.innerHTML = String(x));
-  say('Zadejte IČO. Ověříme, zda firmu už nemáme, a načteme údaje z obchodního rejstříku.'); f.ico.closest('.field').after(box); f.ico.inputMode = 'numeric'; let asked = '';
+  say('Zadejte IČO. Ověříme, zda firmu už nemáme, a načteme údaje z obchodního rejstříku. U zahraniční firmy zadejte zkratku státu a číslo, např. IE723548.'); f.ico.closest('.field').after(box); let asked = '';
   const look = async () => {
     const ico = f.ico.value.replace(/\s/g, ''); if (ico === asked) return; asked = ico; people = [];
     // Údaje načtené pro předchozí IČO nesmí zůstat u jiné firmy.
     for (const [k, v] of Object.entries(filled)) { if (f[k].value === v) f[k].value = ''; delete filled[k]; }
+    if (/^[a-z]{2}(?=[a-z0-9]*\d)[a-z0-9]{4,14}$/i.test(ico)) return say('Zahraniční firma, údaje vyplňte ručně.');
     if (!/^\d{8}$/.test(ico)) return say(ico ? 'IČO musí mít 8 číslic.' : 'Zadejte IČO.'); f.ico.value = ico; say('Načítám z rejstříku…');
     let r; try { r = await api('ares/' + ico); } catch (e) { return asked === ico && say(e.message); } if (asked !== ico) return;
     if (r.existing) return say(h`<b class="late">Tuto firmu už máme:</b> <a href="#/firma/${r.existing.id}" data-close>${r.existing.name}</a> (${r.existing.owner ?? 'bez obchodníka'}).`);

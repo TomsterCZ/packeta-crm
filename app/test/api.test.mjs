@@ -36,6 +36,8 @@ test('IČO: druhá firma nevznikne a odkáže na existující (IV.5)', async () 
   assert.equal(r.status, 409); assert.equal(r.data.existing, id);
   assert.equal((await ok('ares/97000001')).existing.id, id);
   assert.equal((await call('e/companies', { body: { ico: '123', name: 'X', status: 'potencialni' } })).status, 400);
+  for (const ico of ['IEABCDEF', 'I7235480', 'IE12']) assert.equal((await call('e/companies', { body: { ico, name: 'X', status: 'potencialni' } })).status, 400, ico);
+  const abroad = await firm({ ico: 'ie 723000' }); assert.equal((await ok('companies/' + abroad)).company.ico, 'IE723000'); await ok('e/companies/' + abroad, { method: 'PATCH', body: { region: 'Irsko' } });
 });
 test('rozsah: obchodník své, vedoucí tým, ředitelka celou strukturu (III.1)', async () => {
   const own = async (me, s) => new Set((await ok('companies' + (s ? '?scope=' + s : ''), { me })).companies.map((c) => c.owner_id));

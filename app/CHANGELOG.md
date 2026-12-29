@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.19.6 – 30. 12. 2026
+
+- Lze zadat i zahraniční firmu: místo IČO má zkratku státu a číslo z tamního rejstříku, např. IE723548.
+
 ## 0.19.5 – 30. 12. 2026
 
 - Objem prodejů má nahoře jen počet zásilek, cíl a fakt jsou v tabulce po měsících.
