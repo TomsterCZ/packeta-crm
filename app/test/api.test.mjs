@@ -163,3 +163,9 @@ test('preferovaný kontakt je u firmy jen jeden', async () => {
   const id = await firm(), add = (name) => ok('e/contacts', { body: { company_id: id, name, is_main: true } }), a = await add('První'), b = await add('Druhá'), main = async () => (await ok('companies/' + id)).contacts.filter((c) => c.is_main).map((c) => c.id);
   assert.deepEqual(await main(), [b.id]); await ok('e/contacts/' + a.id, { method: 'PATCH', body: { is_main: true } }); assert.deepEqual(await main(), [a.id]);
 });
+
+test('seznam úkolů: hledání bez diakritiky, termín a zadavatel', async () => {
+  const id = await firm(), add = (o) => ok('e/tasks', { body: { company_id: id, kind: 'ukol', assignee_id: 'novakova', ...o } }), a = await add({ title: 'Žluťoučký kůň', due_date: addDays(today(), -2) }), b = await add({ title: 'Něco jiného', due_date: addDays(today(), 3) });
+  const list = async (q) => (await ok('tasks?' + q)).tasks.filter((t) => t.company_id === id).map((t) => t.id);
+  assert.deepEqual(await list('q=zlutoucky'), [a.id]); assert.deepEqual(await list('q=' + (await ok('companies/' + id)).company.ico), [a.id, b.id]); assert.deepEqual(await list('due=po'), [a.id]); assert.deepEqual(await list('due=tyden'), [b.id]); assert.deepEqual(await list('by=kral'), []); assert.equal((await list('by=novakova')).length, 2);
+});

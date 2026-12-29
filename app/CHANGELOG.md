@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.11.0 – 29. 12. 2026
+
+- Úkoly jsou tabulka jako seznam firem: firma se stavem, kontakt, druh, termín, zbývající dny, jednání a kdo úkol zadal. Jde řadit, hledat při psaní a filtrovat podle stavu, druhu, termínu a zadavatele.
+
 ## 0.10.0 – 29. 12. 2026
 
 - Karta firmy: na Přehledu zůstává profil, kontaktní osoby, otevřené úkoly a jednání. Dokumenty, Místa a svozy a E-shopy mají vlastní záložky.

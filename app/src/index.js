@@ -158,7 +158,7 @@ async function companyCard(db, cid) {
 
 /* ---------- jednání, úkoly, můj den ---------- */
 const ACT = 'SELECT a.id, a.company_id, a.agreement_id, a.type, a.status, a.department, a.lead_id, a.starts_at, a.place, a.topic, a.reached, a.outcome, a.version, c.name company FROM activities a JOIN companies c ON c.id=a.company_id';
-const TASK = `SELECT t.*, c.name company, a.topic activity, p.text point, (SELECT json_group_array(json_object('id', f.id, 'name', f.name)) FROM files f WHERE f.target='tasks' AND f.target_id=t.id) files FROM tasks t JOIN companies c ON c.id=t.company_id LEFT JOIN activities a ON a.id=t.activity_id LEFT JOIN points p ON p.id=t.point_id`;
+const TASK = `SELECT t.*, c.name company, c.ico, c.status company_status, a.topic activity, p.text point, (SELECT json_group_array(json_object('id', f.id, 'name', f.name)) FROM files f WHERE f.target='tasks' AND f.target_id=t.id) files FROM tasks t JOIN companies c ON c.id=t.company_id LEFT JOIN activities a ON a.id=t.activity_id LEFT JOIN points p ON p.id=t.point_id`;
 
 async function activityList(db, users, me, q) {
   await topUp(db);
@@ -186,7 +186,19 @@ async function taskList(db, users, me, q) {
   if (q.get('kind')) { where.push('t.kind=?'); args.push(q.get('kind')); }
   if (q.get('from')) { where.push('t.due_date>=?'); args.push(q.get('from')); }
   if (q.get('to')) { where.push('t.due_date<?'); args.push(q.get('to')); }
-  return { scope, tasks: withFiles(await all(db.prepare(`${TASK} WHERE ${where.join(' AND ')} ORDER BY t.due_date ${st === 'otevreny' ? 'ASC' : 'DESC'} LIMIT 500`).bind(...args))) };
+  const day = today(), words = fold(q.get('q')).split(/\s+/).filter(Boolean).slice(0, 6), due = { po: ['t.due_date<?', day], dnes: ['t.due_date=?', day], tyden: ['t.due_date>=? AND t.due_date<?', day, addDays(day, 8)] }[q.get('due')];
+  if (due) { where.push(due[0]); args.push(...due.slice(1)); }
+  if (q.get('by')) { where.push('t.created_by=?'); args.push(q.get('by')); }
+  const cond = where.join(' AND ');
+  let [tasks, people] = await Promise.all([
+    all(db.prepare(`${TASK} WHERE ${cond} ORDER BY t.due_date ${st === 'otevreny' ? 'ASC' : 'DESC'} LIMIT ${words.length ? 5000 : 500}`).bind(...args)),
+    all(db.prepare(`SELECT p.company_id, p.name, p.do_not_contact, ${PHONE} phone FROM contacts p WHERE p.former=0 AND p.company_id IN (SELECT t.company_id FROM tasks t JOIN companies c ON c.id=t.company_id WHERE ${cond}) ORDER BY p.is_main DESC, p.name`).bind(...args)),
+  ]);
+  const by = Map.groupBy(people, (p) => p.company_id); tasks.forEach((t) => (t.contact = by.get(t.company_id)?.[0] ?? null));
+  // Hledá se bez diakritiky v úkolu, firmě, IČO, kontaktu, jednání i jménu zadavatele.
+  const name = (x) => users.find((u) => u.id === x)?.name;
+  if (words.length) tasks = tasks.filter((t) => { const text = fold([t.title, t.description, t.company, t.ico, t.activity, t.contact?.name, t.contact?.phone?.replace(/\s/g, ''), name(t.created_by), name(t.assignee_id)].join(' ')); return words.every((w) => text.includes(w)); }).slice(0, 500);
+  return { scope, tasks: withFiles(tasks) };
 }
 
 async function dashboard(db, users, me, q) {
