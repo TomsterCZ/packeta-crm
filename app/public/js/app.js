@@ -91,8 +91,11 @@ const tipBox = Object.assign(document.createElement('div'), { id: 'tip', hidden:
 let tipFor = null;
 function showTip(el) {
   if (el === tipFor) return; tipFor = el; const src = el && $('template.tipsrc', el); tipBox.hidden = !src; if (!src) return;
-  tipBox.replaceChildren(src.content.cloneNode(true)); const r = el.getBoundingClientRect(), w = tipBox.offsetWidth, H = tipBox.offsetHeight;
-  tipBox.style.left = Math.max(8, Math.min(r.left + 24, innerWidth - w - 8)) + 'px'; tipBox.style.top = (r.bottom + H + 10 < innerHeight ? r.bottom + 4 : Math.max(8, r.top - H - 4)) + 'px';
+  // Bublinka míří přímo na číslo, název nebo sloupec, ne na celou buňku či řádek; u grafu je nad ním.
+  tipBox.replaceChildren(src.content.cloneNode(true)); const chart = el.matches('.vcol'), marks = chart ? $$('.plot i', el).map((x) => x.getBoundingClientRect()).sort((a, b) => a.top - b.top) : [], r = marks[0] ?? ($('a, .ed, .track i', el) ?? el).getBoundingClientRect(), w = tipBox.offsetWidth, H = tipBox.offsetHeight;
+  const mid = r.left + Math.min(r.width, 320) / 2, left = Math.max(8, Math.min(mid - w / 2, innerWidth - w - 8)), up = chart ? r.top - H - 9 > 0 : r.bottom + H + 9 > innerHeight;
+  tipBox.classList.toggle('up', up); tipBox.style.setProperty('--x', Math.max(12, Math.min(mid - left, w - 12)) + 'px');
+  tipBox.style.left = left + 'px'; tipBox.style.top = (up ? r.top - H - 7 : r.bottom + 7) + 'px';
 }
 main.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') showTip(e.target.closest('.has-tip')); });
 main.addEventListener('pointerleave', () => showTip(null));
@@ -103,6 +106,14 @@ const meetings = (c, current) => c.activities.filter((a) => a.id === current || 
 const refresh = async () => { await loadMeta(); await render(); };
 
 const ACTS = {
+  // Znovu načte údaje z rejstříku a nabídne k potvrzení jen to, co se liší.
+  async register(x) {
+    const c = V.store.card.company; toast('Načítám z rejstříku…'); const r = await api(`ares/${c.ico}?znovu=1`);
+    if (!r.found) return toast(r.found === false ? 'Toto IČO v rejstříku není.' : 'Rejstřík teď neodpovídá. Zkuste to později.');
+    const next = Object.fromEntries(REGISTER.filter((k) => r[k] != null).map((k) => [k, r[k]])), all = S.meta.entities.companies.fields, rows = diff({ elements: {} }, Object.fromEntries(REGISTER.map((k) => [k, all[k]])), c, next);
+    if (!rows.length) return toast('Údaje souhlasí s rejstříkem.'); if (!(await confirmChange(rows, c.name))) return;
+    await save('companies', c.id, { ...next, version: c.version }); toast('Uloženo.'); await render();
+  },
   reload: render,
   async company() { companyForm(); },
   async month(x) {
@@ -110,7 +121,7 @@ const ACTS = {
     openForm('monthly', { title: `${c.name}: objem za ${+m}/${y}`, row: p.row, fixed: p.row ? {} : { company_id: c.id, month: p.month }, init: { target: p.target, actual_date: S.meta.today }, after: render });
   },
   async size(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: Zásilky/m celkem`, row: c, only: ['size_month'], after: render }); },
-  async contact(x) { const f = await forCompany(x); if (f) openForm('activities', { title: `Zapsat kontakt: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'probehlo' }, init: { type: 'telefon', starts_at: nowLocal(), lead_id: S.me, department: S.meta.users.find((u) => u.id === S.me)?.role === 'podpora' ? 'zakaznicka' : 'obchod' }, ctx: f.c, files: true, after: (id) => { location.hash = '#/jednani/' + id; } }); },
+  async contact(x) { const f = await forCompany(x); if (f) openForm('activities', { title: `Nová interakce: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'probehlo' }, init: { type: 'telefon', starts_at: nowLocal(), lead_id: S.me, department: S.meta.users.find((u) => u.id === S.me)?.role === 'podpora' ? 'zakaznicka' : 'obchod' }, ctx: f.c, files: true, after: (id) => { location.hash = '#/jednani/' + id; } }); },
   async plan(x) { const f = await forCompany(x); if (f) openForm('activities', { title: `Naplánovat jednání: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'planovano' }, hide: ['reached', 'outcome', 'points_text', 'transcript', 'department'], init: { starts_at: addDays(S.meta.today, 1) + 'T10:00', lead_id: S.me }, ctx: f.c, after: render }); },
   async record(x) { const a = find('activities', x.id); openForm('activities', { title: 'Zapsat průběh jednání', row: { ...a, status: 'probehlo', reached: 1 }, sure: false, hide: ['department'], ctx: V.store.card, files: true, after: render }); },
   async task(x) { const f = await forCompany(x); if (f) openForm('tasks', { title: `Nový úkol: ${f.c.company.name}`, fixed: { company_id: f.id, ...(x.activity && { activity_id: x.activity }), ...(x.point && { point_id: x.point }) }, hide: ['status', 'result'], ctx: { activities: meetings(f.c) }, files: true, init: { title: x.title?.slice(0, 300), assignee_id: S.me, due_date: addDays(S.meta.today, 7) }, after: render }); },
@@ -185,17 +196,33 @@ const ACTS = {
 };
 
 const isRep = () => S.meta.users.find((u) => u.id === S.me)?.role === 'obchodnik';
+const REGISTER = ['name', 'dic', 'address', 'region', 'legal_form', 'founded', 'capital', 'file_number'];
+/** Nová firma: po osmé číslici IČO se načte rejstřík. Doplněné údaje jde před uložením změnit. */
 async function companyForm() {
-  const ctx = await lists(), d = openForm('companies', { title: 'Založit firmu', ctx, fixed: isRep() ? { owner_id: S.me } : {}, only: ['ico', 'name', 'dic', 'status', 'owner_id', 'industry', 'size_month', 'region', 'address', 'web', 'important'], after: (id) => { location.hash = '#/firma/' + id; } });
-  const f = $('form', d), hint = document.createElement('p'); hint.className = 'small muted'; hint.setAttribute('aria-live', 'polite'); hint.textContent = 'Po zadání IČO ověříme, zda firmu už nemáme, a doplníme údaje z rejstříku.'; $('.fields', d).before(hint);
-  f.ico.addEventListener('change', async () => {
-    const ico = f.ico.value.replace(/\s/g, ''); f.ico.value = ico; if (!/^\d{8}$/.test(ico)) return (hint.textContent = 'IČO musí mít 8 číslic.'); hint.textContent = 'Ověřuji…';
-    try { const r = await api('ares/' + ico);
-      if (r.existing) return (hint.innerHTML = String(h`<b class="late">Tuto firmu už máme:</b> <a href="#/firma/${r.existing.id}" data-close>${r.existing.name}</a> (${r.existing.owner ?? 'bez obchodníka'}).`));
-      hint.textContent = r.found ? 'Údaje jsou doplněné z rejstříku ARES. Zkontrolujte je.' : r.found === false ? 'IČO v rejstříku není. Údaje můžete vyplnit ručně.' : 'Rejstřík teď neodpovídá. Údaje vyplňte ručně.';
-      if (r.found) for (const k of ['name', 'dic', 'address', 'region']) if (r[k] && !f[k].value) f[k].value = r[k];
-    } catch (e) { hint.textContent = e.message; }
-  });
+  const fixed = isRep() ? { owner_id: S.me } : {}, ctx = await lists(); let people = [];
+  const d = openForm('companies', { title: 'Zadat novou firmu', ctx, fixed, only: ['ico', 'name', 'dic', 'status', 'owner_id', 'industry', 'size_month', 'region', 'address', 'web', 'important'], after: async (id) => {
+    const chosen = $$('[name=_person]:checked', box).map((i) => people[i.value]); let failed = 0;
+    for (const x of chosen) await save('contacts', null, { company_id: id, ...x }).catch(() => failed++);
+    if (failed) toast(`Firma je uložená, ale ${plural(failed, 'osobu', 'osoby', 'osob')} se nepodařilo přidat.`); location.hash = '#/firma/' + id;
+  } });
+  const f = $('form', d), box = document.createElement('div'), filled = {}; box.className = 'register small'; box.setAttribute('aria-live', 'polite'); const say = (x) => (box.innerHTML = String(x));
+  say('Zadejte IČO. Ověříme, zda firmu už nemáme, a načteme údaje z obchodního rejstříku.'); f.ico.closest('.field').after(box); f.ico.inputMode = 'numeric'; let asked = '';
+  const look = async () => {
+    const ico = f.ico.value.replace(/\s/g, ''); if (ico === asked) return; asked = ico; people = [];
+    for (const k of ['legal_form', 'founded', 'capital', 'file_number']) delete fixed[k];
+    // Údaje načtené pro předchozí IČO nesmí zůstat u jiné firmy.
+    for (const [k, v] of Object.entries(filled)) { if (f[k].value === v) f[k].value = ''; delete filled[k]; }
+    if (!/^\d{8}$/.test(ico)) return say(ico ? 'IČO musí mít 8 číslic.' : 'Zadejte IČO.'); f.ico.value = ico; say('Načítám z rejstříku…');
+    let r; try { r = await api('ares/' + ico); } catch (e) { return asked === ico && say(e.message); } if (asked !== ico) return;
+    if (r.existing) return say(h`<b class="late">Tuto firmu už máme:</b> <a href="#/firma/${r.existing.id}" data-close>${r.existing.name}</a> (${r.existing.owner ?? 'bez obchodníka'}).`);
+    if (!r.found) { if (r.found === null) asked = ''; return say(r.found === false ? 'Toto IČO v rejstříku není. Údaje můžete vyplnit ručně.' : 'Rejstřík teď neodpovídá. Údaje vyplňte ručně, později je načtete na kartě firmy.'); }
+    for (const k of REGISTER) { if (r[k] == null) continue; if (!f[k]) fixed[k] = r[k]; else if (!f[k].value) filled[k] = f[k].value = r[k]; }
+    people = r.people;
+    say(h`<b>Načteno z rejstříku</b> · ${V.justice(ico)}${r.ended && h`<div class="late"><b>Firma zanikla ${date(r.ended)}.</b></div>`}${r.insolvency && h`<div class="late"><b>Firma má záznam v insolvenčním rejstříku.</b></div>`}
+      <div>${[r.legal_form, r.founded && `vznik ${date(r.founded)}`, r.capital != null && `základní kapitál ${r.capital.toLocaleString('cs-CZ')} Kč`, r.file_number].filter(Boolean).join(' · ')}</div>${r.partial && h`<div>Zápis v obchodním rejstříku se nepodařilo načíst, chybí kapitál a zástupci.</div>`}
+      ${people.length > 0 && h`<div class="people"><b>Přidat jako kontaktní osoby:</b>${people.map((p, i) => h`<label><input type="checkbox" name="_person" value="${i}">${p.name} <span class="muted">${p.position}</span></label>`)}</div>`}`);
+  };
+  f.ico.addEventListener('input', () => { if (f.ico.value.replace(/\s/g, '').length === 8) look(); }); f.ico.addEventListener('change', look);
 }
 
 document.addEventListener('click', async (e) => {

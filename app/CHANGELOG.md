@@ -1,5 +1,14 @@
 # Historie verzí
 
+## 0.9.0 – 29. 12. 2026
+
+- Štítky jsou zaoblené a mají nové barvy, každý stav firmy svou. Barevné jsou i v rozbalené nabídce stavů (Chrome a Edge).
+- Zelené tlačítko „Zadat novou firmu“ je v horní liště na všech stránkách.
+- Nová firma: po zadání IČO se z veřejného rejstříku načte název, DIČ, sídlo, právní forma, vznik, kapitál, spisová značka a zástupci, které jde rovnou přidat jako kontakty. Na kartě firmy jde údaje načíst znovu.
+- Tlačítko „Zapsat kontakt“ se jmenuje „Interakce“.
+- Předání firmy nevidí ani nemůže provést obchodník, jen vedení.
+- Bublinka s náhledem je přímo u čísla nebo názvu, ke kterému patří.
+
 ## 0.8.0 – 29. 12. 2026
 
 - Karta firmy má druhou záložku Objem prodejů: hlavní čísla, graf cíle a faktu po měsících, tabulka celého roku s úpravou přímo v poli, údaje po letech a rozdělení mezi dopravce.

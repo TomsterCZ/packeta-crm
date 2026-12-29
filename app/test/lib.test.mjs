@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { occurrences, parse, rebase, text, monthly } from '../public/js/recurrence.js';
 import { perf, targetFor, yearPerf, sumPerf, profitOf } from '../public/js/perf.js';
+import { publicRecord } from '../src/register.js';
 import { share, compareOffers, fold } from '../src/lib.js';
 
 test('měsíční schůzka 31. dne použije v kratším měsíci poslední den', () => {
@@ -48,4 +49,10 @@ test('ziskovost: zisk podle druhu, ztrátový druh a chybějící cena', () => {
   const r = profitOf([{ share: 60, price: 60, cost: 50 }, { share: 30, price: 50, cost: 60 }, { share: 10, price: 90 }], 1000);
   assert.equal(r.count, 1000); assert.equal(r.profit, 3000); assert.equal(r.revenue, 51000); assert.equal(r.rows[0].part, 2); assert.equal(r.rows[1].part, -1); assert.equal(r.rows[2].profit, null); assert.equal(r.unpriced, 1); assert.equal(r.share, 100);
   assert.equal(profitOf([{ share: 100, price: 1, cost: 2 }], 10).rows[0].part, null, 'při celkové ztrátě podíl nedává smysl');
+});
+
+test('rejstřík: jen platné zápisy, bez osobních údajů navíc', () => {
+  const m = (jmeno, prijmeni, o = {}) => ({ fyzickaOsoba: { jmeno, prijmeni, datumNarozeni: '1970-01-01' }, nazevAngazma: 'Člen', clenstvi: { funkce: { nazev: 'předseda' } }, ...o });
+  const r = publicRecord({ zaznamy: [{ primarniZaznam: true, spisovaZnacka: [{ soud: 'KSBR', oddil: 'C', vlozka: 12 }], zakladniKapital: [{ datumVymazu: '2001-01-01', vklad: { typObnos: 'KORUNY', hodnota: '1;00' } }, { vklad: { typObnos: 'KORUNY', hodnota: '200000;00' } }], statutarniOrgany: [{ clenoveOrganu: [m('JANA', 'NOVÁ-MALÁ'), m('Starý', 'Člen', { datumVymazu: '2020-01-01' })] }] }] });
+  assert.deepEqual(r, { file_number: 'C 12, Krajský soud v Brně', capital: 200000, people: [{ name: 'Jana Nová-Malá', position: 'předseda' }] }); assert.deepEqual(publicRecord(null), { people: [] });
 });

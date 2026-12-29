@@ -85,13 +85,13 @@ document.addEventListener('change', async (e) => {
 }, true);
 
 export function control(name, f, v, ctx = {}) {
-  const req = f.required && 'required', opt = (list) => h`<option value="">–</option>${list.map(([k, t]) => h`<option value="${k}" ${String(k) === String(v ?? '') && 'selected'}>${t}</option>`)}`;
+  const req = f.required && 'required', opt = (list) => h`<option value="">–</option>${list.map(([k, t]) => h`<option value="${k}" ${String(k) === String(v ?? '') && 'selected'}>${f.options === 'status' ? status(k) : t}</option>`)}`;
   if (f.type === 'bool') return h`<label class="field check"><input type="checkbox" name="${name}" ${v && 'checked'}>${f.label}</label>`;
   if (f.type === 'contacts') return h`<div class="field wide">${f.label}<div class="picks">${ctx.contacts?.length ? ctx.contacts.filter((c) => !c.former || v?.includes(c.id)).map((c) => h`<label><input type="checkbox" name="contacts" value="${c.id}" ${v?.includes(c.id) && 'checked'}>${c.name}${c.do_not_contact ? ' (nepřeje si kontakt)' : ''}</label>`) : h`<span class="muted">Firma zatím nemá kontaktní osoby.</span>`}</div></div>`;
   let el;
   if (f.type === 'textarea') el = h`<textarea name="${name}" rows="1" ${req}>${v}</textarea>`;
   else if (f.type === 'recurrence') el = h`<select name="${name}" data-rec data-first="${ctx.first_date ?? S.meta.today}" ${req}>${recOptions(v, ctx.first_date ?? S.meta.today)}</select>`;
-  else if (f.type === 'enum') el = h`<select name="${name}" ${req}>${opt(Object.entries(S.meta.enums[f.options]))}</select>`;
+  else if (f.type === 'enum') el = h`<select name="${name}" ${f.options === 'status' && 'data-state'} ${req}>${opt(Object.entries(S.meta.enums[f.options]))}</select>`;
   else if (f.type === 'user') el = h`<select name="${name}" ${req}>${opt(S.meta.users.filter((u) => u.active || u.id === v).map((u) => [u.id, u.name]))}</select>`;
   else if (f.type === 'ref') el = h`<select name="${name}" ${req}>${opt((ctx[f.table] ?? []).map((r) => [r.id, r.name ?? r.title ?? `${date(r.starts_at)} – ${r.topic}`]))}</select>`;
   else { const type = { date: 'date', time: 'time', datetime: 'datetime-local', month: 'month' }[f.type] ?? 'text', list = f.suggest && ctx[f.suggest]?.length ? 'dl-' + name : null;

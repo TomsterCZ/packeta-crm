@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 import { ENTITIES, ENUMS } from './schema.js';
 import { HttpError, bad, id, utc, now, today, addDays, fold, share, compareOffers } from './lib.js';
 import { currentPerf, monthPerf, sumPerf } from '../public/js/perf.js';
+import { register } from './register.js';
 import { create, update, remove, topUp, auditStmt, notifyStmt } from './entities.js';
 
 const MAX_FILE = 8 * 1024 * 1024, MAX_TOTAL = 300 * 1024 * 1024, CHUNK = 900 * 1024;
@@ -55,7 +56,7 @@ async function api(req, db, url) {
     if (r === 'notifications') return json(await notifications(db, me));
     if (r === 'search') return json(await search(db, users, me, q));
     if (r === 'admin') return json(await admin(db));
-    if (r === 'ares') return json(await ares(db, a));
+    if (r === 'ares') return json(await ares(db, a, q.get('znovu')));
     if (r === 'files' && a) return getFile(db, a);
   }
   if (r === 'e' && Object.hasOwn(ENTITIES, a ?? '')) {
@@ -256,6 +257,7 @@ async function addObservation(db, me, body) {
 
 /* ---------- předání firem ---------- */
 async function handover(db, users, me, body) {
+  if (me.role === 'obchodnik') throw new HttpError(403, 'Firmy může předat jen vedení.');
   const ids = [...new Set((Array.isArray(body.company_ids) ? body.company_ids : []).map(String))].slice(0, 2000), J = JSON.stringify(ids);
   const to = users.find((u) => u.id === body.to_id && u.active);
   if (!to) bad('Vyberte aktivního obchodníka, který firmy převezme.', { field: 'to_id' });
@@ -336,18 +338,11 @@ async function admin(db) {
   return { covers, audit, handovers, load, unassigned };
 }
 
-// Údaje o firmě z veřejného rejstříku ARES. Když neodpoví, vyplní se ručně.
-async function ares(db, ico) {
+// Nová firma: nejdřív kontrola, zda ji už nemáme. again = znovu načíst údaje firmy, kterou máme.
+async function ares(db, ico, again) {
   if (!/^\d{8}$/.test(ico ?? '')) bad('IČO musí mít 8 číslic.', { field: 'ico' });
-  const dup = await db.prepare('SELECT c.id, c.name, u.name owner FROM companies c LEFT JOIN users u ON u.id=c.owner_id WHERE ico=?').bind(ico).first();
-  if (dup) return { existing: dup };
-  try {
-    const r = await fetch(`https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/${ico}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(6000) });
-    if (r.status === 404 || r.status === 400) return { found: false };
-    if (!r.ok) throw new Error(`ARES ${r.status}`);
-    const d = await r.json();
-    return { found: true, name: d.obchodniJmeno ?? null, dic: d.dic ?? null, address: d.sidlo?.textovaAdresa ?? null, region: d.sidlo?.nazevKraje ?? null };
-  } catch (e) { console.warn('ARES', e?.message); return { found: null }; }
+  const dup = !again && await db.prepare('SELECT c.id, c.name, u.name owner FROM companies c LEFT JOIN users u ON u.id=c.owner_id WHERE ico=?').bind(ico).first();
+  return dup ? { existing: dup } : register(ico);
 }
 
 /* ---------- soubory ---------- */

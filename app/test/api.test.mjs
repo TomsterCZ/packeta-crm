@@ -84,7 +84,7 @@ test('předání převede otevřenou práci a zachová autory (II.9, IV.10)', as
   const id = await firm(), a = await activity(id), task = (assignee_id, status) => ok('e/tasks', { body: { company_id: id, title: 'Ú', kind: 'slib', assignee_id, due_date: today(), status } });
   const [open, done, other] = [await task('novakova'), await task('novakova', 'splneny'), await task('dostalova')], body = { company_ids: [id], to_id: 'urban', reason: 'Změna regionu' };
   const p = await ok('handover', { me: 'kral', body: { ...body, preview: true } }); assert.equal(p.companies[0].tasks, 1); assert.equal((await ok('companies/' + id)).company.owner_id, 'novakova');
-  assert.equal((await call('handover', { body: { ...body, reason: '' } })).status, 400);
+  assert.equal((await call('handover', { body })).status, 403, 'obchodník firmy nepředává'); assert.equal((await call('handover', { me: 'kral', body: { ...body, reason: '' } })).status, 400);
   await ok('handover', { me: 'kral', body }); const c = await ok('companies/' + id, { me: 'kral' }), who = (x) => c.tasks.find((t) => t.id === x.id).assignee_id;
   assert.equal(c.company.owner_id, 'urban'); assert.deepEqual([who(open), who(done), who(other)], ['urban', 'novakova', 'dostalova']);
   assert.equal(c.activities.find((x) => x.id === a.id).lead_id, 'novakova'); assert.equal(c.handovers[0].from_id, 'novakova'); assert.ok(c.audit.some((x) => x.action === 'predano'));
