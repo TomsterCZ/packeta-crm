@@ -19,10 +19,10 @@ const put = (t, o, by, at) => { raw(t, { ...o, created_by: by, created_at: at + 
 for (const t of ['notifications', 'audit', 'handovers', 'file_chunks', 'files', 'offers', 'observations', 'eshops', 'documents', 'notes', 'tasks', 'points', 'activity_contacts', 'activities', 'agreement_contacts', 'agreements', 'carriers', 'yearly', 'monthly', 'mix', 'pickups', 'sites', 'contact_channels', 'contacts', 'companies', 'covers']) out.push(`DELETE FROM ${t};`);
 out.push('UPDATE users SET manager_id=NULL;', 'DELETE FROM users;');
 
-const users = [['dvorakova', 'Helena Dvořáková', 'vedeni', null, 'Celá ČR'], ['kral', 'Martin Král', 'vedouci', 'dvorakova', 'Čechy'], ['vesela', 'Jana Veselá', 'vedouci', 'dvorakova', 'Morava'],
-  ['novakova', 'Eva Nováková', 'obchodnik', 'kral', 'Praha'], ['svoboda', 'Petr Svoboda', 'obchodnik', 'kral', 'Západní Čechy'], ['urban', 'Filip Urban', 'obchodnik', 'kral', 'Východní Čechy'],
-  ['mala', 'Lucie Malá', 'obchodnik', 'vesela', 'Jižní Morava'], ['benes', 'Ondřej Beneš', 'obchodnik', 'vesela', 'Severní Morava'],
-  ['dostalova', 'Klára Dostálová', 'podpora', null, 'Celá ČR'], ['riha', 'Pavel Říha', 'spravce', null, 'Celá ČR']];
+const users = [['dvorakova', 'Dvořáková Helena', 'vedeni', null, 'Celá ČR'], ['kral', 'Král Martin', 'vedouci', 'dvorakova', 'Čechy'], ['vesela', 'Veselá Jana', 'vedouci', 'dvorakova', 'Morava'],
+  ['novakova', 'Nováková Eva', 'obchodnik', 'kral', 'Praha'], ['svoboda', 'Svoboda Petr', 'obchodnik', 'kral', 'Západní Čechy'], ['urban', 'Urban Filip', 'obchodnik', 'kral', 'Východní Čechy'],
+  ['mala', 'Malá Lucie', 'obchodnik', 'vesela', 'Jižní Morava'], ['benes', 'Beneš Ondřej', 'obchodnik', 'vesela', 'Severní Morava'],
+  ['dostalova', 'Dostálová Klára', 'podpora', null, 'Celá ČR'], ['riha', 'Říha Pavel', 'spravce', null, 'Celá ČR']];
 users.forEach(([id, name, role, manager_id, region], i) => put('users', { id, name, role, manager_id, region, email: `${id}@firma.example`, phone: `+420 600 000 ${String(100 + i)}` }, 'riha', D(-400)));
 
 const regionOf = { novakova: 'Praha', svoboda: 'Plzeňský kraj', urban: 'Královéhradecký kraj', mala: 'Jihomoravský kraj', benes: 'Moravskoslezský kraj', dvorakova: 'Praha' };

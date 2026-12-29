@@ -1,6 +1,6 @@
 // Jediný popis evidovaných údajů. Používá ho server (validace) i prohlížeč (formuláře).
 export const ENUMS = {
-  role: { obchodnik: 'Obchodní zástupce', vedouci: 'Vedoucí týmu', vedeni: 'Vedení obchodu', podpora: 'Zákaznická a technická podpora', spravce: 'Správce' },
+  role: { obchodnik: 'Obchodník', vedouci: 'Manažer', spravce: 'Admin', vedeni: 'Vedení', podpora: 'Podpora' },
   status: { potencialni: 'Potenciální', jednani: 'V jednání', zakaznik: 'Zákazník', byvaly: 'Bývalý zákazník', odmitnuto: 'Odmítnuto' },
   vehicle: { osobni: 'Osobní auto', dodavka: 'Dodávka do 3,5 t', nakladni75: 'Nákladní do 7,5 t', nakladni12: 'Nákladní do 12 t', kamion: 'Kamion' },
   service_level: { zakladni: 'Základní', standardni: 'Standardní', klicova: 'Klíčová péče' },
@@ -26,7 +26,7 @@ const company = { company_id: ref('Firma', 'companies', { ...R, fixed: true, hid
 
 export const ENTITIES = {
   users: { label: 'Uživatel', fields: {
-    name: t('Jméno', R), role: en('Role', 'role', R), manager_id: user('Nadřízený', { own: true }),
+    name: t('Příjmení a jméno', R), role: en('Role', 'role', R), manager_id: user('Nadřízený', { own: true }),
     email: t('E-mail'), phone: t('Telefon'), active: bool('Aktivní', { default: 1 }),
   } },
   covers: { label: 'Zástup', canDelete: true, fields: {

@@ -87,8 +87,8 @@ document.addEventListener('change', async (e) => {
   } else if (s.name === 'first_date' && s.form && s.value) { const rec = $('[data-rec]', s.form); if (rec) { const v = R.rebase(rec.value, rec.dataset.first, s.value); rec.dataset.first = s.value; rec.innerHTML = String(recOptions(v, s.value)); rec.value = v; rec.dataset.prev = v; } }
 }, true);
 
-/** Vedoucí nabízí jen role do své úrovně, správce všechny. */
-const mayGive = (k) => !S.meta.team || k !== 'spravce' && (k !== 'vedeni' || S.meta.users.find((u) => u.id === S.me)?.role === 'vedeni');
+/** Nabízejí se tři role; manažer jen do své úrovně. */
+const mayGive = (k) => ['obchodnik', 'vedouci', 'spravce'].includes(k) && giveable(k), giveable = (k) => !S.meta.team || k !== 'spravce' && (k !== 'vedeni' || S.meta.users.find((u) => u.id === S.me)?.role === 'vedeni');
 
 export function control(name, f, v, ctx = {}) {
   const req = f.required && 'required', opt = (list) => h`<option value="">–</option>${list.map(([k, t]) => h`<option value="${k}" ${String(k) === String(v ?? '') && 'selected'}>${f.options === 'status' ? status(k) : t}</option>`)}`;

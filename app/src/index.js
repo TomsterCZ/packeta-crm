@@ -37,7 +37,7 @@ const readJson = async (req) => { const b = await req.json().catch(() => null); 
 
 async function api(req, db, url) {
   const [, , r, a, b] = url.pathname.split('/'), m = req.method, q = url.searchParams;
-  const users = await all(db.prepare('SELECT * FROM users ORDER BY name'));
+  const users = (await all(db.prepare('SELECT * FROM users'))).sort((x, y) => x.name.localeCompare(y.name, 'cs'));
   // Zatím bez přihlášení: kdo pracuje, určuje přepínač v aplikaci. Není to ochrana dat.
   const wanted = req.headers.get('x-user-id') ?? q.get('as');
   const me = users.find((u) => u.id === wanted && u.active) ?? users.find((u) => u.role === 'obchodnik' && u.active) ?? users[0];
@@ -49,7 +49,7 @@ async function api(req, db, url) {
   const admins = me.role === 'spravce' || (!has('spravce') && (me.role === 'vedeni' || !has('vedeni')));
   const team = admins ? null : ['vedouci', 'vedeni'].includes(me.role) ? below(users, me.id) : new Set(), manages = admins || ['vedouci', 'vedeni'].includes(me.role);
   if (r === 'admin' || (r === 'e' && ['users', 'covers'].includes(a))) {
-    if (!manages) throw new HttpError(403, 'Správa je jen pro vedoucí a správce.');
+    if (!manages) throw new HttpError(403, 'Správa je jen pro manažery a admina.');
     if (team && r === 'e') await mayManage(db, req, me, users, team, a, b);
   }
 
@@ -75,7 +75,7 @@ async function api(req, db, url) {
     if (m === 'DELETE' && b) { await remove(db, me.id, a, b); return json({ ok: true }); }
   }
   if (m === 'POST') {
-    if (r === 'segments') { if (!admins) throw new HttpError(403, 'Segmenty nastavuje jen správce.'); return json(await saveSegments(db, me, await readJson(req))); }
+    if (r === 'segments') { if (!admins) throw new HttpError(403, 'Segmenty nastavuje jen admin.'); return json(await saveSegments(db, me, await readJson(req))); }
     if (r === 'observations') return json(await addObservation(db, me, await readJson(req)), 201);
     if (r === 'handover') return json(await handover(db, users, me, await readJson(req)));
     if (r === 'files') return json(await addFile(req, db, me, q), 201);
@@ -103,7 +103,7 @@ async function mayManage(db, req, me, users, team, entity, id) {
   const old = id && users.find((u) => u.id === id);
   if (id && !team.has(id)) deny('Upravit můžete jen své lidi a jejich podřízené.');
   if ((!id || 'manager_id' in body) && !mine(body.manager_id)) deny('Nadřízený musíte být vy nebo někdo z vašeho týmu.');
-  if (Math.max(RANK[old?.role] ?? 0, RANK[body.role] ?? 0) > RANK[me.role]) deny('Vyšší roli, než máte vy, může nastavit jen správce.');
+  if (Math.max(RANK[old?.role] ?? 0, RANK[body.role] ?? 0) > RANK[me.role]) deny('Vyšší roli, než máte vy, může nastavit jen admin.');
 }
 
 /* ---------- rozsah: moje firmy / můj tým / všechny ---------- */
@@ -328,7 +328,7 @@ async function addObservation(db, me, body) {
 
 /* ---------- předání firem ---------- */
 async function handover(db, users, me, body) {
-  if (me.role === 'obchodnik') throw new HttpError(403, 'Firmy může předat jen vedení.');
+  if (me.role === 'obchodnik') throw new HttpError(403, 'Firmy může předat jen manažer nebo admin.');
   const ids = [...new Set((Array.isArray(body.company_ids) ? body.company_ids : []).map(String))].slice(0, 2000), J = JSON.stringify(ids);
   const to = users.find((u) => u.id === body.to_id && u.active);
   if (!to) bad('Vyberte aktivního obchodníka, který firmy převezme.', { field: 'to_id' });

@@ -9,7 +9,8 @@ const statusOpts = (v) => enumList('status').map(([k]) => h`<option value="${k}"
 export const justice = (ico) => h`<a href="https://or.justice.cz/ias/ui/rejstrik-$firma?ico=${ico}" target="_blank" rel="noopener noreferrer">obchodní rejstřík</a>`;
 /** Já a všichni moji podřízení (i nepřímí); kdo nemá tým, vidí všechny. */
 const team = () => { const ids = new Set([S.me]), all = S.meta.users.filter((u) => u.active); for (let n = 0; n !== ids.size;) { n = ids.size; all.forEach((u) => ids.has(u.manager_id) && ids.add(u.id)); } return ids.size > 1 ? all.filter((u) => ids.has(u.id)) : all; };
-export const initials = (id) => person(id).split(/\s+/).filter(Boolean).map((w) => w[0].toUpperCase()).join('');
+// Uživatelé se píšou „Příjmení Jméno“, iniciály ale zůstávají v obvyklém pořadí.
+export const initials = (id) => person(id).split(/\s+/).filter(Boolean).reverse().map((w) => w[0].toUpperCase()).join('');
 const who = (id) => h`<span class="who-is" title="${person(id) || 'Bez obchodníka'}">${initials(id) || '–'}</span>`;
 const rep = () => S.meta.users.find((u) => u.id === S.me)?.role === 'obchodnik';
 const opts = (list, v, all) => h`<option value="">${all}</option>${list.map(([k, t]) => h`<option value="${k}" ${k === v && 'selected'}>${t}</option>`)}`;
@@ -322,7 +323,7 @@ export async function sprava() {
   const roots = mine ? all.filter((u) => u.id === S.me) : all.filter((u) => u.active && !known.has(u.manager_id));
   return h`${head('Správa', h`${btn('add', 'Přidat uživatele', { entity: 'users' }, 'main')}${btn('add', 'Nastavit zástup', { entity: 'covers' })}`)}
   ${un.length > 0 && h`<section class="card warn"><div class="head"><h2>Firmy bez obchodníka (${un.length})</h2><div class="acts">${btn('handover', 'Přiřadit všechny', { ids: un.map((c) => c.id).join(',') }, 'small')}</div></div><ul class="list">${un.map((c) => h`<li><div class="grow"><b>${c.name}</b> <span class="small muted">${c.region} · ${num(c.size_month)} zásilek měsíčně</span></div>${btn('handover', 'Přiřadit', { ids: c.id }, 'small')}</li>`)}</ul></section>`}
-  <section class="card"><h2>Uživatelé</h2>${table(['Jméno', 'Role', 'Nadřízený', ['Firem'], ''], all.filter(can).map((u) => h`<tr><td><b>${u.name}</b>${!u.active && h` <span class="tag">neaktivní</span>`}<div class="small muted">${u.email}</div></td><td>${label('role', u.role)}</td><td>${person(u.manager_id)}</td><td class="num">${firms(u.id)}</td><td class="nowrap">${btn('edit', 'Upravit', { entity: 'users', id: u.id }, 'small')} ${d.load.some((x) => x.owner_id === u.id) && btn('handover-all', 'Předat firmy', { owner: u.id }, 'small')}</td></tr>`))}</section>
+  <section class="card"><h2>Uživatelé</h2>${table(['Příjmení a jméno', 'Role', 'Nadřízený', ['Firem'], ''], all.filter(can).map((u) => h`<tr><td><b>${u.name}</b>${!u.active && h` <span class="tag">neaktivní</span>`}<div class="small muted">${u.email}</div></td><td>${label('role', u.role)}</td><td>${person(u.manager_id)}</td><td class="num">${firms(u.id)}</td><td class="nowrap">${btn('edit', 'Upravit', { entity: 'users', id: u.id }, 'small')} ${d.load.some((x) => x.owner_id === u.id) && btn('handover-all', 'Předat firmy', { owner: u.id }, 'small')}</td></tr>`))}</section>
   <section class="card"><h2>Struktura týmu</h2><div class="scroll"><ul class="org">${roots.map(node)}</ul></div></section>
   ${d.segments && h`<section class="card" id="segments"><div class="head"><h2>Segmenty podle zásilek za měsíc</h2><div class="acts">${btn('seg-add', 'Přidat segment', {}, 'small')}${btn('seg-save', 'Uložit segmenty', {}, 'small main')}</div></div>
   <p class="small muted">Zadáváte jen název a od kolika zásilek segment začíná. Horní hranice je začátek dalšího segmentu, takže rozsahy vždy navazují a pokryjí všechny firmy.</p>

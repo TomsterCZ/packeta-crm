@@ -1,5 +1,10 @@
 # Historie verzí
 
+## 0.14.2 – 29. 12. 2026
+
+- Uživatelé se píšou příjmením napřed a řadí se podle něj.
+- Role mají krátké názvy: Admin, Manažer, Obchodník.
+
 ## 0.14.1 – 29. 12. 2026
 
 - Segment může být označený jako odhad. V seznamu má pak čárkovaný okraj a vlnovku. Když obchodník zvolí jiný segment nebo zadá počet zásilek, označení zmizí.
