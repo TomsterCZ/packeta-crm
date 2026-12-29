@@ -1,5 +1,14 @@
 # Historie verzí
 
+## 0.8.0 – 29. 12. 2026
+
+- Karta firmy má druhou záložku Objem prodejů: hlavní čísla, graf cíle a faktu po měsících, tabulka celého roku s úpravou přímo v poli, údaje po letech a rozdělení mezi dopravce.
+- Ziskovost v Objemu prodejů: skladba zásilek podle druhu, cena, náklad a kolik který druh přináší k zisku firmy. Počty vycházejí ze Zásilky/m fakt.
+- Další záložky: Interakce (jednání a ostatní kontakty se zápisem, body, poznámkami a úkoly), Poznámky a jako poslední Historie (kdo, kdy a co změnil).
+- Novou poznámku jde nadiktovat česky mikrofonem. Přepis dělá prohlížeč, zvuk se neukládá.
+- Názvy hlavních čísel jsou všude stejné: Zásilky/m celkem, cíl, fakt a Plnění MTD. Počítají se na jednom místě (`public/js/perf.js`).
+- Převzatý cíl platí i pro uzavřené měsíce, ne jen pro aktuální.
+
 ## 0.7.0 – 29. 12. 2026
 
 - Svozy: stejné opakování jako u pravidelných schůzek, první svoz a velikost auta. Dosavadní četnosti jsou převedené.

@@ -95,7 +95,7 @@ export function control(name, f, v, ctx = {}) {
   else if (f.type === 'user') el = h`<select name="${name}" ${req}>${opt(S.meta.users.filter((u) => u.active || u.id === v).map((u) => [u.id, u.name]))}</select>`;
   else if (f.type === 'ref') el = h`<select name="${name}" ${req}>${opt((ctx[f.table] ?? []).map((r) => [r.id, r.name ?? r.title ?? `${date(r.starts_at)} – ${r.topic}`]))}</select>`;
   else { const type = { date: 'date', time: 'time', datetime: 'datetime-local', month: 'month' }[f.type] ?? 'text', list = f.suggest && ctx[f.suggest]?.length ? 'dl-' + name : null;
-    el = h`<input type="${type}" name="${name}" value="${v}" ${req} ${['int', 'number'].includes(f.type) && 'inputmode="decimal"'} ${list && h`list="${list}"`}>${list && h`<datalist id="${list}">${ctx[f.suggest].map((x) => h`<option value="${x}">`)}</datalist>`}`; }
+    el = h`<input type="${type}" name="${name}" value="${v}" ${req} ${['int', 'number'].includes(f.type) && 'inputmode="decimal"'} ${ctx.hint && h`placeholder="${ctx.hint}" title="Převzato z dřívějšího měsíce"`} ${list && h`list="${list}"`}>${list && h`<datalist id="${list}">${ctx[f.suggest].map((x) => h`<option value="${x}">`)}</datalist>`}`; }
   return h`<label class="field ${f.type === 'textarea' ? 'wide' : ''}"><span>${f.label}${f.required && h` <em>*</em>`}</span>${el}</label>`;
 }
 

@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { addDays, today, fold } from '../src/lib.js';
 import { weekly, monthly } from '../public/js/recurrence.js';
 import { demoMonthly } from './demo-monthly.mjs';
+import { demoMix } from './demo-mix.mjs';
 
 let s = 20261229;
 const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
@@ -14,7 +15,7 @@ const lit = (v) => (v == null ? 'NULL' : typeof v === 'number' ? String(v) : `'$
 const raw = (t, o) => out.push(`INSERT INTO ${t} (${Object.keys(o).join(',')}) VALUES (${Object.values(o).map(lit).join(',')});`);
 const put = (t, o, by, at) => { raw(t, { ...o, created_by: by, created_at: at + 'T08:00:00.000Z', updated_by: by, updated_at: at + 'T08:00:00.000Z' }); return o.id; };
 
-for (const t of ['notifications', 'audit', 'handovers', 'file_chunks', 'files', 'offers', 'observations', 'eshops', 'documents', 'notes', 'tasks', 'points', 'activity_contacts', 'activities', 'agreement_contacts', 'agreements', 'carriers', 'yearly', 'monthly', 'pickups', 'sites', 'contact_channels', 'contacts', 'companies', 'covers']) out.push(`DELETE FROM ${t};`);
+for (const t of ['notifications', 'audit', 'handovers', 'file_chunks', 'files', 'offers', 'observations', 'eshops', 'documents', 'notes', 'tasks', 'points', 'activity_contacts', 'activities', 'agreement_contacts', 'agreements', 'carriers', 'yearly', 'monthly', 'mix', 'pickups', 'sites', 'contact_channels', 'contacts', 'companies', 'covers']) out.push(`DELETE FROM ${t};`);
 out.push('UPDATE users SET manager_id=NULL;', 'DELETE FROM users;');
 
 const users = [['dvorakova', 'Helena Dvořáková', 'vedeni', null, 'Celá ČR'], ['kral', 'Martin Král', 'vedouci', 'dvorakova', 'Čechy'], ['vesela', 'Jana Veselá', 'vedouci', 'dvorakova', 'Morava'],
@@ -105,6 +106,6 @@ names.forEach(([name, industry, owner, status], i) => {
   }
 });
 put('covers', { id: 'z0001', user_id: 'svoboda', cover_id: 'novakova', date_from: D(-1), date_to: D(6), note: 'Dovolená' }, 'kral', D(-7));
-out.push(...demoMonthly(day));
+out.push(...demoMonthly(day), ...demoMix(day));
 writeFileSync(new URL('../.seed.sql', import.meta.url), out.join('\n') + '\n');
 console.log(`Připraveno ${out.length} příkazů, ${names.length} firem.`);

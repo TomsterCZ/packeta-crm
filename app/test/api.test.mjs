@@ -152,3 +152,9 @@ test('svoz má opakování a velikost auta', async () => {
   await ok('e/pickups', { body }); const p = (await ok('companies/' + id)).pickups[0]; assert.equal(p.vehicle, 'dodavka'); assert.equal(p.frequency, body.frequency);
   assert.equal((await call('e/pickups', { body: { ...body, frequency: 'po–pá' } })).status, 400); assert.equal((await call('e/pickups', { body: { ...body, vehicle: 'raketa' } })).status, 400);
 });
+
+test('skladba zásilek: podíl, cena a náklad', async () => {
+  const id = await firm(), put = (o) => call('e/mix', { body: { company_id: id, kind: 'Na adresu', share: '55,5', price: 90, cost: 80, ...o } });
+  assert.equal((await put({})).status, 201); assert.equal((await put({})).status, 400, 'stejný druh jen jednou'); assert.equal((await put({ kind: 'Vratky', share: 101 })).status, 400); assert.equal((await put({ kind: 'Vratky', share: '' })).status, 400);
+  assert.equal((await ok('companies/' + id)).mix[0].share, 55.5);
+});

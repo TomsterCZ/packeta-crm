@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { occurrences, parse, rebase, text, monthly } from '../public/js/recurrence.js';
+import { perf, targetFor, yearPerf, sumPerf, profitOf } from '../public/js/perf.js';
 import { share, compareOffers, fold } from '../src/lib.js';
 
 test('měsíční schůzka 31. dne použije v kratším měsíci poslední den', () => {
@@ -35,3 +36,16 @@ test('porovnání košíku pozná pořadí, cenu, novou i zmizelou možnost', ()
   assert.match(c[0].text, /70 CZK → 65 CZK/); assert.match(c[1].text, /1\. → 2\./);
 });
 test('hledání bez diakritiky', () => assert.equal(fold('Žluťoučký'), 'zlutoucky'));
+
+test('objem: převzatý cíl, výhled a souhrn roku', () => {
+  const rows = [{ month: '2026-10', target: 310, actual: 310, actual_date: '2026-10-31' }, { month: '2026-11', target: null, actual: 150, actual_date: '2026-11-15' }, { month: '2026-12', target: 620 }];
+  assert.equal(targetFor(rows, '2026-09'), null); assert.equal(targetFor(rows, '2026-11'), 310); assert.equal(targetFor(rows, '2027-05'), 620);
+  const y = yearPerf(rows, 2026), s = sumPerf(y); assert.equal(y.length, 12); assert.equal(y[10].forecast, 300); assert.equal(y[10].due, 155); assert.equal(y[11].value, null);
+  assert.equal(s.actual, 460); assert.equal(s.target, 1240); assert.equal(s.value, 460 / 465); assert.equal(perf('2026-11', 0, 5, '2026-11-30').value, null);
+});
+
+test('ziskovost: zisk podle druhu, ztrátový druh a chybějící cena', () => {
+  const r = profitOf([{ share: 60, price: 60, cost: 50 }, { share: 30, price: 50, cost: 60 }, { share: 10, price: 90 }], 1000);
+  assert.equal(r.count, 1000); assert.equal(r.profit, 3000); assert.equal(r.revenue, 51000); assert.equal(r.rows[0].part, 2); assert.equal(r.rows[1].part, -1); assert.equal(r.rows[2].profit, null); assert.equal(r.unpriced, 1); assert.equal(r.share, 100);
+  assert.equal(profitOf([{ share: 100, price: 1, cost: 2 }], 10).rows[0].part, null, 'při celkové ztrátě podíl nedává smysl');
+});

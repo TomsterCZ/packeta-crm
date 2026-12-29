@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { ENTITIES, ENUMS } from './schema.js';
-import { HttpError, bad, id, utc, now, today, addDays, fold, share, perf, currentPerf, sumPerf, compareOffers } from './lib.js';
+import { HttpError, bad, id, utc, now, today, addDays, fold, share, compareOffers } from './lib.js';
+import { currentPerf, monthPerf, sumPerf } from '../public/js/perf.js';
 import { create, update, remove, topUp, auditStmt, notifyStmt } from './entities.js';
 
 const MAX_FILE = 8 * 1024 * 1024, MAX_TOTAL = 300 * 1024 * 1024, CHUNK = 900 * 1024;
@@ -134,8 +135,8 @@ async function companyCard(db, cid) {
   if (!c) throw new HttpError(404, 'Firma neexistuje.');
   delete c.search;
   const by = (table, order) => db.prepare(`SELECT * FROM ${table} WHERE company_id=? ORDER BY ${order}`).bind(cid);
-  const names = ['contacts', 'sites', 'pickups', 'yearly', 'carriers', 'agreements', 'activities', 'points', 'tasks', 'notes', 'documents', 'eshops', 'files', 'handovers', 'audit', 'observations', 'monthly'];
-  const order = ['former, is_main DESC, name', 'name', 'frequency', 'year DESC', 'parcels DESC', 'first_date', 'starts_at DESC', 'created_at, rowid', "status='otevreny' DESC, due_date", 'created_at DESC', 'valid_from DESC', 'name', 'created_at', 'created_at DESC', 'id DESC LIMIT 200', 'observed_at DESC', 'month DESC'];
+  const names = ['contacts', 'sites', 'pickups', 'yearly', 'carriers', 'agreements', 'activities', 'points', 'tasks', 'notes', 'documents', 'eshops', 'files', 'handovers', 'audit', 'observations', 'monthly', 'mix'];
+  const order = ['former, is_main DESC, name', 'name', 'frequency', 'year DESC', 'parcels DESC', 'first_date', 'starts_at DESC', 'created_at, rowid', "status='otevreny' DESC, due_date", 'created_at DESC', 'valid_from DESC', 'name', 'created_at', 'created_at DESC', 'id DESC LIMIT 200', 'observed_at DESC', 'month DESC', 'share DESC, kind'];
   const res = await db.batch([...names.map((n, i) => by(n, order[i])), db.prepare('SELECT h.* FROM contact_channels h JOIN contacts c ON c.id=h.contact_id WHERE c.company_id=? ORDER BY h.kind, h.position').bind(cid)]);
   const out = { company: c };
   names.forEach((n, i) => (out[n] = res[i].results));
@@ -146,7 +147,7 @@ async function companyCard(db, cid) {
   const facets = await all(db.prepare('SELECT DISTINCT region, industry FROM companies'));
   out.facets = Object.fromEntries(['region', 'industry'].map((k) => [k, [...new Set(facets.map((x) => x[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'cs'))]));
   out.perf = currentPerf(out.monthly, today());
-  out.monthly.forEach((x) => (x.perf = perf(x.month, x.target, x.actual, x.actual_date)));
+  out.monthly.forEach((x) => (x.perf = (({ row, ...p }) => p)(monthPerf(out.monthly, x.month))));
   out.audit.forEach((x) => (x.changes = JSON.parse(x.changes)));
   await withContacts(db, 'activity_contacts', 'activity_id', out.activities);
   await withContacts(db, 'agreement_contacts', 'agreement_id', out.agreements);
