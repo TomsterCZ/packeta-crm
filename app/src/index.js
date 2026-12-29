@@ -70,8 +70,14 @@ async function api(req, db, url) {
     if (r === 'files' && a) return getFile(db, a);
   }
   if (r === 'e' && Object.hasOwn(ENTITIES, a ?? '')) {
-    if (m === 'POST' && !b) return json({ id: await create(db, me.id, a, await readJson(req)) }, 201);
-    if (m === 'PATCH' && b) return json({ id: await update(db, me.id, a, b, await readJson(req)) });
+    const body = m === 'POST' || m === 'PATCH' ? await readJson(req) : null;
+    if (a === 'tasks' && body?.assignee_id && team && body.assignee_id !== me.id && !team.has(body.assignee_id)) {
+      // Úkol, který už někdo má, jde upravit; jen ho nejde dát někomu mimo svůj tým.
+      const now = b && (await db.prepare('SELECT assignee_id FROM tasks WHERE id=?').bind(b).first())?.assignee_id;
+      if (now !== body.assignee_id) throw new HttpError(403, manages ? 'Úkol můžete dát jen sobě nebo lidem ve svém týmu.' : 'Úkol můžete zadat jen sobě.');
+    }
+    if (m === 'POST' && !b) return json({ id: await create(db, me.id, a, body) }, 201);
+    if (m === 'PATCH' && b) return json({ id: await update(db, me.id, a, b, body) });
     if (m === 'DELETE' && b) { await remove(db, me.id, a, b); return json({ ok: true }); }
   }
   if (m === 'POST') {
@@ -159,7 +165,8 @@ const LIST = `SELECT ${SEGMENT} segment, c.segment_id, (c.size_month IS NULL AND
   (SELECT COUNT(*) FROM tasks x WHERE x.company_id=c.id AND x.status='otevreny' AND x.due_date<?) overdue_tasks
   FROM companies c`;
 
-const PHONE = "(SELECT value FROM contact_channels h WHERE h.contact_id=p.id AND h.kind='telefon' ORDER BY h.position LIMIT 1)";
+// Přednost má číslo, které si člověk přeje.
+const PHONE = "COALESCE(CASE WHEN p.preferred LIKE 'Telefon: %' THEN substr(p.preferred, 10) WHEN p.preferred LIKE 'WhatsApp: %' THEN substr(p.preferred, 11) END, (SELECT value FROM contact_channels h WHERE h.contact_id=p.id AND h.kind='telefon' ORDER BY h.position LIMIT 1))";
 async function companyList(db, users, me, q) {
   const { scope, ids } = await owners(db, users, me, q), where = ['c.archived=?'], args = [today(), today(), q.get('archived') ? 1 : 0];
   if (ids) { where.push(`c.owner_id ${inList}`); args.push(JSON.stringify(ids)); }

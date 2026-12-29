@@ -98,6 +98,7 @@ export function control(name, f, v, ctx = {}) {
   if (f.type === 'textarea') el = h`<textarea name="${name}" rows="1" ${ctx.empty && h`placeholder="${ctx.empty}"`} ${req}>${v}</textarea>`;
   else if (f.type === 'recurrence') el = h`<select name="${name}" data-rec data-first="${ctx.first_date ?? S.meta.today}" ${req}>${recOptions(v, ctx.first_date ?? S.meta.today)}</select>`;
   else if (f.type === 'enum') el = h`<select name="${name}" ${f.options === 'status' && 'data-state'} ${req}>${opt(Object.entries(S.meta.enums[f.options]).filter(([k]) => f.options !== 'role' || k === v || mayGive(k)))}</select>`;
+  else if (f.pick) el = h`<select name="${name}">${opt((ctx.picks ?? []).map((x) => [x, x]))}</select>`;
   else if (f.type === 'segment') el = h`<select name="${name}" ${req}>${opt(S.meta.segments.map((s) => [s.id, `${s.name} (${segmentRange(s.id)})`]))}</select>`;
   else if (f.type === 'user') el = h`<select name="${name}" ${req}>${opt(S.meta.users.filter((u) => u.id === v || (u.active && (!f.own || !S.meta.team || u.id === S.me || S.meta.team.includes(u.id)))).map((u) => [u.id, u.name]))}</select>`;
   else if (f.type === 'ref') el = h`<select name="${name}" ${req}>${opt((ctx[f.table] ?? []).map((r) => [r.id, r.name ?? r.title ?? `${date(r.starts_at)} – ${r.topic}`]))}</select>`;

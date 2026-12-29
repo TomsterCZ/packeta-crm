@@ -81,7 +81,7 @@ test('pravidelná schůzka vytvoří termíny a změna zachová upravené (IV.2)
   assert.equal((await call('e/agreements/' + g.id, { method: 'PATCH', body: { frequency: 'tyden' } })).status, 400);
 });
 test('předání převede otevřenou práci a zachová autory (II.9, IV.10)', async () => {
-  const id = await firm(), a = await activity(id), task = (assignee_id, status) => ok('e/tasks', { body: { company_id: id, title: 'Ú', kind: 'slib', assignee_id, due_date: today(), status } });
+  const id = await firm(), a = await activity(id), task = (assignee_id, status) => ok('e/tasks', { me: 'riha', body: { company_id: id, title: 'Ú', kind: 'slib', assignee_id, due_date: today(), status } });
   const [open, done, other] = [await task('novakova'), await task('novakova', 'splneny'), await task('dostalova')], body = { company_ids: [id], to_id: 'urban', reason: 'Změna regionu' };
   const p = await ok('handover', { me: 'kral', body: { ...body, preview: true } }); assert.equal(p.companies[0].tasks, 1); assert.equal((await ok('companies/' + id)).company.owner_id, 'novakova');
   assert.equal((await call('handover', { body })).status, 403, 'obchodník firmy nepředává'); assert.equal((await call('handover', { me: 'kral', body: { ...body, reason: '' } })).status, 400);
@@ -112,6 +112,23 @@ test('balíky za měsíc: cíl, skutečnost a plnění k datu', async () => {
   assert.equal((await put({ month, target: 1 })).status, 400); assert.equal((await put({ month: '2026-13', target: 1 })).status, 400); assert.equal((await put({ month: '2025-01' })).status, 400);
   assert.equal((await put({ month: '2025-02', actual: 5, actual_date: '2025-03-01' })).status, 400);
 });
+test('úkol jinému zadá jen manažer svým lidem', async () => {
+  const id = await firm(), add = (me, assignee_id) => call('e/tasks', { me, body: { company_id: id, title: 'Ú', kind: 'ukol', assignee_id, due_date: today() } });
+  assert.deepEqual([(await add('novakova', 'svoboda')).status, (await add('novakova', 'kral')).status, (await add('novakova', 'novakova')).status, (await add('kral', 'vesela')).status, (await add('kral', 'kral')).status, (await add('dvorakova', 'vesela')).status], [403, 403, 201, 403, 201, 201]);
+  const t = (await add('kral', 'novakova')).data.id, patch = (body) => call('e/tasks/' + t, { method: 'PATCH', body }); assert.ok(t);
+  assert.equal((await patch({ assignee_id: 'svoboda' })).status, 403); assert.equal((await patch({ title: 'Upraveno', assignee_id: 'novakova' })).status, 200);
+});
+
+test('osoba má nejlepší spojení a telefony jsou po třech číslicích', async () => {
+  const id = await firm(), p = await ok('e/contacts', { body: { company_id: id, name: 'Spojka', telefon: '777888999, +420601222333, 00421905123456, linka 12', email: 'a@b.cz', is_main: true } });
+  const get = async () => (await ok('companies/' + id)).contacts[0], set = (body) => call('e/contacts/' + p.id, { method: 'PATCH', body });
+  assert.equal((await get()).telefon, '777 888 999, +420 601 222 333, +421 905 123 456, linka 12');
+  assert.equal((await set({ preferred: 'WhatsApp: +420 601 222 333' })).status, 200); assert.equal((await ok('companies?scope=vse')).companies.find((c) => c.id === id).contact.phone, '+420 601 222 333');
+  assert.equal((await set({ preferred: 'Telefon: 111 222 333' })).status, 400);
+  await set({ telefon: '777888999, 602 000 111, 00421905123456, linka 12' }); assert.equal((await get()).preferred, 'WhatsApp: 602 000 111');
+  await set({ telefon: '777888999' }); assert.equal((await get()).preferred, null);
+});
+
 test('seznam a hledání ukazují kontakt s telefonem, seznam jde filtrovat podle osoby', async () => {
   const id = await firm(); await ok('e/contacts', { body: { company_id: id, name: 'Božena Testovací', telefon: '+420 601 222 333', is_main: true } });
   for (const q of ['bozena', '601 222', '601222333']) { const r = (await ok('companies?q=' + encodeURIComponent(q))).companies; assert.deepEqual(r.map((c) => c.id), [id], q); assert.equal(r[0].contact.phone, '+420 601 222 333'); }

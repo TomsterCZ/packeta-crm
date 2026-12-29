@@ -27,6 +27,8 @@ async function render() {
   const box = typing && $('.filters [name=q]', main); if (box) { box.value = text; box.focus({ preventScroll: true }); box.setSelectionRange(caret, caret); }
 }
 const drawMenu = () => { $('#nav').innerHTML = String(h`${MENU.filter(([k]) => k !== 'sprava' || S.meta.manages).map(([k, t]) => h`<a href="#/${k}" data-k="${k}">${t}</a>`)}`); };
+/** Kdo nemá tým, zadává úkoly jen sobě. */
+const alone = () => S.meta.team?.length === 0;
 async function loadMeta() { S.meta = await api('meta'); S.me = S.meta.me; $('#who').innerHTML = String(h`${S.meta.users.filter((u) => u.active).map((u) => h`<option value="${u.id}" ${u.id === S.me && 'selected'}>${u.name} – ${S.meta.enums.role[u.role]}</option>`)}`);  drawMenu(); }
 
 /** Vybere firmu, pokud akce nezačala na její kartě, a načte její kontakty a místa. */
@@ -132,8 +134,8 @@ const ACTS = {
   async contact(x) { const f = await forCompany(x); if (f) openForm('activities', { title: `Nová interakce: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'probehlo' }, init: { type: 'telefon', starts_at: nowLocal(), lead_id: S.me, department: S.meta.users.find((u) => u.id === S.me)?.role === 'podpora' ? 'zakaznicka' : 'obchod' }, ctx: f.c, files: true, after: (id) => { location.hash = '#/jednani/' + id; } }); },
   async plan(x) { const f = await forCompany(x); if (f) openForm('activities', { title: `Naplánovat jednání: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'planovano' }, hide: ['reached', 'outcome', 'points_text', 'transcript', 'department'], init: { starts_at: addDays(S.meta.today, 1) + 'T10:00', lead_id: S.me }, ctx: f.c, after: render }); },
   async record(x) { const a = find('activities', x.id); openForm('activities', { title: 'Zapsat průběh jednání', row: { ...a, status: 'probehlo', reached: 1 }, sure: false, hide: ['department'], ctx: V.store.card, files: true, after: render }); },
-  async task(x) { const f = await forCompany(x); if (f) openForm('tasks', { title: `Nový úkol: ${f.c.company.name}`, fixed: { company_id: f.id, ...(x.activity && { activity_id: x.activity }), ...(x.point && { point_id: x.point }) }, hide: ['status', 'result'], ctx: { activities: meetings(f.c) }, files: true, init: { title: x.title?.slice(0, 300), assignee_id: S.me, due_date: addDays(S.meta.today, 7) }, after: render }); },
-  async 'task-edit'(x) { const t = find('tasks', x.id), c = V.store.card?.company.id === t.company_id ? V.store.card : await api('companies/' + t.company_id); openForm('tasks', { row: t, ctx: { activities: meetings(c, t.activity_id) }, files: true, after: render }); },
+  async task(x) { const f = await forCompany(x); if (f) openForm('tasks', { title: `Nový úkol: ${f.c.company.name}`, fixed: { company_id: f.id, ...(alone() && { assignee_id: S.me }), ...(x.activity && { activity_id: x.activity }), ...(x.point && { point_id: x.point }) }, hide: ['status', 'result'], ctx: { activities: meetings(f.c) }, files: true, init: { title: x.title?.slice(0, 300), assignee_id: S.me, due_date: addDays(S.meta.today, 7) }, after: render }); },
+  async 'task-edit'(x) { const t = find('tasks', x.id), c = V.store.card?.company.id === t.company_id ? V.store.card : await api('companies/' + t.company_id); openForm('tasks', { row: t, hide: alone() ? ['assignee_id'] : [], ctx: { activities: meetings(c, t.activity_id) }, files: true, after: render }); },
   async 'task-link'(x) {
     const open = V.store.card.tasks.filter((t) => t.activity_id !== x.activity && t.status === 'otevreny');
     const d = modal(h`<form><h2>Připojit úkol k jednání</h2><label class="field">Otevřený úkol firmy<select name="task" required><option value="">–</option>${open.map((t) => h`<option value="${t.id}">${t.title} (do ${date(t.due_date)}${t.activity && `, dosud ${t.activity}`})</option>`)}</select></label><p class="err" role="alert" hidden></p><div class="foot"><button type="button" class="btn" data-close>Zrušit</button><button class="btn main">Připojit</button></div></form>`);
@@ -170,7 +172,7 @@ const ACTS = {
   },
   async 'contact-main'(x) {
     const all = V.store.card.contacts, c = all.find((p) => p.id === x.id), was = all.find((p) => p.is_main && !p.former);
-    if (!(await confirmChange([['Preferovaný kontakt', was?.name ?? '–', c.name]], V.store.card.company.name))) return;
+    if (!(await confirmChange([['Kontakt v seznamu firem', was?.name ?? '–', c.name]], V.store.card.company.name))) return;
     await save('contacts', c.id, { is_main: true, version: c.version }); toast('Uloženo.'); await render();
   },
   async 'contact-del'(x) {

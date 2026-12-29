@@ -30,6 +30,14 @@ function clean(name, spec, v) {
 }
 
 const split = (v) => [...new Set(String(v ?? '').split(/[,;\n]/).map((s) => s.trim()).filter(Boolean))].slice(0, 20);
+/** Telefon po třech číslicích: 777 888 999, +420 777 888 999. Co nevypadá jako číslo, zůstane, jak je. */
+export function phone(v) {
+  const s = v.replace(/[\s().\/-]/g, '').replace(/^00/, '+'), three = (x) => x.replace(/(\d{3})(?=\d)/g, '$1 ');
+  if (/^\d{9}$/.test(s)) return three(s);
+  if (/^(\+?420|\+?421)\d{9}$/.test(s)) return '+' + three(s.replace('+', ''));
+  const m = /^\+(1|7|2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[1246]|9[0-58]|\d{3})(\d{6,12})$/.exec(s); return m ? `+${m[1]} ${three(m[2])}` : v;
+}
+const channel = (k, v) => (k === 'telefon' || k === 'whatsapp' ? [...new Set(split(v).map(phone))] : split(v));
 const isReal = (spec) => !spec.channel && !spec.virtual && spec.type !== 'contacts';
 
 export function auditStmt(db, entity, entityId, companyId, action, userId, changes) {
@@ -115,7 +123,7 @@ function childStmts(db, name, rowId, row, body, contacts) {
   if (name === 'contacts') for (const [k, fs] of Object.entries(ENTITIES.contacts.fields)) {
     if (!fs.channel || !(k in body)) continue;
     st.push(db.prepare('DELETE FROM contact_channels WHERE contact_id=? AND kind=?').bind(rowId, k));
-    split(body[k]).forEach((v, i) => st.push(db.prepare('INSERT INTO contact_channels (contact_id, kind, value, position) VALUES (?,?,?,?)').bind(rowId, k, v.slice(0, 200), i)));
+    channel(k, body[k]).forEach((v, i) => st.push(db.prepare('INSERT INTO contact_channels (contact_id, kind, value, position) VALUES (?,?,?,?)').bind(rowId, k, v.slice(0, 200), i)));
   }
   if (contacts) {
     const [table, col] = JUNCTION[name];
@@ -130,6 +138,16 @@ export async function channelsText(db, contactId) {
   const out = {};
   for (const c of results) out[c.kind] = out[c.kind] ? out[c.kind] + ', ' + c.value : c.value;
   return out;
+}
+
+/** Nejlepší spojení musí být jedno z těch, která u osoby máme. Po opravě čísla se opraví také, po smazání zmizí. */
+async function checkPreferred(db, row, body, rowId) {
+  if (!row.preferred) return;
+  const old = rowId ? await channelsText(db, rowId) : {}, list = (from) => { const c = (k) => channel(k, from(k)), nums = c('telefon'), wa = c('whatsapp'); return { Telefon: nums, WhatsApp: [...wa, ...nums], 'E-mail': c('email'), Jiné: c('jine') }; };
+  const i = row.preferred.indexOf(': '), kind = row.preferred.slice(0, i), value = row.preferred.slice(i + 2), now = list((k) => (k in body ? body[k] : old[k]))[kind], was = list((k) => old[k])[kind];
+  if (now?.includes(value)) return;
+  if ('preferred' in body) bad('Vyberte spojení, které u osoby je.', { field: 'preferred' });
+  const at = was?.indexOf(value); row.preferred = at >= 0 && was.length === now.length ? `${kind}: ${now[at]}` : null;
 }
 
 async function contactSearch(db, row, body, rowId) {
@@ -192,6 +210,7 @@ export async function update(db, userId, name, rowId, body) {
   // Bod patří k původnímu jednání, po přepojení úkolu jinam by neplatil.
   if (name === 'tasks' && row.activity_id !== old.activity_id && !('point_id' in body)) row.point_id = null;
   if (name === 'tasks' && row.status !== old.status) row.done_at = row.status === 'otevreny' ? null : utc();
+  if (name === 'contacts') await checkPreferred(db, row, body, rowId);
   const changed = Object.keys(row).filter((k) => row[k] !== old[k]);
   await checkRefs(db, spec, row, changed);
   const contacts = JUNCTION[name] && 'contacts' in body ? await contactIds(db, body.contacts, row.company_id) : null;
@@ -199,7 +218,7 @@ export async function update(db, userId, name, rowId, body) {
   if (name === 'contacts') {
     row.search = await contactSearch(db, row, body, rowId);
     const was = await channelsText(db, rowId);
-    for (const [k, fs] of Object.entries(spec.fields)) if (fs.channel && k in body) { const v = split(body[k]).join(', '); if (v !== (was[k] ?? '')) changes[k] = [was[k] ?? null, v || null]; }
+    for (const [k, fs] of Object.entries(spec.fields)) if (fs.channel && k in body) { const v = channel(k, body[k]).join(', '); if (v !== (was[k] ?? '')) changes[k] = [was[k] ?? null, v || null]; }
   }
   if (contacts) {
     const [table, col] = JUNCTION[name];

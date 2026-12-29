@@ -1,5 +1,12 @@
 # Historie verzí
 
+## 0.14.6 – 29. 12. 2026
+
+- U každé kontaktní osoby jde vybrat nejlepší spojení (telefon, WhatsApp, e-mail). Ukazuje se první a zvýrazněné.
+- Osoba už není zvýrazněná rámečkem. Kdo se ukazuje v seznamu firem, se dá nastavit tlačítkem u osoby.
+- Telefony se píšou po třech číslicích.
+- Úkol jinému člověku může zadat jen manažer svým lidem a admin. Obchodník zadává úkoly sobě.
+
 ## 0.14.5 – 29. 12. 2026
 
 - V přehledu firmy už není dlaždice Kontakt, kontaktní osoby jsou hned vedle.
