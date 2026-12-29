@@ -43,8 +43,12 @@ async function api(req, db, url) {
   const me = users.find((u) => u.id === wanted && u.active) ?? users.find((u) => u.role === 'obchodnik' && u.active) ?? users[0];
   if (!me) throw new HttpError(503, 'V databázi zatím nejsou žádní uživatelé.');
 
+  // Správa patří jen správcům. Dokud žádný není, je otevřená, aby šel první správce vůbec založit.
+  const admins = me.role === 'spravce' || !users.some((u) => u.role === 'spravce' && u.active);
+  if (!admins && (r === 'admin' || (r === 'e' && ['users', 'covers'].includes(a)))) throw new HttpError(403, 'Správa je jen pro správce.');
+
   if (m === 'GET') {
-    if (r === 'meta') return json({ entities: ENTITIES, enums: ENUMS, users, me: me.id, today: today() });
+    if (r === 'meta') return json({ entities: ENTITIES, enums: ENUMS, users, admin: admins, me: me.id, today: today() });
     if (r === 'companies' && a) { await mayOpen(db, users, me, a); return json(await companyCard(db, a)); }
     if (r === 'companies') return json(await companyList(db, users, me, q));
     if (r === 'dashboard') return json(await dashboard(db, users, me, q));
@@ -249,7 +253,7 @@ async function addObservation(db, me, body) {
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(at) || isNaN(Date.parse(at))) bad('Zadejte datum a čas kontroly.', { field: 'observed_at' });
   if (at > now()) bad('Čas kontroly nemůže být v budoucnosti.', { field: 'observed_at' });
   const offers = (Array.isArray(body.offers) ? body.offers : []).filter((o) => String(o?.carrier ?? '').trim()).slice(0, 40).map((o, i) => {
-    const price = o.price === '' || o.price == null ? null : Number(String(o.price).replace(/\s/g, '').replace(',', '.'));
+    const price = o.price === '' || o.price == null ? null : /^\s*zdarma\s*$/i.test(o.price) ? 0 : Number(String(o.price).replace(/\s/g, '').replace(',', '.'));
     if (price != null && !(price >= 0 && price < 1e6)) bad(`Cena u položky ${i + 1} není platné číslo.`);
     const cur = String(o.currency || 'CZK').toUpperCase();
     if (!/^[A-Z]{3}$/.test(cur)) bad(`Měna u položky ${i + 1} není platná.`);

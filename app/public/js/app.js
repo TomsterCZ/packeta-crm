@@ -4,7 +4,7 @@ import * as R from './recurrence.js';
 import { monthEnd } from './perf.js';
 import { addVoice } from './voice.js';
 
-const MENU = [['den', 'Můj den'], ['firmy', 'Firmy'], ['prilezitosti', 'Příležitosti'], ['kalendar', 'Kalendář'], ['jednani', 'Jednání'], ['ukoly', 'Úkoly'], ['kosiky', 'Košíky e-shopů'], ['trh', 'Výkon'], ['sprava', 'Správa'], ['o-aplikaci', 'O aplikaci']];
+const MENU = [['den', 'Můj den'], ['firmy', 'Firmy'], ['prilezitosti', 'Příležitosti'], ['kalendar', 'Kalendář'], ['jednani', 'Jednání'], ['ukoly', 'Úkoly'], ['trh', 'Výkon'], ['sprava', 'Správa'], ['o-aplikaci', 'O aplikaci']];
 const VIEWS = { ...V, 'o-aplikaci': V.oAplikaci }, main = $('#main');
 let turn = 0, lastPath = '';
 
@@ -12,7 +12,7 @@ const route = () => { const [path, q] = location.hash.replace(/^#\/?/, '').split
 async function render() {
   // Starší odkazy na kapitoly původního webu (např. #cast-2) dál fungují.
   const old = location.hash.match(/^#((?:cast|kapitola|krok)-\d+|about)$/); if (old) return location.replace('#/o-aplikaci/' + old[1]);
-  const r = route(), mine = ++turn, view = VIEWS[r.page], known = r.page === 'firma' || MENU.some(([k]) => k === r.page);
+  const r = route(), mine = ++turn, view = VIEWS[r.page], known = ['firma', 'kosiky'].includes(r.page) || MENU.some(([k]) => k === r.page);
   $$('#nav a').forEach((a) => (a.dataset.k === (r.page === 'firma' ? 'firmy' : r.page) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   $('#side').classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false');
   let out; try { out = known ? await view(r.params, ...r.args) : h`<h1>Stránka neexistuje</h1><p><a href="#/den">Přejít na Můj den</a></p>`; } catch (e) { out = h`<div class="card"><h1>Nepodařilo se načíst</h1><p>${e.message}</p><button class="btn" data-act="reload">Zkusit znovu</button></div>`; }
@@ -22,11 +22,12 @@ async function render() {
   showTip(null); const y = r.path === lastPath ? scrollY : 0; main.className = r.page === 'o-aplikaci' ? 'full' : ''; main.innerHTML = String(out); $$('details', main).forEach((d) => { const i = opened.findIndex(([t]) => t === (d.dataset.key ?? d.querySelector('summary').textContent.replace(/\d+/g, ''))); if (i >= 0) d.open = opened.splice(i, 1)[0][1]; }); $$('.live textarea', main).forEach(grow); scrollTo(0, y);
   if (r.path !== lastPath) { lastPath = r.path; if (r.page === 'firma' && r.args[1] && !V.tabOf(r.args[1])) $('#s-' + CSS.escape(r.args[1]), main)?.scrollIntoView(); document.title = `${$('h1', main)?.textContent ?? 'O aplikaci'} — nice2meet.you`; if (mine > 1) main.focus({ preventScroll: true }); }
   // Uvnitř aplikace se vlastní menu původní stránky skryje, obsah zůstává beze změny.
-  const f = $('iframe', main); f?.addEventListener('load', () => { const s = f.contentDocument.createElement('style'); s.textContent = 'aside.sidebar{display:none!important}main{margin-left:0!important}'; f.contentDocument.head.append(s); });
+  const f = $('iframe', main); f?.addEventListener('load', () => { const s = f.contentDocument.createElement('style'); s.textContent = 'aside.sidebar{display:none!important}main{margin-left:0!important}main .page{margin:0!important;padding-left:28px!important}@media(max-width:700px){main .page{padding-left:14px!important}}'; f.contentDocument.head.append(s); });
   $$('table[data-sort]', main).forEach(sortTable);
   const box = typing && $('.filters [name=q]', main); if (box) { box.value = text; box.focus({ preventScroll: true }); box.setSelectionRange(caret, caret); }
 }
-async function loadMeta() { S.meta = await api('meta'); S.me = S.meta.me; $('#who').innerHTML = String(h`${S.meta.users.filter((u) => u.active).map((u) => h`<option value="${u.id}" ${u.id === S.me && 'selected'}>${u.name} – ${S.meta.enums.role[u.role]}</option>`)}`); }
+const drawMenu = () => { $('#nav').innerHTML = String(h`${MENU.filter(([k]) => k !== 'sprava' || S.meta.admin).map(([k, t]) => h`<a href="#/${k}" data-k="${k}">${t}</a>`)}`); };
+async function loadMeta() { S.meta = await api('meta'); S.me = S.meta.me; $('#who').innerHTML = String(h`${S.meta.users.filter((u) => u.active).map((u) => h`<option value="${u.id}" ${u.id === S.me && 'selected'}>${u.name} – ${S.meta.enums.role[u.role]}</option>`)}`);  drawMenu(); }
 
 /** Vybere firmu, pokud akce nezačala na její kartě, a načte její kontakty a místa. */
 async function card(id) { if (V.store.card?.company.id === id && route().page !== 'firmy') return V.store.card; return api('companies/' + id); }
@@ -186,11 +187,12 @@ const ACTS = {
     submitting(d, async (f) => { const r = await api('handover', { body: { company_ids: ids, to_id: f.to_id.value, reason: f.reason.value } }); toast(`Předáno: ${plural(r.moved, 'firma', 'firmy', 'firem')}.`); if (route().page === 'firma' && isRep()) location.hash = '#/firmy'; else await render(); });
   },
   async observe(x) {
-    const known = [...new Set(['Naše služba', ...$$('td:nth-child(2)', main).map((t) => t.firstChild?.textContent.trim()).filter(Boolean)])];
-    const line = (i) => h`<div class="offer"><b>${i + 1}.</b><input name="carrier" aria-label="Dopravce" placeholder="Dopravce" list="carriers"><input name="method" aria-label="Způsob doručení" placeholder="Způsob"><input name="price" aria-label="Cena" placeholder="Cena" inputmode="decimal"><label><input type="checkbox" name="ours">my</label><label><input type="checkbox" name="logo">logo</label><input name="presentation" aria-label="Prezentace" placeholder="Zvýraznění"><button type="button" class="btn small" data-up aria-label="Posunout výš">↑</button></div>`;
-    const d = modal(h`<form><h2>Kontrola košíku: ${x.name}</h2><div class="fields">${control('country', { type: 'text', label: 'Země (CZ, SK…)', required: true }, (x.countries || 'CZ').split(/[,; ]/)[0])}${control('observed_at', { type: 'datetime', label: 'Kdy jste košík viděli', required: true }, nowLocal())}${control('currency', { type: 'text', label: 'Měna', required: true }, 'CZK')}</div><h3>Možnosti dopravy v pořadí, jak je vidí kupující</h3><div class="offers">${[0, 1, 2, 3].map(line)}</div><datalist id="carriers">${known.map((k) => h`<option value="${k}">`)}</datalist><p><button type="button" class="btn small" data-more>Přidat řádek</button></p>${control('note', { type: 'textarea', label: 'Poznámka' })}<label class="field wide" style="margin-top:10px">Snímek obrazovky<input type="file" name="_files" accept="image/*"></label><p class="err" role="alert" hidden></p><div class="foot"><button type="button" class="btn" data-close>Zrušit</button><button class="btn main">Uložit</button></div></form>`);
+    const known = [...new Set(['Zásilkovna', 'Balíkovna', 'PPL', 'DPD', 'GLS', 'AlzaBox', 'Česká pošta', 'Osobní odběr', ...$$('.cart .grow>b', main).map((t) => t.textContent.trim())])];
+    const line = (i) => h`<div class="offer"><b>${i + 1}.</b><input name="carrier" aria-label="Dopravce" placeholder="Dopravce" list="carriers"><input name="method" aria-label="Způsob doručení" placeholder="Způsob" list="methods"><input name="price" aria-label="Cena" placeholder="Cena / zdarma"><label><input type="checkbox" name="ours">my</label><label><input type="checkbox" name="logo">logo</label><input name="presentation" aria-label="Prezentace" placeholder="Zvýraznění"><button type="button" class="btn small" data-up aria-label="Posunout výš">↑</button></div>`;
+    const d = modal(h`<form><h2>Kontrola košíku: ${x.name}</h2><div class="fields">${control('country', { type: 'text', label: 'Země (CZ, SK…)', required: true }, (x.countries || 'CZ').split(/[,; ]/)[0])}${control('observed_at', { type: 'datetime', label: 'Kdy jste košík viděli', required: true }, nowLocal())}${control('currency', { type: 'text', label: 'Měna', required: true }, 'CZK')}</div><h3>Možnosti dopravy v pořadí, jak je vidí kupující</h3><div class="offers">${[0, 1, 2, 3].map(line)}</div><datalist id="carriers">${known.map((k) => h`<option value="${k}">`)}</datalist><datalist id="methods">${['Výdejní místo / box', 'Na adresu', 'Box', 'Balík Do ruky', 'Prodejna'].map((k) => h`<option value="${k}">`)}</datalist><p><button type="button" class="btn small" data-more>Přidat řádek</button></p>${control('note', { type: 'textarea', label: 'Poznámka' })}<label class="field wide" style="margin-top:10px">Snímek obrazovky<input type="file" name="_files" accept="image/*"></label><p class="err" role="alert" hidden></p><div class="foot"><button type="button" class="btn" data-close>Zrušit</button><button class="btn main">Uložit</button></div></form>`);
     d.style.width = 'min(900px,calc(100vw - 24px))'; const box = $('.offers', d), renum = () => $$('.offer>b', box).forEach((b, i) => (b.textContent = i + 1 + '.'));
     d.addEventListener('click', (e) => { if (e.target.closest('[data-more]')) box.insertAdjacentHTML('beforeend', String(line(box.children.length))); const up = e.target.closest('[data-up]')?.parentElement; if (up?.previousElementSibling) { up.previousElementSibling.before(up); renum(); } });
+    d.addEventListener('change', (e) => { if (e.target.name === 'carrier' && e.target.value.trim() === 'Zásilkovna') $('[name=ours]', e.target.closest('.offer')).checked = true; });
     let saved; submitting(d, async (f) => {
       const offers = $$('.offer', box).map((o) => Object.fromEntries($$('input', o).map((i) => [i.name, i.type === 'checkbox' ? i.checked : i.value]))).map((o) => ({ ...o, currency: f.currency.value }));
       saved ??= await api('observations', { body: { eshop_id: x.eshop, country: f.country.value, observed_at: f.observed_at.value, note: f.note.value, offers } });
@@ -256,5 +258,5 @@ $('#burger').addEventListener('click', (e) => e.currentTarget.setAttribute('aria
 $('#who').addEventListener('change', (e) => { S.me = e.target.value; localStorage.setItem('crm-kdo', S.me); toast(`Pracujete jako ${person(S.me)}.`); render(); });
 addEventListener('hashchange', render);
 
-$('#nav').innerHTML = String(h`${MENU.map(([k, t]) => h`<a href="#/${k}" data-k="${k}">${t}</a>`)}`);
+
 try { await loadMeta(); await render(); } catch (e) { main.innerHTML = String(h`<div class="card"><h1>Aplikaci se nepodařilo načíst</h1><p>${e.message}</p></div>`); }

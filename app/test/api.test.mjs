@@ -29,7 +29,7 @@ before(async () => {
 after(() => { try { process.kill(-server.pid); } catch {} rmSync(dir, { recursive: true, force: true }); });
 
 test('všechny přehledy se načtou pro každou roli', async () => {
-  for (const me of ['novakova', 'kral', 'dvorakova', 'dostalova', 'riha']) for (const p of ['meta', 'dashboard', 'companies', 'companies?group=prilezitosti&silent=30', 'activities', `activities?from=${today()}&to=${addDays(today(), 30)}`, 'tasks?status=vse', 'eshops', 'market', 'notifications', 'admin', 'search?q=lipa']) await ok(p, { me });
+  for (const me of ['novakova', 'kral', 'dvorakova', 'dostalova', 'riha']) for (const p of ['meta', 'dashboard', 'companies', 'companies?group=prilezitosti&silent=30', 'activities', `activities?from=${today()}&to=${addDays(today(), 30)}`, 'tasks?status=vse', 'eshops', 'market', 'notifications', ...(me === 'riha' ? ['admin'] : []), 'search?q=lipa']) await ok(p, { me });
 });
 test('IČO: druhá firma nevznikne a odkáže na existující (IV.5)', async () => {
   const id = await firm({ ico: '97000001' }), r = await call('e/companies', { body: { ico: '97000001', name: 'Jiný název', status: 'potencialni' } });
@@ -94,7 +94,7 @@ test('košík: změna pořadí a ceny upozorní obchodníka s původní a novou 
   const obs = (d, offers, country = 'CZ') => ok('observations', { me: 'kral', body: { eshop_id: e.id, country, observed_at: addDays(today(), d) + 'T08:00', offers } }), my = { carrier: 'My', ours: true, price: 60 }, a = { carrier: 'A', price: '70,5' };
   assert.equal((await obs(-9, [my, a])).changes.length, 0); assert.equal((await obs(-8, [a, my], 'SK')).changes.length, 0, 'jiná země se neporovnává');
   assert.equal((await obs(-2, [{ ...a, price: 65 }, my])).changes.length, 2);
-  assert.ok((await ok('notifications')).notifications.some((n) => n.kind === 'kosik' && n.text.includes('70.5 CZK → 65 CZK') && n.text.includes('1. → 2.')));
+  assert.ok((await ok('notifications')).notifications.some((n) => n.kind === 'kosik' && n.text.includes('70,5 Kč → 65 Kč') && n.text.includes('1. → 2.')));
 });
 test('údaje po letech, podíl a povinný zdroj celkového počtu (III.2)', async () => {
   const id = await firm(), y = (o) => call('e/yearly', { body: { company_id: id, year: 2025, ...o } });
@@ -137,7 +137,7 @@ test('soubor se vrátí beze změny a vždy jako stažení, velký se odmítne',
 test('platnost dokumentů, smyčka nadřízených a neznámé adresy', async () => {
   const id = await firm(), doc = (o) => call('e/documents', { body: { company_id: id, kind: 'cenik', title: 'C', valid_from: '2027-01-01', ...o } });
   assert.equal((await doc({ valid_to: '2026-01-01' })).status, 400); assert.equal((await doc({ kind: 'akce' })).status, 400); assert.equal((await doc({ valid_from: '2027-02-30' })).status, 400); assert.equal((await doc()).status, 201);
-  assert.equal((await call('e/users/dvorakova', { method: 'PATCH', body: { manager_id: 'novakova' } })).status, 400); assert.equal((await call('e/users/mala', { method: 'PATCH', body: { active: false } })).status, 409);
+  assert.equal((await call('e/users/dvorakova', { me: 'riha', method: 'PATCH', body: { manager_id: 'novakova' } })).status, 400); assert.equal((await call('e/users/mala', { me: 'riha', method: 'PATCH', body: { active: false } })).status, 409);
   assert.equal((await call('e/audit', { body: {} })).status, 404); assert.equal((await call('e/companies/' + id, { method: 'DELETE' })).status, 405);
 });
 test('server pustí čtení i zápis z nice2meet.you, z cizích webů ne', async () => {
@@ -168,4 +168,9 @@ test('seznam úkolů: hledání bez diakritiky, termín a zadavatel', async () =
   const id = await firm(), add = (o) => ok('e/tasks', { body: { company_id: id, kind: 'ukol', assignee_id: 'novakova', ...o } }), a = await add({ title: 'Žluťoučký kůň', due_date: addDays(today(), -2) }), b = await add({ title: 'Něco jiného', due_date: addDays(today(), 3) });
   const list = async (q) => (await ok('tasks?' + q)).tasks.filter((t) => t.company_id === id).map((t) => t.id);
   assert.deepEqual(await list('q=zlutoucky'), [a.id]); assert.deepEqual(await list('q=' + (await ok('companies/' + id)).company.ico), [a.id, b.id]); assert.deepEqual(await list('due=po'), [a.id]); assert.deepEqual(await list('due=tyden'), [b.id]); assert.deepEqual(await list('by=kral'), []); assert.equal((await list('by=novakova')).length, 2);
+});
+
+test('Správa je jen pro správce', async () => {
+  for (const me of ['novakova', 'kral', 'dostalova']) { assert.equal((await call('admin', { me })).status, 403); assert.equal((await call('e/users', { me, body: { name: 'X', role: 'spravce' } })).status, 403); assert.equal((await ok('meta', { me })).admin, false); }
+  assert.equal((await ok('meta', { me: 'riha' })).admin, true);
 });

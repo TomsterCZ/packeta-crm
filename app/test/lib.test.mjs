@@ -34,7 +34,7 @@ test('porovnání košíku pozná pořadí, cenu, novou i zmizelou možnost', ()
   const o = (position, carrier, price, ours = 0) => ({ position, carrier, method: 'box', price, currency: 'CZK', ours });
   const c = compareOffers([o(1, 'My', 60, 1), o(2, 'A', 70), o(3, 'B', 80)], [o(1, 'A', 65), o(2, 'My', 60, 1), o(3, 'C', 90)]);
   assert.deepEqual(c.map((x) => x.kind), ['cena', 'poradi', 'nova', 'zmizela']);
-  assert.match(c[0].text, /70 CZK → 65 CZK/); assert.match(c[1].text, /1\. → 2\./);
+  assert.match(c[0].text, /70 Kč → 65 Kč/); assert.match(c[1].text, /1\. → 2\./);
 });
 test('hledání bez diakritiky', () => assert.equal(fold('Žluťoučký'), 'zlutoucky'));
 
@@ -55,4 +55,9 @@ test('rejstřík: jen platné zápisy, bez osobních údajů navíc', () => {
   const m = (jmeno, prijmeni, o = {}) => ({ fyzickaOsoba: { jmeno, prijmeni, datumNarozeni: '1970-01-01' }, nazevAngazma: 'Člen', clenstvi: { funkce: { nazev: 'předseda' } }, ...o });
   const r = publicRecord({ zaznamy: [{ primarniZaznam: true, spisovaZnacka: [{ soud: 'KSBR', oddil: 'C', vlozka: 12 }], zakladniKapital: [{ datumVymazu: '2001-01-01', vklad: { typObnos: 'KORUNY', hodnota: '1;00' } }, { vklad: { typObnos: 'KORUNY', hodnota: '200000;00' } }], statutarniOrgany: [{ clenoveOrganu: [m('JANA', 'NOVÁ-MALÁ'), m('Starý', 'Člen', { datumVymazu: '2020-01-01' })] }] }] });
   assert.deepEqual(r, { file_number: 'C 12, Krajský soud v Brně', capital: 200000, people: [{ name: 'Jana Nová-Malá', position: 'předseda' }] }); assert.deepEqual(publicRecord(null), { people: [] });
+});
+
+test('ukázkové košíky: u zákazníka je Zásilkovna, pořadí je souvislé', async () => {
+  const { demoChecks } = await import('../scripts/demo-checkout.mjs');
+  for (let n = 1; n <= 40; n++) for (const list of demoChecks(n, true)) { assert.ok(list.some((o) => o.ours && o.carrier === 'Zásilkovna')); assert.deepEqual(list.map((o) => o.position), list.map((_, i) => i + 1)); assert.ok(list.every((o) => o.price >= 0 && o.price < 160)); assert.equal(new Set(list.map((o) => o.carrier + o.method)).size, list.length); }
 });

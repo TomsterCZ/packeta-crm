@@ -18,7 +18,7 @@ export function share(total, ours) {
 // Porovnání dvou pozorování stejného košíku.
 export function compareOffers(before, after) {
   const key = (o) => fold(o.carrier) + '|' + fold(o.method), was = new Map(before.map((o) => [key(o), o])), changes = [];
-  const name = (o) => o.carrier + (o.method ? ` (${o.method})` : ''), price = (o) => (o.price == null ? 'bez ceny' : `${o.price} ${o.currency}`);
+  const name = (o) => o.carrier + (o.method ? ` (${o.method})` : ''), price = (o) => (o.price == null ? 'bez ceny' : o.price === 0 ? 'zdarma' : `${String(o.price).replace('.', ',')} ${o.currency === 'CZK' ? 'Kč' : o.currency}`);
   for (const o of after) {
     const p = was.get(key(o)); was.delete(key(o));
     if (!p) { changes.push({ kind: 'nova', text: `Nová možnost: ${name(o)}, ${price(o)}` }); continue; }

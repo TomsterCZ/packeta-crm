@@ -1,5 +1,12 @@
 # Historie verzí
 
+## 0.12.0 – 29. 12. 2026
+
+- Košíky ukazují skutečné dopravce na českém trhu (Zásilkovna, Balíkovna, PPL, DPD, GLS, AlzaBox, Česká pošta, osobní odběr) a vypadají jako volba dopravy v e-shopu. Ceny, pořadí a zastoupení jsou u ukázkových firem smyšlené.
+- Košíky e-shopů nejsou v hlavním menu, najdete je u firmy v záložce E-shopy.
+- Správu vidí a může měnit jen správce. Dokud v aplikaci žádný správce není, zůstává otevřená, aby šel založit.
+- Stránka O aplikaci je zarovnaná vlevo.
+
 ## 0.11.1 – 29. 12. 2026
 
 - Tabulka úkolů se vejde na šířku i při zobrazení všech stavů.

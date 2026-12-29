@@ -4,6 +4,7 @@ import { addDays, today, fold } from '../src/lib.js';
 import { weekly, monthly } from '../public/js/recurrence.js';
 import { demoMonthly } from './demo-monthly.mjs';
 import { demoMix } from './demo-mix.mjs';
+import { demoChecks, RIVALS } from './demo-checkout.mjs';
 
 let s = 20261229;
 const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
@@ -38,8 +39,6 @@ const jobs = [['Jednatel', 'rozhoduje'], ['Vedoucí nákupu', 'vyjednava'], ['Ve
 const topics = ['Vyhodnocení čtvrtletí a plán objemů', 'Zavedení výdejních boxů', 'Změna času svozu', 'Podmínky vánoční sezóny', 'Nový ceník od ledna', 'Pozice naší služby v košíku', 'Reklamace poškozených zásilek', 'Doručování na Slovensko'];
 const pointTexts = ['Zákazník chce posunout svoz na 17:30.', 'Zvažují přesun části zásilek od konkurence do boxů.', 'Potřebují podklady pro jednatele do konce měsíce.', 'V košíku nás přesunou na druhé místo, pokud dodáme nové logo.', 'Spokojenost s dobou doručení, výhrady k balení vratek.', 'Chtějí cenu pro objem nad 3 000 zásilek měsíčně.'];
 const taskTexts = ['Poslat návrh ceny pro vyšší objem', 'Ověřit možnost pozdějšího svozu', 'Dodat logo a texty do košíku', 'Domluvit schůzku s jednatelem', 'Připravit srovnání nákladů na dopravu', 'Zaslat podklady k doručování na Slovensko'];
-const rivals = ['RychloBox', 'Modrý kurýr', 'Poštovní balík', 'Expres Doma'];
-const ours = 'Naše služba';
 
 names.forEach(([name, industry, owner, status], i) => {
   const cid = key('f'), by = owner ?? 'kral', since = D(-int(200, 380)), slug = fold(name).replace(/[^a-z]+/g, '-'), region = regionOf[owner] ?? pick(Object.values(regionOf));
@@ -66,7 +65,7 @@ names.forEach(([name, industry, owner, status], i) => {
   if (status === 'zakaznik') put('pickups', { id: key('v'), company_id: cid, site_id: site, first_date: since.slice(0, 10), frequency: 'FREQ=WEEKLY;INTERVAL=1;BYDAY=' + pick(['MO,TU,WE,TH,FR', 'MO,WE,FR', 'MO,TU,WE,TH,FR,SA']), vehicle: pick(['dodavka', 'nakladni75', 'nakladni12']), time_from: '15:00', time_to: pick(['16:00', '17:30']) }, by, since);
   const now = owner ? int(15, 70) / 100 : 0;
   for (const [y, k] of [[year - 1, 0.85], [year, 1]]) if (owner || y === year) put('yearly', { id: key('r'), company_id: cid, year: y, turnover: Math.round(total * k * 900), total_parcels: Math.round(total * k), total_source: chance(0.5) ? 'zakaznik' : 'odhad', our_parcels: status === 'zakaznik' ? Math.round(total * k * now) : 0, avg_value: int(300, 2500), avg_weight: int(5, 90) / 10, avg_dimensions: pick(['30 × 20 × 15 cm', '40 × 30 × 20 cm', '25 × 18 × 8 cm']) }, by, since);
-  const rival = pick(rivals);
+  const rival = pick(RIVALS);
   put('carriers', { id: key('d'), company_id: cid, carrier: rival, year, parcels: Math.round(total * (status === 'zakaznik' ? 1 - now : 0.7)), offer: `Doručení na výdejní místo za ${int(55, 75)} Kč.`, potential: 'Může nabídnout nižší cenu při celoroční smlouvě.' }, by, since);
   if (!owner) return;
 
@@ -95,13 +94,11 @@ names.forEach(([name, industry, owner, status], i) => {
   // e-shop a pozorování košíku
   if (chance(0.7) || big) {
     const eid = put('eshops', { id: key('e'), company_id: cid, name, url: web, countries: 'CZ, SK', cart_path: 'Vložit zboží do košíku → Pokračovat → krok 2 Doprava.' }, owner, since);
-    const base = [[ours, 'Výdejní místo', int(59, 79), 1], [rival, 'Výdejní box', int(55, 75), 0], ['Expres Doma', 'Na adresu', int(95, 129), 0], [ours, 'Na adresu', int(89, 119), 1]].filter((o) => status === 'zakaznik' || !o[3]);
-    const seen = [[-35, base], [-int(1, 6), base.map((o) => (chance(0.3) ? [o[0], o[1], o[2] + pick([-10, -6, 5, 10]), o[3]] : o))]];
-    if (chance(0.5)) seen[1][1] = [seen[1][1][1], seen[1][1][0], ...seen[1][1].slice(2)].filter(Boolean);
+    const checks = demoChecks(Number(eid.slice(1)), status === 'zakaznik'), seen = [[-35, checks[0]], [-int(1, 6), checks[1]]];
     for (const [k, offers] of seen) {
       const oid = key('o'), at = workday(k);
       raw('observations', { id: oid, company_id: cid, eshop_id: eid, country: 'CZ', observed_at: `${at}T09:40`, created_by: owner, created_at: at + 'T08:45:00.000Z' });
-      offers.forEach(([carrier, method, price, our], p) => raw('offers', { observation_id: oid, position: p + 1, carrier, method, price, ours: our, logo: chance(0.7) ? 1 : 0, presentation: p === 0 ? 'Předvybraná možnost' : null }));
+      offers.forEach((o) => raw('offers', { observation_id: oid, ...o }));
     }
   }
 });
