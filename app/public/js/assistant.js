@@ -2,7 +2,7 @@
 // Nic se neuloží samo, každou akci potvrdí uživatel tlačítkem.
 import { h, $, $$, S, api, save, label, date, when, toast, addDays, nowLocal, MIC } from './ui.js';
 
-const NAMES = { ukol: 'Nový úkol', interakce: 'Interakce', schuzka: 'Naplánovat', poznamka: 'Poznámka', kontakt: 'Nová osoba', stav: 'Změna stavu', zasilky: 'Celá firma: odhad zásilek/m', objem: 'Naše zásilky/m', otevrit: 'Otevřít firmu' };
+const NAMES = { ukol: 'Nový úkol', interakce: 'Interakce', schuzka: 'Naplánovat', poznamka: 'Poznámka', kontakt: 'Nová osoba', stav: 'Změna stavu', zasilky: 'Všechny zásilky/m (odhad)', objem: 'Naše zásilky/m', otevrit: 'Otevřít firmu' };
 const EXAMPLES = ['Knihobot: poslat ceník do pátku', 'Volal jsem s paní Novákovou z Albatrosu, chtějí svoz až po šesté. Slíbil jsem nabídku do úterý.', 'Naplánuj schůzku v Luxoru ve čtvrtek v deset'];
 const num = (n) => Number(n).toLocaleString('cs-CZ');
 let log = [], items = [], ctx, box, busy = false, seq = 0;

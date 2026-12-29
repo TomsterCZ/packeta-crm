@@ -229,10 +229,10 @@ test('přepis řeči odmítne prázdnou a příliš dlouhou nahrávku', async ()
   for (const audio of [undefined, '', 'ahoj světe', 'A'.repeat(4e6 + 4)]) assert.equal((await call('voice', { body: { audio } })).status, 400);
 });
 
-test('odhad celé firmy má jistotu 30, 60 nebo 90 %, nové číslo ji vynuluje', async () => {
+test('odhad celé firmy má jistotu 30, 60, 90 nebo 100 %, nové číslo ji vynuluje', async () => {
   const id = await firm({ size_month: 4000, size_certainty: '60' }), get = async () => (await ok('companies/' + id)).company, patch = (body) => call('e/companies/' + id, { method: 'PATCH', body }); assert.equal((await get()).size_certainty, '60');
   assert.equal((await patch({ size_certainty: '45' })).status, 400); assert.equal((await patch({ size_month: 5000 })).status, 200); assert.equal((await get()).size_certainty, null);
-  assert.equal((await patch({ size_month: 6000, size_certainty: '90' })).status, 200); assert.equal((await get()).size_certainty, '90'); await patch({ size_month: null }); assert.equal((await get()).size_certainty, null);
+  assert.equal((await patch({ size_month: 6000, size_certainty: '100' })).status, 200); assert.equal((await get()).size_certainty, '100'); await patch({ size_month: null }); assert.equal((await get()).size_certainty, null);
 });
 
 test('smlouvy: stav krytí, chybějící soubor a jen vlastní firmy obchodníka', async () => {
