@@ -1,5 +1,10 @@
 # Historie verzí
 
+## 0.19.5 – 30. 12. 2026
+
+- Objem prodejů má nahoře jen počet zásilek, cíl a fakt jsou v tabulce po měsících.
+- V souhrnu firmy se zadává cíl. Fakt se tam jen ukazuje, zadává se na Objemu prodejů.
+
 ## 0.19.4 – 30. 12. 2026
 
 - Souhrn firmy má hlavní čísla v jednom nižším řádku včetně našeho podílu. Celek a jistota odhadu jsou na záložce Objem prodejů.
