@@ -1,4 +1,4 @@
-import { h, $, $$, S, api, save, person, date, when, toast, modal, ask, openForm, submitting, upload, nowLocal, addDays, plural, stamp, control, read } from './ui.js';
+import { h, $, $$, S, api, save, diff, confirmChange, label, person, date, when, toast, modal, ask, openForm, submitting, upload, nowLocal, addDays, plural, stamp, control, read } from './ui.js';
 import * as V from './views.js';
 
 const MENU = [['den', 'Můj den'], ['firmy', 'Firmy'], ['prilezitosti', 'Příležitosti'], ['kalendar', 'Kalendář'], ['jednani', 'Jednání'], ['ukoly', 'Úkoly'], ['kosiky', 'Košíky e-shopů'], ['trh', 'Výkon'], ['sprava', 'Správa'], ['o-aplikaci', 'O aplikaci']];
@@ -14,11 +14,13 @@ async function render() {
   $('#side').classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false');
   let out; try { out = known ? await view(r.params, ...r.args) : h`<h1>Stránka neexistuje</h1><p><a href="#/den">Přejít na Můj den</a></p>`; } catch (e) { out = h`<div class="card"><h1>Nepodařilo se načíst</h1><p>${e.message}</p><button class="btn" data-act="reload">Zkusit znovu</button></div>`; }
   if (mine !== turn) return;
+  const typing = document.activeElement?.matches?.('.filters [name=q]') ? document.activeElement : null, text = typing?.value, caret = typing?.selectionStart;
   showTip(null); const y = r.path === lastPath ? scrollY : 0; main.className = r.page === 'o-aplikaci' ? 'full' : ''; main.innerHTML = String(out); scrollTo(0, y);
-  if (r.path !== lastPath) { lastPath = r.path; document.title = `${$('h1', main)?.textContent ?? 'O aplikaci'} — nice2meet.you`; if (mine > 1) main.focus({ preventScroll: true }); }
+  if (r.path !== lastPath) { lastPath = r.path; if (r.page === 'firma' && r.args[1]) $('#s-' + CSS.escape(r.args[1]), main)?.scrollIntoView(); document.title = `${$('h1', main)?.textContent ?? 'O aplikaci'} — nice2meet.you`; if (mine > 1) main.focus({ preventScroll: true }); }
   // Uvnitř aplikace se vlastní menu původní stránky skryje, obsah zůstává beze změny.
   const f = $('iframe', main); f?.addEventListener('load', () => { const s = f.contentDocument.createElement('style'); s.textContent = 'aside.sidebar{display:none!important}main{margin-left:0!important}'; f.contentDocument.head.append(s); });
   $$('table[data-sort]', main).forEach(sortTable);
+  const box = typing && $('.filters [name=q]', main); if (box) { box.value = text; box.focus({ preventScroll: true }); box.setSelectionRange(caret, caret); }
 }
 async function loadMeta() { S.meta = await api('meta'); S.me = S.meta.me; $('#who').innerHTML = String(h`${S.meta.users.filter((u) => u.active).map((u) => h`<option value="${u.id}" ${u.id === S.me && 'selected'}>${u.name} – ${S.meta.enums.role[u.role]}</option>`)}`); }
 
@@ -61,6 +63,7 @@ main.addEventListener('pointerleave', () => showTip(null));
 main.addEventListener('focusin', (e) => showTip(e.target.matches('.btn') ? null : e.target.closest('.has-tip')));
 main.addEventListener('focusout', () => showTip(null)); addEventListener('scroll', () => showTip(null), { capture: true, passive: true }); addEventListener('keydown', (e) => e.key === 'Escape' && showTip(null));
 
+const meetings = (c, current) => c.activities.filter((a) => a.id === current || (a.status !== 'zruseno' && a.starts_at.slice(0, 10) <= addDays(S.meta.today, 60)));
 const refresh = async () => { await loadMeta(); await render(); };
 
 const ACTS = {
@@ -68,14 +71,42 @@ const ACTS = {
   async company() { companyForm(); },
   async month(x) {
     const c = V.store.card?.company.id === x.company && route().page === 'firma' ? { ...V.store.card.company, perf: V.store.card.perf } : V.store.companies.find((r) => r.id === x.company), p = c.perf, [y, m] = p.month.split('-');
-    openForm('monthly', { title: `${c.name}: balíky za ${+m}/${y}`, row: p.row, fixed: p.row ? {} : { company_id: c.id, month: p.month }, init: { target: p.target, actual_date: S.meta.today }, after: render });
+    openForm('monthly', { title: `${c.name}: zásilky za ${+m}/${y}`, row: p.row, fixed: p.row ? {} : { company_id: c.id, month: p.month }, init: { target: p.target, actual_date: S.meta.today }, after: render });
   },
   async size(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: velikost firmy`, row: c, only: ['size_month'], after: render }); },
   async contact(x) { const f = await forCompany(x); if (f) openForm('activities', { title: `Zapsat kontakt: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'probehlo' }, init: { type: 'telefon', starts_at: nowLocal(), lead_id: S.me, department: S.meta.users.find((u) => u.id === S.me)?.role === 'podpora' ? 'zakaznicka' : 'obchod' }, ctx: f.c, files: true, after: (id) => { location.hash = '#/jednani/' + id; } }); },
   async plan(x) { const f = await forCompany(x); if (f) openForm('activities', { title: `Naplánovat jednání: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'planovano' }, hide: ['reached', 'outcome', 'points_text', 'transcript', 'department'], init: { starts_at: addDays(S.meta.today, 1) + 'T10:00', lead_id: S.me }, ctx: f.c, after: render }); },
-  async record(x) { const a = find('activities', x.id); openForm('activities', { title: 'Zapsat průběh jednání', row: { ...a, status: 'probehlo', reached: 1 }, hide: ['department'], ctx: V.store.card, files: true, after: render }); },
-  async task(x) { const f = await forCompany(x); if (f) openForm('tasks', { title: `Nový úkol: ${f.c.company.name}`, fixed: { company_id: f.id, activity_id: x.activity ?? null, point_id: x.point ?? null }, hide: ['status', 'result'], init: { title: x.title?.slice(0, 300), assignee_id: S.me, due_date: addDays(S.meta.today, 7) }, after: render }); },
-  async 'task-edit'(x) { openForm('tasks', { row: find('tasks', x.id), after: render }); },
+  async record(x) { const a = find('activities', x.id); openForm('activities', { title: 'Zapsat průběh jednání', row: { ...a, status: 'probehlo', reached: 1 }, sure: false, hide: ['department'], ctx: V.store.card, files: true, after: render }); },
+  async task(x) { const f = await forCompany(x); if (f) openForm('tasks', { title: `Nový úkol: ${f.c.company.name}`, fixed: { company_id: f.id, ...(x.activity && { activity_id: x.activity }), ...(x.point && { point_id: x.point }) }, hide: ['status', 'result'], ctx: { activities: meetings(f.c) }, files: true, init: { title: x.title?.slice(0, 300), assignee_id: S.me, due_date: addDays(S.meta.today, 7) }, after: render }); },
+  async 'task-edit'(x) { const t = find('tasks', x.id), c = V.store.card?.company.id === t.company_id ? V.store.card : await api('companies/' + t.company_id); openForm('tasks', { row: t, ctx: { activities: meetings(c, t.activity_id) }, files: true, after: render }); },
+  async 'task-link'(x) {
+    const open = V.store.card.tasks.filter((t) => t.activity_id !== x.activity && t.status === 'otevreny');
+    const d = modal(h`<form><h2>Připojit úkol k jednání</h2><label class="field">Otevřený úkol firmy<select name="task" required><option value="">–</option>${open.map((t) => h`<option value="${t.id}">${t.title} (do ${date(t.due_date)}${t.activity && `, dosud ${t.activity}`})</option>`)}</select></label><p class="err" role="alert" hidden></p><div class="foot"><button type="button" class="btn" data-close>Zrušit</button><button class="btn main">Připojit</button></div></form>`);
+    submitting(d, async (f) => { const t = open.find((o) => o.id === f.task.value); await save('tasks', t.id, { activity_id: x.activity, version: t.version }); toast('Úkol je připojený.'); await render(); });
+  },
+  /** Úprava jedné hodnoty přímo na místě; před uložením se vždy potvrzuje. */
+  async inline(x, b) {
+    const row = find(x.entity, x.id), k = x.k, f = S.meta.entities[x.entity].fields[k], box = b.closest('.ed'), was = [...box.childNodes];
+    const form = document.createElement('form'); form.className = 'inl'; form.innerHTML = String(control(k, f, row[k], f.suggest ? await lists() : f.type === 'ref' ? V.store.card : {}));
+    box.replaceChildren(form); const el = form.elements[k]; el.focus(); if (el.select && f.type !== 'date') el.select();
+    let busy = false; const back = () => { busy = true; box.replaceChildren(...was); $('button', box)?.focus(); };
+    const commit = async () => {
+      if (busy) return; const body = { [k]: el.value }, rows = diff(form, { [k]: f }, row, body); if (!rows.length) return back();
+      if (!form.reportValidity()) return; busy = true;
+      if (x.entity === 'monthly' && k === 'actual' && body.actual && row.month === S.meta.today.slice(0, 7) && row.actual_date !== S.meta.today) { body.actual_date = S.meta.today; rows.push(['Skutečnost je ke dni', date(row.actual_date) || '–', date(S.meta.today)]); }
+      if (!(await confirmChange(rows, row.name && k !== 'name' ? row.name : row.title && k !== 'title' ? row.title : null))) return back();
+      try { await save(x.entity, x.id, { ...body, version: row.version }); toast('Uloženo.'); await refresh(); } catch (e) { toast(e.message); busy = false; el.focus(); }
+    };
+    form.addEventListener('submit', (e) => { e.preventDefault(); commit(); });
+    form.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); back(); } else if (e.key === 'Enter' && el.tagName === 'TEXTAREA' && (e.metaKey || e.ctrlKey)) commit(); });
+    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'blur', commit); if (el.tagName === 'SELECT') el.addEventListener('blur', () => { if (!busy) back(); });
+  },
+  async 'contact-del'(x) {
+    const c = find('contacts', x.id), d = V.store.card, n = d.activities.filter((a) => a.contacts.some((p) => p.id === c.id)).length, tied = n || d.agreements.some((g) => g.contacts.some((p) => p.id === c.id));
+    if (!(await ask(`Smazat: ${c.name}?`, tied ? `Osoba zmizí z kontaktů firmy. V historii zůstane uvedená u svých jednání (${n}).` : 'Osoba se smaže. Původní údaje zůstanou v historii změn.', { button: 'Smazat' }))) return;
+    if (tied) await save('contacts', c.id, { former: true, is_main: false, version: c.version }); else await api('e/contacts/' + c.id, { method: 'DELETE' }); toast('Smazáno.'); await render();
+  },
+  async 'contact-back'(x) { const c = find('contacts', x.id); if (!(await confirmChange([['Stav osoby', 'bývalý kontakt', 'současný kontakt']], c.name))) return; await save('contacts', c.id, { former: false, version: c.version }); toast('Uloženo.'); await render(); },
   async 'task-done'(x) { const t = find('tasks', x.id), result = await ask('Splněno', t.title, { button: 'Označit jako splněné', input: 'Výsledek (nepovinné)' }); if (result === null) return; await save('tasks', t.id, { status: 'splneny', result, version: t.version }); toast('Úkol je splněný.'); await render(); },
   async note(x) { const f = await forCompany(x); if (f) openForm('notes', { title: `Poznámka: ${f.c.company.name}`, fixed: { company_id: f.id, activity_id: x.activity ?? null }, files: true, after: render }); },
   async point(x) { openForm('points', { fixed: { company_id: x.company, activity_id: x.activity }, after: render }); },
@@ -129,13 +160,17 @@ async function companyForm() {
 
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; b.disabled = true;
-  try { await ACTS[b.dataset.act](b.dataset); } catch (x) { toast(x.message); } finally { b.disabled = false; }
+  try { await ACTS[b.dataset.act](b.dataset, b); } catch (x) { toast(x.message); } finally { b.disabled = false; }
 });
 main.addEventListener('submit', (e) => { if (e.target.matches('.filters')) e.preventDefault(); });
+// Hledání v seznamu filtruje už při psaní.
+let typed; main.addEventListener('input', (e) => { const f = e.target.closest('.filters'); if (!f || e.target.name !== 'q') return; clearTimeout(typed); typed = setTimeout(() => {
+  if (!f.isConnected) return; history.replaceState(null, '', `#/${route().path}?${new URLSearchParams([...new FormData(f)].filter(([, v]) => v))}`); render();
+}, 250); });
 main.addEventListener('change', async (e) => {
   if (e.target.matches('[data-all]')) return $$('input[name=pick]', main).forEach((i) => (i.checked = e.target.checked));
-  const st = e.target.dataset.status; if (st) { try { await save('companies', st, { status: e.target.value }); toast('Stav firmy je změněný.'); } catch (x) { toast(x.message); } return render(); }
-  const f = e.target.closest('.filters'); if (!f) return;
+  const st = e.target.dataset.status; if (st) { const c = V.store.card?.company.id === st && route().page === 'firma' ? V.store.card.company : V.store.companies.find((r) => r.id === st); if (!(await confirmChange([['Stav', label('status', c.status), label('status', e.target.value)]], c.name))) { e.target.value = c.status; return; } try { await save('companies', st, { status: e.target.value, version: c.version }); toast('Stav firmy je změněný.'); } catch (x) { toast(x.message); } return render(); }
+  const f = e.target.closest('.filters'); if (!f || e.target.name === 'q') return;
   const q = new URLSearchParams([...new FormData(f)].filter(([, v]) => v)), to = `#/${route().path || 'den'}?${q}`; if (location.hash === to) render(); else location.hash = to;
 });
 let st; $('#q').addEventListener('input', (e) => { clearTimeout(st); st = setTimeout(async () => {

@@ -30,7 +30,7 @@ export const when = (d) => (d ? `${date(d)} ${d.slice(11, 16)}` : '');
 /** Čas uložený v UTC (vznik a úprava záznamu) v místním čase. */
 export const stamp = (d) => (d ? new Date(d).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 export const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-export const ago = (d) => { if (!d) return '–'; const n = Math.round((Date.parse(S.meta.today) - Date.parse(d.slice(0, 10))) / 864e5); return n <= 0 ? 'dnes' : `−${plural(n, 'den', 'dny', 'dní')}`; };
+export const ago = (d) => { if (!d) return '–'; const n = Math.round((Date.parse(S.meta.today) - Date.parse(d.slice(0, 10))) / 864e5); return plural(Math.max(0, n), 'den', 'dny', 'dní'); };
 export const nowLocal = () => new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Prague' }).slice(0, 16).replace(' ', 'T');
 export const status = (s) => h`<span class="tag ${s}">${label('status', s)}</span>`;
 export const url = (u, text) => (/^https?:\/\//i.test(u ?? '') ? h`<a href="${u}" target="_blank" rel="noopener noreferrer">${text ?? u}</a>` : u);
@@ -61,7 +61,7 @@ export function control(name, f, v, ctx = {}) {
   if (f.type === 'textarea') el = h`<textarea name="${name}" ${req}>${v}</textarea>`;
   else if (f.type === 'enum') el = h`<select name="${name}" ${req}>${opt(Object.entries(S.meta.enums[f.options]))}</select>`;
   else if (f.type === 'user') el = h`<select name="${name}" ${req}>${opt(S.meta.users.filter((u) => u.active || u.id === v).map((u) => [u.id, u.name]))}</select>`;
-  else if (f.type === 'ref') el = h`<select name="${name}" ${req}>${opt((ctx[f.table] ?? []).map((r) => [r.id, r.name ?? r.title]))}</select>`;
+  else if (f.type === 'ref') el = h`<select name="${name}" ${req}>${opt((ctx[f.table] ?? []).map((r) => [r.id, r.name ?? r.title ?? `${date(r.starts_at)} – ${r.topic}`]))}</select>`;
   else { const type = { date: 'date', time: 'time', datetime: 'datetime-local', month: 'month' }[f.type] ?? 'text', list = f.suggest && ctx[f.suggest]?.length ? 'dl-' + name : null;
     el = h`<input type="${type}" name="${name}" value="${v}" ${req} ${['int', 'number'].includes(f.type) && 'inputmode="decimal"'} ${list && h`list="${list}"`}>${list && h`<datalist id="${list}">${ctx[f.suggest].map((x) => h`<option value="${x}">`)}</datalist>`}`; }
   return h`<label class="field ${f.type === 'textarea' ? 'wide' : ''}"><span>${f.label}${f.required && h` <em>*</em>`}</span>${el}</label>`;
@@ -79,15 +79,29 @@ export function read(form, fields) {
 export function submitting(d, fn) {
   $('form', d).addEventListener('submit', async (e) => {
     e.preventDefault(); const b = $('.btn.main', d), er = $('.err', d); b.disabled = true; er.hidden = true;
-    try { await fn(e.target); d.close(); } catch (x) {
+    try { if ((await fn(e.target)) === false) { b.disabled = false; return; } d.close(); } catch (x) {
       er.textContent = x.message; if (x.existing) er.insertAdjacentHTML('beforeend', String(h` <a href="#/firma/${x.existing}" data-close>Otevřít její kartu</a>`));
       er.hidden = false; b.disabled = false; const f = x.field && e.target.elements[x.field]; f?.focus?.();
     }
   });
 }
 
+/** Přehled „původní → nová hodnota“ pro potvrzení změny. */
+const pretty = (f, v, el) => {
+  if (f.type === 'contacts') return $$('.picks label', el.form ?? el).filter((l) => v?.includes($('input', l).value)).map((l) => l.textContent.trim()).join(', ') || '–';
+  if (f.type === 'bool') return v ? 'ano' : 'ne'; if (v == null || v === '') return '–';
+  if (el?.tagName === 'SELECT') return [...el.options].find((o) => o.value === String(v))?.text ?? v;
+  return f.type === 'date' ? date(v) : f.type === 'datetime' ? when(v) : ['int', 'number'].includes(f.type) && !isNaN(plain(v)) ? num(plain(v)) : v;
+};
+const plain = (v) => Number(String(v).replace(/[\s\u00a0]/g, '').replace(',', '.'));
+const same = (f, a, b) => (f.type === 'contacts' ? String([...(a ?? [])].sort()) === String([...b].sort()) : f.type === 'bool' ? !!a === !!b : ['int', 'number'].includes(f.type) && a != null && a !== '' && b !== '' ? Number(a) === plain(b) : String(a ?? '').trim().replace(/\r/g, '') === String(b ?? '').trim().replace(/\r/g, ''));
+export function diff(form, fields, old, next) {
+  return Object.entries(fields).filter(([k, f]) => k in next && !same(f, old[k], next[k])).map(([k, f]) => { const el = f.type === 'contacts' ? form : form.elements[k]; return [f.label, pretty(f, old[k], el), pretty(f, next[k], el)]; });
+}
+export const confirmChange = (rows, name) => ask('Potvrdit změnu', h`${name && h`<b>${name}</b>`}${rows.map(([l, a, b]) => h`<span class="chg"><span class="muted">${l}</span><span><s>${a}</s> → <b class="pre">${b}</b></span></span>`)}`, { button: 'Uložit změnu' });
+
 /** Formulář podle popisu ze serveru. only/hide omezí pole, fixed se odešle beze změny. */
-export function openForm(entity, { row, init = {}, fixed = {}, only, hide = [], ctx = {}, title, files, after }) {
+export function openForm(entity, { row, init = {}, fixed = {}, only, hide = [], ctx = {}, title, files, after, sure = true }) {
   const spec = S.meta.entities[entity], edit = !!row, vals = { ...init, ...row };
   const fields = Object.fromEntries(Object.entries(spec.fields).filter(([k, f]) => !f.hidden && !(k in fixed) && !hide.includes(k) && (!only || only.includes(k)) && !(edit && (f.fixed || f.createOnly))));
   const val = (k, f) => (k in vals ? (f.type === 'contacts' ? vals[k]?.map((c) => c.id ?? c) : vals[k]) : edit ? null : f.default);
@@ -98,6 +112,7 @@ export function openForm(entity, { row, init = {}, fixed = {}, only, hide = [], 
   let id = row?.id; // při chybě nahrávání se záznam nezaloží podruhé
   submitting(d, async (form) => {
     const body = { ...read(form, fields), ...fixed };
+    if (edit && sure) { const old = { ...row, contacts: row.contacts?.map((c) => c.id ?? c) }, rows = diff(form, fields, old, body); if (rows.length && !(await confirmChange(rows))) return false; }
     if (edit) body.version = row.version;
     if (edit || !id) id = (await save(entity, edit ? id : null, body)).id;
     const left = [...(form.elements._files?.files ?? [])];

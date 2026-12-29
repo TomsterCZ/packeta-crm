@@ -179,6 +179,8 @@ export async function update(db, userId, name, rowId, body) {
       if (n.n) throw new HttpError(409, 'Uživatel má ještě přidělené firmy nebo otevřené úkoly. Nejdřív je předejte.');
     }
   }
+  // Bod patří k původnímu jednání, po přepojení úkolu jinam by neplatil.
+  if (name === 'tasks' && row.activity_id !== old.activity_id && !('point_id' in body)) row.point_id = null;
   if (name === 'tasks' && row.status !== old.status) row.done_at = row.status === 'otevreny' ? null : utc();
   const changed = Object.keys(row).filter((k) => row[k] !== old[k]);
   await checkRefs(db, spec, row, changed);

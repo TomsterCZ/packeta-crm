@@ -1,5 +1,14 @@
 # Historie verzí
 
+## 0.4.0 – 29. 12. 2026
+
+- Karta firmy je jedna stránka bez záložek: vlevo informace o firmě, kontakty, balíky, dokumenty, místa a e-shopy, vpravo úkoly, jednání a historie. Nahoře jsou stejné údaje jako v seznamu firem.
+- Hodnoty se upravují klepnutím přímo na místě. Každou úpravu existujícího záznamu je potřeba potvrdit, okno ukáže původní a novou hodnotu.
+- Kontaktní osoby: tlačítka pro přidání a smazání. Osoba s jednáním v historii se přesune mezi bývalé kontakty.
+- Úkol lze v úpravě propojit s jednáním a z jednání připojit existující úkol. K úkolu jde přiložit soubor.
+- Zrušené pole „Připomenout dne“.
+- Seznam firem: stav se filtruje výběrem jako ostatní pole, filtry nesou jen název pole, hledání filtruje už při psaní, záhlaví jsou na jednom řádku, kontakt je počet dní, úkoly jsou před příští aktivitou. V celé aplikaci se píše „zásilky“.
+
 ## 0.3.0 – 29. 12. 2026
 
 - Hlavní metrika jsou balíky za měsíc: velikost firmy, cíl, skutečnost a plnění MTD v seznamu firem, na kartě, v Můj den, Příležitostech a Výkonu.

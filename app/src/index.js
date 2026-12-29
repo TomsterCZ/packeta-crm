@@ -4,7 +4,7 @@ import { HttpError, bad, id, utc, now, today, addDays, fold, share, perf, curren
 import { create, update, remove, topUp, auditStmt, notifyStmt } from './entities.js';
 
 const MAX_FILE = 8 * 1024 * 1024, MAX_TOTAL = 300 * 1024 * 1024, CHUNK = 900 * 1024;
-const FILE_TARGETS = ['companies', 'activities', 'notes', 'documents', 'observations'];
+const FILE_TARGETS = ['companies', 'activities', 'notes', 'documents', 'observations', 'tasks'];
 // Web nice2meet.you běží na GitHub Pages a volá tento server z jiné adresy.
 const ORIGINS = ['https://nice2meet.you', 'https://www.nice2meet.you'];
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
@@ -142,6 +142,7 @@ async function companyCard(db, cid) {
   const channels = res[names.length].results;
   out.contacts.forEach((p) => { delete p.search; for (const h of channels) if (h.contact_id === p.id) p[h.kind] = p[h.kind] ? p[h.kind] + ', ' + h.value : h.value; });
   out.yearly.forEach((y) => (y.share = share(y.total_parcels, y.our_parcels)));
+  out.tasks.forEach((t) => { t.files = out.files.filter((f) => f.target === 'tasks' && f.target_id === t.id); t.point = out.points.find((p) => p.id === t.point_id)?.text; t.activity = out.activities.find((a) => a.id === t.activity_id)?.topic; });
   out.perf = currentPerf(out.monthly, today());
   out.monthly.forEach((x) => (x.perf = perf(x.month, x.target, x.actual, x.actual_date)));
   out.audit.forEach((x) => (x.changes = JSON.parse(x.changes)));
@@ -153,7 +154,7 @@ async function companyCard(db, cid) {
 
 /* ---------- jednání, úkoly, můj den ---------- */
 const ACT = 'SELECT a.id, a.company_id, a.agreement_id, a.type, a.status, a.department, a.lead_id, a.starts_at, a.place, a.topic, a.reached, a.outcome, a.version, c.name company FROM activities a JOIN companies c ON c.id=a.company_id';
-const TASK = 'SELECT t.*, c.name company, a.topic activity, p.text point FROM tasks t JOIN companies c ON c.id=t.company_id LEFT JOIN activities a ON a.id=t.activity_id LEFT JOIN points p ON p.id=t.point_id';
+const TASK = `SELECT t.*, c.name company, a.topic activity, p.text point, (SELECT json_group_array(json_object('id', f.id, 'name', f.name)) FROM files f WHERE f.target='tasks' AND f.target_id=t.id) files FROM tasks t JOIN companies c ON c.id=t.company_id LEFT JOIN activities a ON a.id=t.activity_id LEFT JOIN points p ON p.id=t.point_id`;
 
 async function activityList(db, users, me, q) {
   await topUp(db);
@@ -173,6 +174,7 @@ async function activityDetail(db, users, me, aid) {
   return { activity: a, card: await companyCard(db, a.company_id) };
 }
 
+const withFiles = (rows) => { rows.forEach((t) => (t.files = JSON.parse(t.files))); return rows; };
 async function taskList(db, users, me, q) {
   const { scope, ids } = await owners(db, users, me, q), where = ['c.archived=0'], args = [], st = q.get('status') || 'otevreny';
   if (ids) { where.push(`(t.assignee_id ${inList} OR t.created_by=?)`); args.push(JSON.stringify(ids), me.id); }
@@ -180,7 +182,7 @@ async function taskList(db, users, me, q) {
   if (q.get('kind')) { where.push('t.kind=?'); args.push(q.get('kind')); }
   if (q.get('from')) { where.push('t.due_date>=?'); args.push(q.get('from')); }
   if (q.get('to')) { where.push('t.due_date<?'); args.push(q.get('to')); }
-  return { scope, tasks: await all(db.prepare(`${TASK} WHERE ${where.join(' AND ')} ORDER BY t.due_date ${st === 'otevreny' ? 'ASC' : 'DESC'} LIMIT 500`).bind(...args)) };
+  return { scope, tasks: withFiles(await all(db.prepare(`${TASK} WHERE ${where.join(' AND ')} ORDER BY t.due_date ${st === 'otevreny' ? 'ASC' : 'DESC'} LIMIT 500`).bind(...args))) };
 }
 
 async function dashboard(db, users, me, q) {
@@ -199,7 +201,7 @@ async function dashboard(db, users, me, q) {
   const silent = companies.filter((c) => !['odmitnuto', 'byvaly'].includes(c.status) && !c.next_meeting && !c.next_task && (!c.last_contact || c.last_contact.slice(0, 10) < limit))
     .sort((x, y) => (x.last_contact ?? '').localeCompare(y.last_contact ?? ''));
   const returning = companies.filter((c) => c.return_date && c.return_date <= addDays(day, 7) && c.status !== 'zakaznik');
-  await withContacts(db, 'activity_contacts', 'activity_id', meetings);
+  withFiles(tasks); await withContacts(db, 'activity_contacts', 'activity_id', meetings);
   return { scope, today: day, tasks, meetings, unrecorded, docs, silent, returning, perf: sumPerf(companies.map((c) => c.perf)), counts: { companies: companies.length, customers: companies.filter((c) => c.status === 'zakaznik').length } };
 }
 

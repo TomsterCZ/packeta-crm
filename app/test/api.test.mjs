@@ -58,6 +58,17 @@ test('z bodu jednání vznikne úkol s dohledatelným původem (II.8)', async ()
   assert.ok(!(await ok('notifications')).notifications.some((n) => n.task_id === t.id), 'po splnění upomínka zmizí');
   assert.equal((await ok('companies/' + id)).tasks[0].point_id, c.points[0].id);
 });
+test('úkol: přepojení na jiné jednání, příloha a mazání osoby s historií', async () => {
+  const id = await firm(), [a, b] = [await activity(id, { points_text: 'Bod' }), await activity(id)], foreign = await activity(await firm()), p = (await ok('companies/' + id)).points[0];
+  const t = await ok('e/tasks', { body: { company_id: id, activity_id: a.id, point_id: p.id, title: 'Ú', kind: 'slib', assignee_id: 'novakova', due_date: today() } }), patch = (x) => call('e/tasks/' + t.id, { method: 'PATCH', body: x });
+  assert.equal((await patch({ title: 'Ú2' })).status, 200); assert.equal((await ok('companies/' + id)).tasks[0].point_id, p.id, 'běžná úprava vazbu nemění');
+  assert.equal((await patch({ activity_id: foreign.id })).status, 400); assert.equal((await patch({ activity_id: b.id })).status, 200);
+  await ok(`files?target=tasks&id=${t.id}&name=podklad.txt`, { raw: new Uint8Array([1, 2]) });
+  const x = (await ok('companies/' + id)).tasks[0]; assert.deepEqual([x.activity_id, x.point_id, x.files[0].name], [b.id, null, 'podklad.txt']);
+  assert.equal((await ok('tasks?status=vse')).tasks.find((y) => y.id === t.id).files[0].name, 'podklad.txt');
+  const [c, free] = [await ok('e/contacts', { body: { company_id: id, name: 'Účastník' } }), await ok('e/contacts', { body: { company_id: id, name: 'Omyl', telefon: '600' } })]; await activity(id, { contacts: [c.id] });
+  assert.equal((await call('e/contacts/' + c.id, { method: 'DELETE' })).status, 409); assert.equal((await call('e/contacts/' + free.id, { method: 'DELETE' })).status, 200);
+});
 test('pravidelná schůzka vytvoří termíny a změna zachová upravené (IV.2)', async () => {
   const id = await firm(), first = addDays(today(), 3), g = await ok('e/agreements', { body: { company_id: id, lead_id: 'novakova', topic: 'Porada', type: 'video', frequency: 'tyden', first_date: first, time: '10:00', active: true } });
   let a = (await ok('companies/' + id)).activities; assert.ok(a.length > 20 && a.every((x) => x.status === 'planovano'));

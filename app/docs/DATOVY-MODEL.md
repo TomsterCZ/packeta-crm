@@ -8,7 +8,7 @@ Přesná podoba je v `migrations/`, názvy polí v češtině v `src/schema.js`.
 | `companies` | Firma, jedinečné IČO, stav, nejvýš jeden odpovědný obchodník (prázdné = nepřiřazeno) | III.1, III.2 |
 | `contacts`, `contact_channels` | Kontaktní osoby, libovolný počet spojení | III.3 |
 | `sites`, `pickups` | Sklady a pobočky, svozy ke konkrétnímu místu | III.2 |
-| `monthly` | Cíl a skutečnost v balících za měsíc, `actual_date` = ke kterému dni skutečnost platí | rozhodnutí 7 |
+| `monthly` | Cíl a skutečnost v zásilkách za měsíc, `actual_date` = ke kterému dni skutečnost platí | rozhodnutí 7 |
 | `yearly` | Obrat, zásilky celkem (sdělené / odhad), naše zásilky a průměry za rok | III.2, IV.5 |
 | `carriers` | Konkurenční dopravci u firmy | IV.3 |
 | `agreements` | Dohoda o pravidelných schůzkách; vytváří termíny na 180 dní dopředu | III.4, IV.2 |
@@ -23,7 +23,7 @@ Přesná podoba je v `migrations/`, názvy polí v češtině v `src/schema.js`.
 
 - **Obchodní příležitost** je firma v jiném stavu než Zákazník. Samostatný záznam obchodu neexistuje.
 - **Poslední kontakt** je poslední proběhlé jednání, při kterém se spojení podařilo.
-- **Velikost firmy** (`companies.size_month`) je počet balíků, které firma měsíčně odešle všemi dopravci.
+- **Velikost firmy** (`companies.size_month`) je počet zásilek, které firma měsíčně odešle všemi dopravci.
 - **Plnění MTD** = skutečnost / (cíl × den v měsíci, ke kterému skutečnost platí / počet dní měsíce). Počítají se kalendářní dny. Není-li cíl na měsíc zadaný, platí poslední dřívější. Souhrn je součet skutečností proti součtu cílů k datu, jen u firem s oběma údaji.
 - **Podíl** = naše zásilky / zásilky celkem za stejný rok. Neznámý celek znamená neurčený podíl; je-li naše číslo vyšší než celek, ukáže se rozpor. Souhrn počítá jen s firmami, u kterých známe obě čísla.
 - **Změna v košíku** se hledá proti předchozí kontrole stejného e-shopu a země.

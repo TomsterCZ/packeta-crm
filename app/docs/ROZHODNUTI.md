@@ -8,9 +8,10 @@
 4. První verze je otevřená, uživatelské účty a přihlášení přijdou potom.
 5. Cloudflare Workers a D1. Soubory jsou dočasně v D1, protože úložiště R2 není v účtu zapnuté.
 6. Aplikace je na nice2meet.you už bez přihlášení, aby se dala zkoušet na skutečné adrese. DNS zůstává u Gransy, web dál poskytuje GitHub Pages.
-7. Hlavní metrikou jsou balíky za měsíc (cíl, skutečnost, plnění MTD). Velikost firmy se měří balíky za měsíc, ne počtem zaměstnanců.
+7. Hlavní metrikou jsou zásilky za měsíc (cíl, skutečnost, plnění MTD). Velikost firmy se měří zásilky za měsíc, ne počtem zaměstnanců.
 8. Obchodník vidí jen své firmy. Dokud není přihlášení, není to ochrana dat, protože uživatele jde přepnout.
-9. Upozornění jsou dočasně vypnutá.
+9. Upozornění jsou dočasně vypnutá. Pole „Připomenout dne“ u úkolu je zrušené, sloupec v databázi zůstal prázdný.
+10. Karta firmy nemá záložky. Každá úprava existujícího záznamu se potvrzuje.
 
 ## Převzato z AI specifikací
 
