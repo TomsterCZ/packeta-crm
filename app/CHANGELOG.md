@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.19.1 – 30. 12. 2026
+
+- Trychtýř na Přehledu se jmenuje Struktura zákazníků.
+
 ## 0.19.0 – 30. 12. 2026
 
 - Můj den se jmenuje Přehled. Nahoře je trychtýř zákazníků a cíl proti faktu za celý měsíc, pod nimi úkoly po termínu, nadcházející úkoly a schůzky na dva týdny a firmy dlouho bez kontaktu.
