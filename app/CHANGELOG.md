@@ -1,5 +1,11 @@
 # Historie verzí
 
+## 0.14.0 – 29. 12. 2026
+
+- Segmenty firem podle počtu zásilek za měsíc: pod 300, 300 až 1 000, 1 000 až 10 000, 10 000 až 100 000 a od 100 000. Segment je sloupec i filtr v seznamu firem, je v Příležitostech, na kartě firmy, ve Výkonu a v PDF.
+- Segment se určí sám podle Zásilky/m celkem. Když počet neznáme, zvolí ho obchodník ručně.
+- Správce ve Správě nastavuje názvy a hranice segmentů. Zadává jen, od kolika zásilek segment začíná, takže rozsahy vždy navazují.
+
 ## 0.13.0 – 29. 12. 2026
 
 - Export seznamu firem do PDF s logem, stavy a základními údaji (co je právě vyfiltrované a seřazené).

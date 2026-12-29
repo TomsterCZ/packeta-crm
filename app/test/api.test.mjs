@@ -170,6 +170,21 @@ test('seznam úkolů: hledání bez diakritiky, termín a zadavatel', async () =
   assert.deepEqual(await list('q=zlutoucky'), [a.id]); assert.deepEqual(await list('q=' + (await ok('companies/' + id)).company.ico), [a.id, b.id]); assert.deepEqual(await list('due=po'), [a.id]); assert.deepEqual(await list('due=tyden'), [b.id]); assert.deepEqual(await list('by=kral'), []); assert.equal((await list('by=novakova')).length, 2);
 });
 
+test('segmenty: podle počtu zásilek, ručně jen když ho neznáme, rozsahy vždy úplné', async () => {
+  const seg = async (id) => (await ok('companies/' + id)).company.segment, set = (segments, me = 'riha', before) => call('segments', { me, body: { segments, before } });
+  for (const [size_month, want] of [[0, 'mikro'], [299, 'mikro'], [300, 'mala'], [999, 'mala'], [1000, 'stredni'], [9999, 'stredni'], [10000, 'velka'], [99999, 'velka'], [100000, 'nejvetsi']]) assert.equal(await seg(await firm({ size_month })), want, String(size_month));
+  const id = await firm(), patch = (body) => call('e/companies/' + id, { method: 'PATCH', body }); assert.equal(await seg(id), null);
+  assert.equal((await patch({ segment_id: 'velka' })).status, 200); assert.equal(await seg(id), 'velka'); assert.equal((await patch({ segment_id: 'neni' })).status, 400);
+  const list = async (s) => (await ok('companies?segment=' + s)).companies.map((c) => c.id); assert.ok((await list('velka')).includes(id)); assert.ok(!(await list('nevime')).includes(id));
+  await patch({ size_month: 500 }); assert.equal(await seg(id), 'mala'); await patch({ size_month: null }); assert.equal(await seg(id), 'velka');
+  const all = (await ok('meta')).segments, cut = all.filter((s) => s.id !== 'velka');
+  for (const me of ['novakova', 'kral', 'dvorakova']) assert.equal((await set(all, me)).status, 403);
+  for (const bad of [[], [{ name: 'A', min: 5 }], [{ name: 'A', min: 0 }, { name: 'B', min: 0 }], [{ name: 'A', min: 0 }, { name: 'B', min: 50 }, { name: 'C', min: 20 }], [{ name: 'A', min: 0 }, { name: 'a', min: 5 }], [{ name: '', min: 0 }], [{ name: 'A', min: 0 }, { name: 'B', min: '' }]]) assert.equal((await set(bad)).status, 400, JSON.stringify(bad));
+  assert.equal((await set(cut, 'riha', cut)).status, 409); assert.equal((await set(cut, 'riha', all)).status, 200); assert.equal(await seg(id), null);
+  assert.equal((await set([...cut.map((s) => ({ ...s, min: s.id === 'mala' ? '1 200' : s.min === 1000 ? 2000 : s.min })), { name: 'Obří', min: 500000 }])).status, 200);
+  assert.deepEqual((await ok('meta')).segments.map((s) => s.min), [0, 1200, 2000, 100000, 500000]); await set(all); assert.equal((await ok('market', { me: 'riha' })).segment.reduce((n, s) => n + s.count, 0), (await ok('market', { me: 'riha' })).all.count);
+});
+
 test('Správa: správce všechny, vedoucí jen své lidi a jejich podřízené', async () => {
   const users = (await ok('meta')).users, post = (me, body) => call('e/users', { me, body }), patch = (me, id, body) => call('e/users/' + id, { me, method: 'PATCH', body }), boss = (id) => users.find((u) => u.id === id).manager_id;
   assert.equal(boss('novakova'), 'kral'); assert.equal(boss('kral'), 'dvorakova'); const other = users.find((u) => u.role === 'obchodnik' && u.manager_id !== 'kral').id;

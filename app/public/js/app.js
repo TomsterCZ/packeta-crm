@@ -23,7 +23,7 @@ async function render() {
   if (r.path !== lastPath) { lastPath = r.path; if (r.page === 'firma' && r.args[1] && !V.tabOf(r.args[1])) $('#s-' + CSS.escape(r.args[1]), main)?.scrollIntoView(); document.title = `${$('h1', main)?.textContent ?? 'O aplikaci'} — nice2meet.you`; if (mine > 1) main.focus({ preventScroll: true }); }
   // Uvnitř aplikace se vlastní menu původní stránky skryje, obsah zůstává beze změny.
   const f = $('iframe', main); f?.addEventListener('load', () => { const s = f.contentDocument.createElement('style'); s.textContent = 'aside.sidebar{display:none!important}main{margin-left:0!important}main .page{margin:0!important;padding-left:28px!important}@media(max-width:700px){main .page{padding-left:14px!important}}'; f.contentDocument.head.append(s); });
-  $$('table[data-sort]', main).forEach(sortTable);
+  $$('table[data-sort]', main).forEach(sortTable); segFill();
   const box = typing && $('.filters [name=q]', main); if (box) { box.value = text; box.focus({ preventScroll: true }); box.setSelectionRange(caret, caret); }
 }
 const drawMenu = () => { $('#nav').innerHTML = String(h`${MENU.filter(([k]) => k !== 'sprava' || S.meta.manages).map(([k, t]) => h`<a href="#/${k}" data-k="${k}">${t}</a>`)}`); };
@@ -121,7 +121,14 @@ const ACTS = {
     const c = V.store.card?.company.id === x.company && route().page === 'firma' ? { ...V.store.card.company, perf: V.store.card.perf } : V.store.companies.find((r) => r.id === x.company), p = c.perf, [y, m] = p.month.split('-');
     openForm('monthly', { title: `${c.name}: objem za ${+m}/${y}`, row: p.row, fixed: p.row ? {} : { company_id: c.id, month: p.month }, init: { target: p.target, actual_date: S.meta.today }, after: render });
   },
-  async size(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: Zásilky/m celkem`, row: c, only: ['size_month'], after: render }); },
+  async size(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: zásilky a segment`, row: c, only: ['size_month', 'segment_id'], after: render }); },
+  'seg-add'() { $('#segments tbody').insertAdjacentHTML('beforeend', String(V.segRow())); segFill(); $('#segments tr:last-child input').focus(); },
+  'seg-del'(x, b) { b.closest('tr').remove(); segFill(); },
+  async 'seg-save'() {
+    const err = $('#segments .err'), rows = $$('#segments tbody tr'), segments = rows.map((r) => ({ id: r.dataset.id || null, name: $('[name=name]', r).value, min: $('[name=min]', r).value })), gone = V.store.admin.segments.filter((s) => s.id && s.manual && !segments.some((x) => x.id === s.id)).reduce((n, s) => n + s.manual, 0);
+    if (gone && !(await ask('Odebrat segment?', `U ${plural(gone, 'firmy', 'firem', 'firem')} byl segment zvolený ručně, zůstane u nich neurčený.`, { button: 'Uložit' }))) return;
+    try { await api('segments', { method: 'POST', body: { segments, before: S.meta.segments } }); await loadMeta(); toast('Segmenty jsou uložené.'); await render(); } catch (e) { err.textContent = e.message; err.hidden = false; }
+  },
   async contact(x) { const f = await forCompany(x); if (f) openForm('activities', { title: `Nová interakce: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'probehlo' }, init: { type: 'telefon', starts_at: nowLocal(), lead_id: S.me, department: S.meta.users.find((u) => u.id === S.me)?.role === 'podpora' ? 'zakaznicka' : 'obchod' }, ctx: f.c, files: true, after: (id) => { location.hash = '#/jednani/' + id; } }); },
   async plan(x) { const f = await forCompany(x); if (f) openForm('activities', { title: `Naplánovat jednání: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'planovano' }, hide: ['reached', 'outcome', 'points_text', 'transcript', 'department'], init: { starts_at: addDays(S.meta.today, 1) + 'T10:00', lead_id: S.me }, ctx: f.c, after: render }); },
   async record(x) { const a = find('activities', x.id); openForm('activities', { title: 'Zapsat průběh jednání', row: { ...a, status: 'probehlo', reached: 1 }, sure: false, hide: ['department'], ctx: V.store.card, files: true, after: render }); },
@@ -215,7 +222,7 @@ const REGISTER = ['name', 'dic', 'address', 'region', 'legal_form', 'founded', '
 /** Nová firma: po osmé číslici IČO se načte rejstřík. Doplněné údaje jde před uložením změnit. */
 async function companyForm() {
   const fixed = isRep() ? { owner_id: S.me } : {}, ctx = await lists(); let people = [];
-  const d = openForm('companies', { title: 'Zadat novou firmu', ctx, fixed, only: ['ico', 'name', 'dic', 'status', 'owner_id', 'industry', 'size_month', 'region', 'address', 'web', 'important'], after: async (id) => {
+  const d = openForm('companies', { title: 'Zadat novou firmu', ctx, fixed, only: ['ico', 'name', 'dic', 'status', 'owner_id', 'industry', 'size_month', 'segment_id', 'region', 'address', 'web', 'important'], after: async (id) => {
     const chosen = $$('[name=_person]:checked', box).map((i) => people[i.value]); let failed = 0;
     for (const x of chosen) await save('contacts', null, { company_id: id, ...x }).catch(() => failed++);
     if (failed) toast(`Firma je uložená, ale ${plural(failed, 'osobu', 'osoby', 'osob')} se nepodařilo přidat.`); location.hash = '#/firma/' + id;
@@ -245,6 +252,9 @@ document.addEventListener('click', async (e) => {
   try { await ACTS[b.dataset.act](b.dataset, b); } catch (x) { toast(x.message); } finally { b.disabled = false; }
 });
 main.addEventListener('submit', (e) => { if (e.target.matches('.filters')) e.preventDefault(); });
+/** Horní hranice segmentu je začátek dalšího. První začíná vždy nulou. */
+function segFill() { const rows = $$('#segments tbody tr', main); rows.forEach((r, i) => { const a = $('[name=min]', r), n = rows[i + 1] && $('[name=min]', rows[i + 1]).value.trim(); if (!i) a.value = '0'; a.readOnly = !i; $('.to', r).textContent = rows[i + 1] ? n || '?' : 'bez omezení'; }); }
+main.addEventListener('input', (e) => { if (e.target.closest('#segments')) segFill(); });
 // Hledání v seznamu filtruje už při psaní.
 let typed; main.addEventListener('input', (e) => { const f = e.target.closest('.filters'); if (!f || e.target.name !== 'q') return; clearTimeout(typed); typed = setTimeout(() => {
   if (!f.isConnected) return; history.replaceState(null, '', `#/${route().path}?${new URLSearchParams([...new FormData(f)].filter(([, v]) => v))}`); render();

@@ -35,6 +35,9 @@ export const ago = (d) => { if (!d) return '–'; const n = Math.round((Date.par
 export const nowLocal = () => new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Prague' }).slice(0, 16).replace(' ', 'T');
 export const status = (s) => h`<span class="tag ${s}">${label('status', s)}</span>`;
 export const url = (u, text) => (/^https?:\/\//i.test(u ?? '') ? h`<a href="${u}" target="_blank" rel="noopener noreferrer">${text ?? u}</a>` : u);
+/** Rozsah segmentu slovy, například „1 000 až 10 000“. */
+export const segmentRange = (id) => { const l = S.meta.segments, i = l.findIndex((s) => s.id === id), s = l[i], n = l[i + 1]; return !s ? '' : !n ? `od ${num(s.min)}` : s.min ? `${num(s.min)} až ${num(n.min)}` : `pod ${num(n.min)}`; };
+export const segmentName = (id) => S.meta.segments.find((s) => s.id === id)?.name ?? '';
 export const plural = (n, a, b, c) => `${num(n)} ${n === 1 ? a : n > 1 && n < 5 ? b : c}`;
 
 let timer;
@@ -95,6 +98,7 @@ export function control(name, f, v, ctx = {}) {
   if (f.type === 'textarea') el = h`<textarea name="${name}" rows="1" ${ctx.empty && h`placeholder="${ctx.empty}"`} ${req}>${v}</textarea>`;
   else if (f.type === 'recurrence') el = h`<select name="${name}" data-rec data-first="${ctx.first_date ?? S.meta.today}" ${req}>${recOptions(v, ctx.first_date ?? S.meta.today)}</select>`;
   else if (f.type === 'enum') el = h`<select name="${name}" ${f.options === 'status' && 'data-state'} ${req}>${opt(Object.entries(S.meta.enums[f.options]).filter(([k]) => f.options !== 'role' || k === v || mayGive(k)))}</select>`;
+  else if (f.type === 'segment') el = h`<select name="${name}" ${req}>${opt(S.meta.segments.map((s) => [s.id, `${s.name} (${segmentRange(s.id)})`]))}</select>`;
   else if (f.type === 'user') el = h`<select name="${name}" ${req}>${opt(S.meta.users.filter((u) => u.id === v || (u.active && (!f.own || !S.meta.team || u.id === S.me || S.meta.team.includes(u.id)))).map((u) => [u.id, u.name]))}</select>`;
   else if (f.type === 'ref') el = h`<select name="${name}" ${req}>${opt((ctx[f.table] ?? []).map((r) => [r.id, r.name ?? r.title ?? `${date(r.starts_at)} – ${r.topic}`]))}</select>`;
   else { const type = { date: 'date', time: 'time', datetime: 'datetime-local', month: 'month' }[f.type] ?? 'text', list = f.suggest && ctx[f.suggest]?.length ? 'dl-' + name : null;

@@ -1,6 +1,6 @@
 {
   "name": "nice2meet-crm",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,5 +14,7 @@
     "test": "node --test test/",
     "deploy": "npm run about && wrangler deploy"
   },
-  "devDependencies": { "wrangler": "4.177.0" }
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
 }

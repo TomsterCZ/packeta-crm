@@ -48,6 +48,8 @@ async function checkRefs(db, spec, row, changed) {
       const u = await db.prepare('SELECT active FROM users WHERE id=?').bind(row[k]).first();
       if (!u) bad(`${fs.label}: uživatel neexistuje.`, { field: k });
       if (!u.active) bad(`${fs.label}: uživatel už není aktivní.`, { field: k });
+    } else if (fs.type === 'segment') {
+      if (!(await db.prepare('SELECT 1 FROM segments WHERE id=?').bind(row[k]).first())) bad('Segment neexistuje.', { field: k });
     } else if (fs.type === 'ref') {
       const own = fs.table === 'companies' ? 'id AS company_id' : 'company_id';
       const r = await db.prepare(`SELECT ${own} FROM ${fs.table} WHERE id=?`).bind(row[k]).first();

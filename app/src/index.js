@@ -54,7 +54,7 @@ async function api(req, db, url) {
   }
 
   if (m === 'GET') {
-    if (r === 'meta') return json({ entities: ENTITIES, enums: ENUMS, users, admin: admins, manages, team: team && [...team], me: me.id, today: today() });
+    if (r === 'meta') return json({ entities: ENTITIES, enums: ENUMS, users, segments: await segmentList(db), admin: admins, manages, team: team && [...team], me: me.id, today: today() });
     if (r === 'companies' && a) { await mayOpen(db, users, me, a); return json(await companyCard(db, a)); }
     if (r === 'companies') return json(await companyList(db, users, me, q));
     if (r === 'dashboard') return json(await dashboard(db, users, me, q));
@@ -75,6 +75,7 @@ async function api(req, db, url) {
     if (m === 'DELETE' && b) { await remove(db, me.id, a, b); return json({ ok: true }); }
   }
   if (m === 'POST') {
+    if (r === 'segments') { if (!admins) throw new HttpError(403, 'Segmenty nastavuje jen správce.'); return json(await saveSegments(db, me, await readJson(req))); }
     if (r === 'observations') return json(await addObservation(db, me, await readJson(req)), 201);
     if (r === 'handover') return json(await handover(db, users, me, await readJson(req)));
     if (r === 'files') return json(await addFile(req, db, me, q), 201);
@@ -124,8 +125,33 @@ async function mayOpen(db, users, me, cid) {
   if (c && !c.mine) throw new HttpError(403, 'Tuto firmu má na starosti někdo jiný.');
 }
 
+/* ---------- segmenty trhu ---------- */
+const segmentList = (db) => all(db.prepare('SELECT id, name, min FROM segments ORDER BY min'));
+/** Uloží celé rozdělení najednou. Rozsahy tak vždy začínají nulou, navazují a nepřekrývají se. */
+async function saveSegments(db, me, body) {
+  const old = await segmentList(db), line = (l) => JSON.stringify(l.map((s) => [s.name, s.min]));
+  if (body.before && line(body.before) !== line(old)) throw new HttpError(409, 'Segmenty mezitím změnil někdo jiný. Načtěte stránku znovu.');
+  const list = (Array.isArray(body.segments) ? body.segments : []).map((s) => ({ id: old.some((o) => o.id === s?.id) ? s.id : id(), name: String(s?.name ?? '').trim().slice(0, 40), min: typeof s?.min === 'number' ? s.min : Number(String(s?.min ?? '').replace(/[\s\u00a0]/g, '') || NaN) }));
+  if (!list.length || list.length > 12) bad('Zadejte jeden až dvanáct segmentů.');
+  if (list.some((s) => !s.name)) bad('Každý segment musí mít název.');
+  if (new Set(list.map((s) => fold(s.name))).size !== list.length || new Set(list.map((s) => s.id)).size !== list.length) bad('Názvy segmentů se nesmí opakovat.');
+  if (list.some((s) => !Number.isInteger(s.min) || s.min < 0 || s.min > 1e9)) bad('Hranice musí být celá čísla.');
+  if (list[0].min !== 0) bad('První segment musí začínat od 0.');
+  if (list.some((s, i) => i && s.min <= list[i - 1].min)) bad('Hranice musí jít od nejmenší po největší.');
+  const gone = JSON.stringify(old.filter((o) => !list.some((s) => s.id === o.id)).map((o) => o.id)), text = (l) => l.map((s) => `${s.name} od ${s.min}`).join(', ');
+  if (line(list) === line(old) && gone === '[]') return { segments: old };
+  await db.batch([
+    db.prepare(`UPDATE companies SET segment_id=NULL, version=version+1 WHERE segment_id ${inList}`).bind(gone), db.prepare(`DELETE FROM segments WHERE id ${inList}`).bind(gone),
+    ...list.map((s) => db.prepare('INSERT INTO segments (id, name, min) VALUES (?1,?2,?3) ON CONFLICT(id) DO UPDATE SET name=?2, min=?3').bind(s.id, s.name, s.min)),
+    auditStmt(db, 'segments', 'segments', null, 'upraveno', me.id, { rozdeleni: [text(old), text(list)] }),
+  ]);
+  return { segments: list };
+}
+
 /* ---------- firmy ---------- */
-const LIST = `SELECT c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.service_level, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
+/** Segment podle počtu zásilek; když ho neznáme, platí ručně zvolený. */
+const SEGMENT = 'CASE WHEN c.size_month IS NULL THEN c.segment_id ELSE (SELECT s.id FROM segments s WHERE s.min<=c.size_month ORDER BY s.min DESC LIMIT 1) END';
+const LIST = `SELECT ${SEGMENT} segment, c.segment_id, c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.service_level, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
   (SELECT MAX(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='probehlo' AND x.reached=1) last_contact,
   (SELECT MIN(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='planovano' AND x.starts_at>=?) next_meeting,
   (SELECT MIN(due_date) FROM tasks x WHERE x.company_id=c.id AND x.status='otevreny') next_task,
@@ -139,6 +165,7 @@ async function companyList(db, users, me, q) {
   if (ids) { where.push(`c.owner_id ${inList}`); args.push(JSON.stringify(ids)); }
   if (q.get('q')) for (const w of fold(q.get('q')).split(/\s+/).filter(Boolean).slice(0, 6)) { where.push('(instr(c.search, ?)>0 OR EXISTS (SELECT 1 FROM contacts p WHERE p.company_id=c.id AND instr(p.search, ?)>0))'); args.push(w, w); }
   for (const k of ['status', 'region', 'industry', 'service_level']) if (q.get(k)) { where.push(`c.${k}=?`); args.push(q.get(k)); }
+  if (q.get('segment') === 'nevime') where.push(`${SEGMENT} IS NULL`); else if (q.get('segment')) { where.push(`${SEGMENT}=?`); args.push(q.get('segment')); }
   if (q.get('owner') === 'nikdo') where.push('c.owner_id IS NULL'); else if (q.get('owner')) { where.push('c.owner_id=?'); args.push(q.get('owner')); }
   if (q.get('group') === 'prilezitosti') where.push("c.status<>'zakaznik'");
   const sub = `company_id IN (SELECT c.id FROM companies c WHERE ${where.join(' AND ')})`, subArgs = args.slice(2);
@@ -164,7 +191,7 @@ async function withContacts(db, table, col, rows) {
 }
 
 async function companyCard(db, cid) {
-  const c = await db.prepare(`SELECT * FROM companies WHERE id=?`).bind(cid).first();
+  const c = await db.prepare(`SELECT c.*, ${SEGMENT} segment FROM companies c WHERE c.id=?`).bind(cid).first();
   if (!c) throw new HttpError(404, 'Firma neexistuje.');
   delete c.search;
   const by = (table, order) => db.prepare(`SELECT * FROM ${table} WHERE company_id=? ORDER BY ${order}`).bind(cid);
@@ -342,7 +369,7 @@ async function market(db, users, me, q) {
   };
   const group = (key) => [...Map.groupBy(companies, (c) => c[key] || '')].map(([k, rows]) => ({ key: k, ...sum(rows) })).sort((x, y) => y.count - x.count);
   const people = [...Map.groupBy(companies, (c) => c.owner_id ?? '')].map(([k, rows]) => ({ key: k, ...sum(rows), contacts30: acts.find((x) => x.lead_id === k)?.n ?? 0, overdue: late.find((x) => x.assignee_id === k)?.n ?? 0 })).sort((x, y) => y.count - x.count);
-  return { scope, all: sum(companies), status: group('status'), region: group('region'), industry: group('industry'), people, unassigned: companies.filter((c) => !c.owner_id) };
+  return { scope, all: sum(companies), status: group('status'), region: group('region'), industry: group('industry'), segment: group('segment'), people, unassigned: companies.filter((c) => !c.owner_id) };
 }
 
 /* ---------- upozornění, hledání, správa ---------- */
@@ -381,7 +408,8 @@ async function admin(db, me, team) {
     team ? [] : all(db.prepare('SELECT id, name, region, size_month FROM companies WHERE archived=0 AND owner_id IS NULL ORDER BY size_month DESC')),
   ]);
   audit.forEach((x) => (x.changes = JSON.parse(x.changes)));
-  return { covers, audit, handovers, load, unassigned };
+  const segments = team ? null : await all(db.prepare(`SELECT ${SEGMENT} id, COUNT(*) n, SUM(c.size_month IS NULL) manual FROM companies c WHERE c.archived=0 GROUP BY 1`));
+  return { covers, audit, handovers, load, unassigned, segments };
 }
 
 // Nová firma: nejdřív kontrola, zda ji už nemáme. again = znovu načíst údaje firmy, kterou máme.
