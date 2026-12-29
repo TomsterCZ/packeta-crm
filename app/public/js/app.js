@@ -15,7 +15,8 @@ async function render() {
   let out; try { out = known ? await view(r.params, ...r.args) : h`<h1>Stránka neexistuje</h1><p><a href="#/den">Přejít na Můj den</a></p>`; } catch (e) { out = h`<div class="card"><h1>Nepodařilo se načíst</h1><p>${e.message}</p><button class="btn" data-act="reload">Zkusit znovu</button></div>`; }
   if (mine !== turn) return;
   const typing = document.activeElement?.matches?.('.filters [name=q]') ? document.activeElement : null, text = typing?.value, caret = typing?.selectionStart;
-  showTip(null); const y = r.path === lastPath ? scrollY : 0; main.className = r.page === 'o-aplikaci' ? 'full' : ''; main.innerHTML = String(out); scrollTo(0, y);
+  const opened = r.path === lastPath ? $$('details', main).map((d) => [d.querySelector('summary').textContent.replace(/\d+/g, ''), d.open]) : [];
+  showTip(null); const y = r.path === lastPath ? scrollY : 0; main.className = r.page === 'o-aplikaci' ? 'full' : ''; main.innerHTML = String(out); $$('details', main).forEach((d) => { const i = opened.findIndex(([t]) => t === d.querySelector('summary').textContent.replace(/\d+/g, '')); if (i >= 0) d.open = opened.splice(i, 1)[0][1]; }); $$('.live textarea', main).forEach(grow); scrollTo(0, y);
   if (r.path !== lastPath) { lastPath = r.path; if (r.page === 'firma' && r.args[1]) $('#s-' + CSS.escape(r.args[1]), main)?.scrollIntoView(); document.title = `${$('h1', main)?.textContent ?? 'O aplikaci'} — nice2meet.you`; if (mine > 1) main.focus({ preventScroll: true }); }
   // Uvnitř aplikace se vlastní menu původní stránky skryje, obsah zůstává beze změny.
   const f = $('iframe', main); f?.addEventListener('load', () => { const s = f.contentDocument.createElement('style'); s.textContent = 'aside.sidebar{display:none!important}main{margin-left:0!important}'; f.contentDocument.head.append(s); });
@@ -36,7 +37,7 @@ const chooseCompany = () => new Promise((done) => {
 const forCompany = async (x) => { const id = x.company || (await chooseCompany()); return id ? { id, c: await card(id) } : null; };
 const lists = async () => { const f = V.store.facets ?? (await api('companies?scope=moje')); return { region: f.regions, industry: f.industries }; };
 
-function find(entity, id) { const c = V.store.card; return { users: S.meta.users, covers: V.store.admin?.covers, companies: c && [c.company] }[entity]?.find((r) => r.id === id) ?? c?.[entity]?.find((r) => r.id === id) ?? V.store.tasks?.find((r) => r.id === id); }
+function find(entity, id) { const c = V.store.card; if (entity === 'monthly' && id === 'new') return c.current; return { users: S.meta.users, covers: V.store.admin?.covers, companies: c && [c.company] }[entity]?.find((r) => r.id === id) ?? c?.[entity]?.find((r) => r.id === id) ?? V.store.tasks?.find((r) => r.id === id); }
 /* Řazení tabulek klepnutím na záhlaví; volba zůstává i po uložení změny. Prázdné hodnoty jsou vždy na konci. */
 const sorts = {};
 function sortTable(t) {
@@ -49,6 +50,35 @@ main.addEventListener('click', (e) => {
   const b = e.target.closest('.sort'); if (!b) return; const t = b.closest('table'), th = b.parentElement, key = t.dataset.sort, i = th.cellIndex, first = th.classList.contains('num') ? -1 : 1;
   sorts[key] = { i, dir: sorts[key]?.i === i ? -sorts[key].dir : first }; sortTable(t);
 });
+
+/* Živá políčka: změna → potvrzení → uložení. Zrušení nebo Esc vrátí původní hodnotu. */
+const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+const DATES = ['date', 'time', 'datetime-local'];
+async function commitLive(box, el) {
+  if (box.dataset.busy) return; const { live: entity, id, k } = box.dataset, row = find(entity, id), f = S.meta.entities[entity].fields[k], form = { elements: { [k]: el } };
+  const old = { ...row, ...(f.type === 'contacts' && { contacts: row.contacts.map((c) => c.id) }) };
+  const body = { [k]: f.type === 'contacts' ? $$('input:checked', box).map((i) => i.value) : f.type === 'bool' ? el.checked : el.value };
+  const undo = () => { if (f.type === 'contacts') $$('input', box).forEach((i) => (i.checked = old.contacts.includes(i.value))); else if (f.type === 'bool') el.checked = !!old[k]; else { el.value = el.tagName === 'SELECT' ? old[k] ?? '' : el.defaultValue; if (el.tagName === 'TEXTAREA') grow(el); } };
+  if (f.type !== 'contacts' && f.type !== 'bool' && el.validity?.badInput) return;
+  const rows = diff(f.type === 'contacts' ? box : form, { [k]: f }, old, body); if (!rows.length) return;
+  box.dataset.busy = 1;
+  try {
+    if (f.required && body[k] === '') { undo(); return toast(`${f.label}: pole nemůže být prázdné.`); }
+    const today = S.meta.today; if (entity === 'monthly' && k === 'actual' && body.actual && row.month === today.slice(0, 7) && row.actual_date !== today) { body.actual_date = today; rows.push(['Skutečnost je ke dni', date(row.actual_date) || '–', date(today)]); }
+    if (!(await confirmChange(rows, (k !== 'name' && row.name) || (k !== 'title' && row.title) || null))) return undo();
+    if (id === 'new') await save(entity, null, { company_id: row.company_id, month: row.month, target: row.target, ...body }); else await save(entity, id, { ...body, version: row.version });
+    toast('Uloženo.'); await render(); $(`[data-live=${entity}][data-id="${id}"][data-k=${k}] :is(input,select,textarea)`, main)?.focus({ preventScroll: true });
+  } catch (e) { undo(); toast(e.message); } finally { delete box.dataset.busy; }
+}
+main.addEventListener('focusin', (e) => { if (e.target.closest('[data-live]')) delete e.target.dataset.keys; });
+main.addEventListener('keydown', (e) => {
+  const box = e.target.closest('[data-live]'), el = e.target; if (!box) return; el.dataset.keys = 1;
+  if (e.key === 'Escape') { if (el.tagName !== 'SELECT' && el.type !== 'checkbox') { el.value = el.defaultValue; if (el.tagName === 'TEXTAREA') grow(el); } }
+  if (e.key === 'Enter' && (el.tagName === 'INPUT' || e.metaKey || e.ctrlKey)) { e.preventDefault(); el.blur(); }
+});
+main.addEventListener('input', (e) => { if (e.target.matches('.live textarea')) grow(e.target); });
+// Datum psané z klávesnice je hotové až po opuštění pole, vybrané z kalendáře hned.
+main.addEventListener('focusout', (e) => { const box = e.target.closest('[data-live]'); if (box && DATES.includes(e.target.type)) commitLive(box, e.target); });
 
 /* Bublinka se stručným obsahem úkolu. */
 const tipBox = Object.assign(document.createElement('div'), { id: 'tip', hidden: true }); tipBox.setAttribute('role', 'tooltip'); document.body.append(tipBox);
@@ -100,6 +130,10 @@ const ACTS = {
     form.addEventListener('submit', (e) => { e.preventDefault(); commit(); });
     form.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); back(); } else if (e.key === 'Enter' && el.tagName === 'TEXTAREA' && (e.metaKey || e.ctrlKey)) commit(); });
     el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'blur', commit); if (el.tagName === 'SELECT') el.addEventListener('blur', () => { if (!busy) back(); });
+  },
+  async del(x) {
+    if (!(await ask('Smazat záznam?', 'Záznam zmizí z aplikace. Jeho původní obsah zůstane v historii změn, přiložené soubory se smažou.', { button: 'Smazat' }))) return;
+    await api(`e/${x.entity}/${x.id}`, { method: 'DELETE' }); toast('Smazáno.'); await render();
   },
   async 'contact-del'(x) {
     const c = find('contacts', x.id), d = V.store.card, n = d.activities.filter((a) => a.contacts.some((p) => p.id === c.id)).length, tied = n || d.agreements.some((g) => g.contacts.some((p) => p.id === c.id));
@@ -168,6 +202,7 @@ let typed; main.addEventListener('input', (e) => { const f = e.target.closest('.
   if (!f.isConnected) return; history.replaceState(null, '', `#/${route().path}?${new URLSearchParams([...new FormData(f)].filter(([, v]) => v))}`); render();
 }, 250); });
 main.addEventListener('change', async (e) => {
+  const box = e.target.closest('[data-live]'); if (box) { if (!(DATES.includes(e.target.type) && e.target.dataset.keys)) commitLive(box, e.target); return; }
   if (e.target.matches('[data-all]')) return $$('input[name=pick]', main).forEach((i) => (i.checked = e.target.checked));
   const st = e.target.dataset.status; if (st) { const c = V.store.card?.company.id === st && route().page === 'firma' ? V.store.card.company : V.store.companies.find((r) => r.id === st); if (!(await confirmChange([['Stav', label('status', c.status), label('status', e.target.value)]], c.name))) { e.target.value = c.status; return; } try { await save('companies', st, { status: e.target.value, version: c.version }); toast('Stav firmy je změněný.'); } catch (x) { toast(x.message); } return render(); }
   const f = e.target.closest('.filters'); if (!f || e.target.name === 'q') return;

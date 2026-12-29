@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.5.0 – 29. 12. 2026
+
+- Karta firmy: všechna pole jsou stále otevřená k úpravě, bez tlačítek „Upravit“. Změna se po potvrzení rovnou uloží, zrušení nebo Esc vrátí původní hodnotu.
+
 ## 0.4.0 – 29. 12. 2026
 
 - Karta firmy je jedna stránka bez záložek: vlevo informace o firmě, kontakty, balíky, dokumenty, místa a e-shopy, vpravo úkoly, jednání a historie. Nahoře jsou stejné údaje jako v seznamu firem.

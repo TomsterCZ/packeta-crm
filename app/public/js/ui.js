@@ -58,7 +58,7 @@ export function control(name, f, v, ctx = {}) {
   if (f.type === 'bool') return h`<label class="field check"><input type="checkbox" name="${name}" ${v && 'checked'}>${f.label}</label>`;
   if (f.type === 'contacts') return h`<div class="field wide">${f.label}<div class="picks">${ctx.contacts?.length ? ctx.contacts.filter((c) => !c.former || v?.includes(c.id)).map((c) => h`<label><input type="checkbox" name="contacts" value="${c.id}" ${v?.includes(c.id) && 'checked'}>${c.name}${c.do_not_contact ? ' (nepřeje si kontakt)' : ''}</label>`) : h`<span class="muted">Firma zatím nemá kontaktní osoby.</span>`}</div></div>`;
   let el;
-  if (f.type === 'textarea') el = h`<textarea name="${name}" ${req}>${v}</textarea>`;
+  if (f.type === 'textarea') el = h`<textarea name="${name}" rows="1" ${req}>${v}</textarea>`;
   else if (f.type === 'enum') el = h`<select name="${name}" ${req}>${opt(Object.entries(S.meta.enums[f.options]))}</select>`;
   else if (f.type === 'user') el = h`<select name="${name}" ${req}>${opt(S.meta.users.filter((u) => u.active || u.id === v).map((u) => [u.id, u.name]))}</select>`;
   else if (f.type === 'ref') el = h`<select name="${name}" ${req}>${opt((ctx[f.table] ?? []).map((r) => [r.id, r.name ?? r.title ?? `${date(r.starts_at)} – ${r.topic}`]))}</select>`;
@@ -88,7 +88,7 @@ export function submitting(d, fn) {
 
 /** Přehled „původní → nová hodnota“ pro potvrzení změny. */
 const pretty = (f, v, el) => {
-  if (f.type === 'contacts') return $$('.picks label', el.form ?? el).filter((l) => v?.includes($('input', l).value)).map((l) => l.textContent.trim()).join(', ') || '–';
+  if (f.type === 'contacts') return $$('.picks label', el).filter((l) => v?.includes($('input', l).value)).map((l) => l.textContent.trim()).join(', ') || '–';
   if (f.type === 'bool') return v ? 'ano' : 'ne'; if (v == null || v === '') return '–';
   if (el?.tagName === 'SELECT') return [...el.options].find((o) => o.value === String(v))?.text ?? v;
   return f.type === 'date' ? date(v) : f.type === 'datetime' ? when(v) : ['int', 'number'].includes(f.type) && !isNaN(plain(v)) ? num(plain(v)) : v;

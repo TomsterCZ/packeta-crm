@@ -143,6 +143,8 @@ async function companyCard(db, cid) {
   out.contacts.forEach((p) => { delete p.search; for (const h of channels) if (h.contact_id === p.id) p[h.kind] = p[h.kind] ? p[h.kind] + ', ' + h.value : h.value; });
   out.yearly.forEach((y) => (y.share = share(y.total_parcels, y.our_parcels)));
   out.tasks.forEach((t) => { t.files = out.files.filter((f) => f.target === 'tasks' && f.target_id === t.id); t.point = out.points.find((p) => p.id === t.point_id)?.text; t.activity = out.activities.find((a) => a.id === t.activity_id)?.topic; });
+  const facets = await all(db.prepare('SELECT DISTINCT region, industry FROM companies'));
+  out.facets = Object.fromEntries(['region', 'industry'].map((k) => [k, [...new Set(facets.map((x) => x[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'cs'))]));
   out.perf = currentPerf(out.monthly, today());
   out.monthly.forEach((x) => (x.perf = perf(x.month, x.target, x.actual, x.actual_date)));
   out.audit.forEach((x) => (x.changes = JSON.parse(x.changes)));
