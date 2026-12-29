@@ -1,5 +1,13 @@
 # Historie verzí
 
+## 0.17.0 – 30. 12. 2026
+
+- Naše zásilky a zásilky celé firmy jsou všude zřetelně oddělené. Celá firma je vždy odhad a má jistotu 30, 60 nebo 90 %.
+- Náš podíl na trhu firmy se počítá sám v seznamu, na kartě firmy, ve Výkonu i v PDF.
+- Objem prodejů má nahoře hlavní čísla a pod nimi podrobnosti po měsících.
+- U kontaktů jsou místo slov zavolat a napsat ikony telefonu a obálky.
+- Asistent rozlišuje, kolik vozíme my a kolik firma posílá celkem.
+
 ## 0.16.0 – 30. 12. 2026
 
 - Asistent: na každé stránce stačí napsat nebo nadiktovat firmu (název či IČO) a co se má udělat. Připraví úkol, interakci, schůzku, poznámku, osobu, změnu stavu nebo počet zásilek. Uloží se až po potvrzení.

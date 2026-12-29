@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { ENTITIES, ENUMS } from './schema.js';
 import { HttpError, bad, id, utc, now, today, addDays, fold, share, compareOffers } from './lib.js';
-import { currentPerf, monthPerf, sumPerf } from '../public/js/perf.js';
+import { currentPerf, monthPerf, sumPerf, marketShare, sumShare } from '../public/js/perf.js';
 import { register } from './register.js';
 import { assist } from './assistant.js';
 import { create, update, remove, topUp, auditStmt, notifyStmt } from './entities.js';
@@ -179,7 +179,7 @@ async function saveSegments(db, me, body) {
 /* ---------- firmy ---------- */
 /** Segment podle počtu zásilek; když ho neznáme, platí ručně zvolený. */
 const SEGMENT = 'CASE WHEN c.size_month IS NULL THEN c.segment_id ELSE (SELECT s.id FROM segments s WHERE s.min<=c.size_month ORDER BY s.min DESC LIMIT 1) END';
-const LIST = `SELECT ${SEGMENT} segment, c.segment_id, (c.size_month IS NULL AND c.segment_id IS NOT NULL AND c.segment_guess) segment_guess, c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.service_level, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
+const LIST = `SELECT ${SEGMENT} segment, c.segment_id, (CASE WHEN c.size_month IS NULL THEN c.segment_id IS NOT NULL AND c.segment_guess ELSE ifnull(c.size_certainty,'')='30' END) segment_guess, c.size_certainty, c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.service_level, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
   (SELECT MAX(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='probehlo' AND x.reached=1) last_contact,
   (SELECT MIN(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='planovano' AND x.starts_at>=?) next_meeting,
   (SELECT MIN(due_date) FROM tasks x WHERE x.company_id=c.id AND x.status='otevreny') next_task,
@@ -208,7 +208,7 @@ async function companyList(db, users, me, q) {
   const silent = Number(q.get('silent'));
   if (silent) { const limit = addDays(today(), -silent); rows = rows.filter((c) => !c.last_contact || c.last_contact.slice(0, 10) < limit); }
   const [byP, byM, byT] = [people, months, tasks].map((x) => Map.groupBy(x, (r) => r.company_id));
-  rows.forEach((c) => { c.contact = byP.get(c.id)?.[0] ?? null; c.perf = currentPerf(byM.get(c.id) ?? [], today()); c.tasks = byT.get(c.id) ?? []; });
+  rows.forEach((c) => { c.contact = byP.get(c.id)?.[0] ?? null; c.perf = currentPerf(byM.get(c.id) ?? [], today()); c.market = marketShare(byM.get(c.id) ?? [], today(), c.size_month); c.tasks = byT.get(c.id) ?? []; });
   const uniq = (k) => [...new Set(facets.map((x) => x[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'cs'));
   return { scope, companies: rows, regions: uniq('region'), industries: uniq('industry') };
 }
@@ -235,7 +235,7 @@ async function companyCard(db, cid) {
   out.tasks.forEach((t) => { t.files = out.files.filter((f) => f.target === 'tasks' && f.target_id === t.id); t.point = out.points.find((p) => p.id === t.point_id)?.text; t.activity = out.activities.find((a) => a.id === t.activity_id)?.topic; });
   const facets = await all(db.prepare('SELECT DISTINCT region, industry FROM companies'));
   out.facets = Object.fromEntries(['region', 'industry'].map((k) => [k, [...new Set(facets.map((x) => x[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'cs'))]));
-  out.perf = currentPerf(out.monthly, today());
+  out.perf = currentPerf(out.monthly, today()); out.market = marketShare(out.monthly, today(), c.size_month);
   out.monthly.forEach((x) => (x.perf = (({ row, ...p }) => p)(monthPerf(out.monthly, x.month))));
   out.audit.forEach((x) => (x.changes = JSON.parse(x.changes)));
   await withContacts(db, 'activity_contacts', 'activity_id', out.activities);
@@ -394,7 +394,7 @@ async function market(db, users, me, q) {
   const late = await all(db.prepare("SELECT assignee_id, COUNT(*) n FROM tasks WHERE status='otevreny' AND due_date<? GROUP BY assignee_id").bind(day));
   const sum = (rows) => {
     return { count: rows.length, customers: rows.filter((c) => c.status === 'zakaznik').length, open: rows.filter((c) => ['potencialni', 'jednani'].includes(c.status)).length,
-      silent: rows.filter((c) => !c.last_contact || c.last_contact.slice(0, 10) < old).length, size: rows.reduce((s, c) => s + (c.size_month ?? 0), 0), unknown: rows.filter((c) => c.size_month == null).length, ...sumPerf(rows.map((c) => c.perf)) };
+      silent: rows.filter((c) => !c.last_contact || c.last_contact.slice(0, 10) < old).length, size: rows.reduce((s, c) => s + (c.size_month ?? 0), 0), unknown: rows.filter((c) => c.size_month == null).length, share: sumShare(rows.map((c) => c.market)), ...sumPerf(rows.map((c) => c.perf)) };
   };
   const group = (key) => [...Map.groupBy(companies, (c) => c[key] || '')].map(([k, rows]) => ({ key: k, ...sum(rows) })).sort((x, y) => y.count - x.count);
   const people = [...Map.groupBy(companies, (c) => c.owner_id ?? '')].map(([k, rows]) => ({ key: k, ...sum(rows), contacts30: acts.find((x) => x.lead_id === k)?.n ?? 0, overdue: late.find((x) => x.assignee_id === k)?.n ?? 0 })).sort((x, y) => y.count - x.count);

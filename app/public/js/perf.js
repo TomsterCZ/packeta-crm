@@ -12,6 +12,14 @@ export function perf(month, target, actual, asOf) {
 export const monthPerf = (rows, month) => { const row = rows.find((r) => r.month === month) ?? null; return { ...perf(month, targetFor(rows, month), row?.actual ?? null, row?.actual_date), row }; };
 export const currentPerf = (rows, day) => monthPerf(rows, day.slice(0, 7));
 export const yearPerf = (rows, year) => Array.from({ length: 12 }, (_, i) => monthPerf(rows, `${year}-${String(i + 1).padStart(2, '0')}`));
+/** Odhad našeho podílu: kolik za měsíc vozíme my proti odhadu všech zásilek firmy. Bere poslední měsíc s faktem nejvýš rok zpět, nedokončený přepočtený na celý měsíc. */
+export function marketShare(rows, day, total) {
+  const now = day.slice(0, 7), from = `${+day.slice(0, 4) - 1}-${day.slice(5, 7)}`, row = rows.filter((r) => r.actual != null && r.month <= now && r.month >= from).sort((a, b) => (a.month < b.month ? 1 : -1))[0];
+  const ours = row ? monthPerf(rows, row.month).forecast ?? row.actual : null, goal = targetFor(rows, now);
+  return { ours, month: row?.month ?? null, total: total ?? null, value: ours != null && total > 0 ? ours / total : null, goal: goal != null && total > 0 ? goal / total : null };
+}
+/** Podíl za více firem počítá jen s těmi, u kterých známe obě čísla. */
+export function sumShare(list) { const both = list.filter((m) => m.value != null), add = (k) => both.reduce((n, m) => n + m[k], 0); return { value: both.length ? add('ours') / add('total') : null, count: both.length }; }
 /** Souhrn za více firem nebo měsíců. Do plnění vstupuje jen to, co má cíl i skutečnost. */
 export function sumPerf(list) {
   const add = (rows, k) => rows.reduce((s, p) => s + (p[k] ?? 0), 0), both = list.filter((p) => p.value != null), due = add(both, 'due');

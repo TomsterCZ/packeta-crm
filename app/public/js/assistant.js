@@ -2,7 +2,7 @@
 // Nic se neuloží samo, každou akci potvrdí uživatel tlačítkem.
 import { h, $, $$, S, api, save, label, date, when, toast, addDays, nowLocal, MIC } from './ui.js';
 
-const NAMES = { ukol: 'Nový úkol', interakce: 'Interakce', schuzka: 'Naplánovat', poznamka: 'Poznámka', kontakt: 'Nová osoba', stav: 'Změna stavu', zasilky: 'Zásilky za měsíc', otevrit: 'Otevřít firmu' };
+const NAMES = { ukol: 'Nový úkol', interakce: 'Interakce', schuzka: 'Naplánovat', poznamka: 'Poznámka', kontakt: 'Nová osoba', stav: 'Změna stavu', zasilky: 'Celá firma: odhad zásilek/m', objem: 'Naše zásilky/m', otevrit: 'Otevřít firmu' };
 const EXAMPLES = ['Knihobot: poslat ceník do pátku', 'Volal jsem s paní Novákovou z Albatrosu, chtějí svoz až po šesté. Slíbil jsem nabídku do úterý.', 'Naplánuj schůzku v Luxoru ve čtvrtek v deset'];
 const num = (n) => Number(n).toLocaleString('cs-CZ');
 let log = [], items = [], ctx, box, busy = false, seq = 0;
@@ -16,7 +16,8 @@ const lines = (a) => ({
   poznamka: () => [['Text', a.text]],
   kontakt: () => [['Jméno', a.name], a.position && ['Funkce', a.position], a.phone && ['Telefon', a.phone], a.email && ['E-mail', a.email]],
   stav: () => [['Stav', `${a.company ? label('status', a.company.status) + ' → ' : ''}${label('status', a.value)}`]],
-  zasilky: () => [['Celkem', `${a.company?.size_month ? num(a.company.size_month) + ' → ' : ''}${num(a.value)}`]],
+  zasilky: () => [['Celkem', `${a.company?.size_month ? num(a.company.size_month) + ' → ' : ''}${num(a.value)}`], a.certainty && ['Jistota', `${a.certainty} %`]],
+  objem: () => [a.target != null && ['Cíl', num(a.target)], a.actual != null && ['Fakt', `${num(a.actual)} ke dni ${date(S.meta.today)}`]],
   otevrit: () => [],
 })[a.type]().filter(Boolean);
 const who = (a) => (a.contact ? a.contact.name : `${a.person} (není v kontaktech)`);
@@ -29,10 +30,11 @@ async function store(a) {
   if (['interakce', 'schuzka'].includes(a.type)) return save('activities', null, { ...base, status: a.type === 'schuzka' ? 'planovano' : 'probehlo', type: a.form, topic: a.topic, starts_at: start(a), place: a.place ?? null, outcome: a.outcome ?? null, lead_id: S.me, department: ctx.department(), contacts: a.contact ? [a.contact.id] : [] });
   if (a.type === 'poznamka') return save('notes', null, { ...base, text: a.text });
   if (a.type === 'kontakt') return save('contacts', null, { ...base, name: a.name, position: a.position, telefon: a.phone, email: a.email });
+  if (a.type === 'objem') { const { perf } = await api('companies/' + c), v = { ...(a.target != null && { target: a.target }), ...(a.actual != null && { actual: a.actual, actual_date: S.meta.today }) }; return perf.row ? save('monthly', perf.row.id, { ...v, version: perf.row.version }) : save('monthly', null, { ...base, month: perf.month, ...v }); }
   // Verze se bere čerstvá, ať změna nepřepíše nic, co mezitím uložil někdo jiný.
   const now = (await api('companies/' + c)).company, k = a.type === 'stav' ? 'status' : 'size_month', was = a.type === 'stav' ? a.company.status : a.company.size_month;
   if (now[k] !== was) { a.company = { ...a.company, [k]: now[k] }; throw new Error('Údaj mezitím někdo změnil. Zkontrolujte ho a uložte znovu.'); }
-  return save('companies', c, { [k]: a.value, version: now.version });
+  return save('companies', c, { [k]: a.value, ...(k === 'size_month' && { size_certainty: a.certainty }), version: now.version });
 }
 function edit(a) {
   const company = a.company.id, done = (id) => { a.saved = id ?? true; draw(); };
@@ -44,7 +46,7 @@ function edit(a) {
 
 const item = (a) => h`<div class="prop ${a.saved && 'done'}" data-n="${a.n}"><div class="prop-h"><b>${NAMES[a.type]}</b>${a.company ? h`<a href="#/firma/${a.company.id}">${a.company.name}</a>` : h`<button type="button" class="btn small" data-do="pick">Vybrat firmu</button>`}</div>
   ${lines(a).length > 0 && h`<dl>${lines(a).map(([k, v]) => h`<dt>${k}</dt><dd>${v}</dd>`)}</dl>`}<p class="err" role="alert" ${!a.error && 'hidden'}>${a.error}</p>
-  ${a.saved ? h`<p class="ok">✓ Uloženo</p>` : a.company && h`<div class="acts">${a.type === 'otevrit' ? h`<a class="btn small main" href="#/firma/${a.company.id}">Otevřít</a>` : h`${ready(a) && h`<button type="button" class="btn small main" data-do="save">Uložit</button>`}${!['stav', 'zasilky'].includes(a.type) && h`<button type="button" class="btn small ${!ready(a) && 'main'}" data-do="edit">${ready(a) ? 'Upravit' : 'Doplnit a uložit'}</button>`}<button type="button" class="btn small" data-do="drop">Zahodit</button>`}</div>`}</div>`;
+  ${a.saved ? h`<p class="ok">✓ Uloženo</p>` : a.company && h`<div class="acts">${a.type === 'otevrit' ? h`<a class="btn small main" href="#/firma/${a.company.id}">Otevřít</a>` : h`${ready(a) && h`<button type="button" class="btn small main" data-do="save">Uložit</button>`}${!['stav', 'zasilky', 'objem'].includes(a.type) && h`<button type="button" class="btn small ${!ready(a) && 'main'}" data-do="edit">${ready(a) ? 'Upravit' : 'Doplnit a uložit'}</button>`}<button type="button" class="btn small" data-do="drop">Zahodit</button>`}</div>`}</div>`;
 function draw() {
   const body = $('.chat', box);
   body.innerHTML = String(h`${!log.length && h`<p class="muted">Napište nebo nadiktujte firmu (název či IČO) a co se má udělat. Nic se neuloží bez vašeho potvrzení.</p>${EXAMPLES.map((t) => h`<button type="button" class="example" data-say="${t}">${t}</button>`)}`}${log.map((m) => {

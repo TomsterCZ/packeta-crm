@@ -155,7 +155,7 @@ const ACTS = {
     const c = V.store.card?.company.id === x.company && route().page === 'firma' ? { ...V.store.card.company, perf: V.store.card.perf } : V.store.companies.find((r) => r.id === x.company), p = c.perf, [y, m] = p.month.split('-');
     openForm('monthly', { title: `${c.name}: objem za ${+m}/${y}`, row: p.row, fixed: p.row ? {} : { company_id: c.id, month: p.month }, init: { target: p.target, actual_date: S.meta.today }, after: render });
   },
-  async size(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: zásilky a segment`, row: c, only: ['size_month', 'segment_id', 'segment_guess'], after: render }); },
+  async size(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: odhad za celou firmu`, row: c, only: ['size_month', 'size_certainty', ...(c.size_month == null ? ['segment_id', 'segment_guess'] : [])], after: render }); },
   'seg-add'() { $('#segments tbody').insertAdjacentHTML('beforeend', String(V.segRow())); segFill(); $('#segments tr:last-child input').focus(); },
   'seg-del'(x, b) { b.closest('tr').remove(); segFill(); },
   async 'seg-save'() {
@@ -286,7 +286,7 @@ const REGISTER = ['name', 'dic', 'address', 'region'];
 /** Nová firma: po osmé číslici IČO se načte rejstřík. Doplněné údaje jde před uložením změnit. */
 async function companyForm() {
   const fixed = isRep() ? { owner_id: S.me } : {}, ctx = await lists(); let people = [];
-  const d = openForm('companies', { title: 'Zadat novou firmu', ctx, fixed, only: ['ico', 'name', 'dic', 'status', 'owner_id', 'industry', 'size_month', 'segment_id', 'region', 'address', 'web', 'important'], after: async (id) => {
+  const d = openForm('companies', { title: 'Zadat novou firmu', ctx, fixed, only: ['ico', 'name', 'dic', 'status', 'owner_id', 'industry', 'size_month', 'size_certainty', 'segment_id', 'region', 'address', 'web', 'important'], after: async (id) => {
     const chosen = $$('[name=_person]:checked', box).map((i) => people[i.value]); let failed = 0;
     for (const x of chosen) await save('contacts', null, { company_id: id, ...x }).catch(() => failed++);
     if (failed) toast(`Firma je uložená, ale ${plural(failed, 'osobu', 'osoby', 'osob')} se nepodařilo přidat.`); location.hash = '#/firma/' + id;

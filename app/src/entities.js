@@ -207,6 +207,8 @@ export async function update(db, userId, name, rowId, body) {
   }
   // Ručně zvolený jiný segment už není původní odhad.
   if (name === 'companies' && row.segment_id !== old.segment_id && !('segment_guess' in body)) row.segment_guess = 0;
+  // Jistota patří ke konkrétnímu odhadu, u nového čísla se zadává znovu.
+  if (name === 'companies' && (row.size_month == null || (row.size_month !== old.size_month && !('size_certainty' in body)))) row.size_certainty = null;
   // Bod patří k původnímu jednání, po přepojení úkolu jinam by neplatil.
   if (name === 'tasks' && row.activity_id !== old.activity_id && !('point_id' in body)) row.point_id = null;
   if (name === 'tasks' && row.status !== old.status) row.done_at = row.status === 'otevreny' ? null : utc();

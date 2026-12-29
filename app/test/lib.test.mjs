@@ -65,10 +65,18 @@ test('ukázkové košíky: u zákazníka je Zásilkovna, pořadí je souvislé',
 test('asistent: propustí jen známé akce s platnými hodnotami a najde osobu i firmu', async () => {
   const { normalize, matchPerson, shortlist } = await import('../src/assistant.js');
   const firms = [{ id: 'a', name: 'Knihobot', ico: '05400651', status: 'jednani', size_month: 5 }, { id: 'b', name: 'Žlutý kůň s.r.o.', ico: '12345678' }];
-  const r = normalize('```json\n' + JSON.stringify({ akce: [{ typ: 'ukol', firma: 1, nazev: 'poslat ceník', termin: '2027-02-30' }, { typ: 'smazat', firma: 1 }, { typ: 'constructor' }, { typ: 'stav', firma: 1, hodnota: 'toString' }, { typ: 'zasilky', firma: 9, hodnota: '5000' }, { typ: 'zasilky', firma: 1, hodnota: -3 }, null], odpoved: '' }) + '\n```', firms);
-  assert.deepEqual(r.actions.map((a) => [a.type, a.company?.id ?? null]), [['ukol', 'a'], ['zasilky', null]]); assert.equal(r.actions[0].due, null); assert.equal(r.actions[0].title, 'Poslat ceník'); assert.equal(r.actions[1].value, 5000);
+  const r = normalize('```json\n' + JSON.stringify({ akce: [{ typ: 'ukol', firma: 1, nazev: 'poslat ceník', termin: '2027-02-30' }, { typ: 'smazat', firma: 1 }, { typ: 'constructor' }, { typ: 'stav', firma: 1, hodnota: 'toString' }, { typ: 'zasilky', firma: 9, hodnota: '5000' }, { typ: 'zasilky', firma: 1, hodnota: -3 }, { typ: 'objem', firma: 1, cil: null, fakt: 0, x: 1 }, { typ: 'objem', firma: 1 }, null], odpoved: '' }) + '\n```', firms);
+  assert.deepEqual(r.actions.map((a) => [a.type, a.company?.id ?? null]), [['ukol', 'a'], ['zasilky', null], ['objem', 'a']]); assert.equal(r.actions[0].due, null); assert.equal(r.actions[0].title, 'Poslat ceník'); assert.equal(r.actions[1].value, 5000);
   assert.deepEqual(normalize('nevím', firms), { actions: [], reply: null });
   const people = [{ id: 1, name: 'Jana Nováková' }, { id: 2, name: 'Petr Svoboda' }, { id: 3, name: 'Pavel Svoboda' }];
   assert.equal(matchPerson('paní Novákovou', people).id, 1); assert.equal(matchPerson('Svoboda', people), null); assert.equal(matchPerson('Petr Svoboda', people).id, 2); assert.equal(matchPerson(null, people), null);
   const many = [...Array(400)].map((_, i) => ({ id: 'x' + i, name: 'Firma ' + i, ico: String(1e7 + i) })); assert.ok(shortlist([...many, firms[1]], 'schůzka u Žlutého koně', null, 50).some((c) => c.id === 'b')); assert.equal(shortlist(many, '', 'x399', 50)[0].id, 'x399');
+});
+
+test('náš podíl: rozjetý měsíc se přepočte na celý, starý nebo chybějící fakt podíl nedá', async () => {
+  const { marketShare, sumShare } = await import('../public/js/perf.js'), m = (month, actual, actual_date, target = null) => ({ month, actual, actual_date, target });
+  const a = marketShare([m('2026-11', 300, '2026-11-30'), m('2026-12', 100, '2026-12-10', 620)], '2026-12-15', 1000); assert.deepEqual([a.ours, a.month, a.value, a.goal], [310, '2026-12', 0.31, 0.62]);
+  assert.equal(marketShare([m('2026-11', 300, '2026-11-30'), m('2026-12', null, null)], '2026-12-15', 1000).value, 0.3); assert.equal(marketShare([m('2025-10', 300, '2025-10-31')], '2026-12-15', 1000).value, null);
+  for (const total of [null, 0]) assert.equal(marketShare([m('2026-11', 300, '2026-11-30')], '2026-12-15', total).value, null); assert.equal(marketShare([], '2026-12-15', 1000).value, null);
+  assert.deepEqual(sumShare([{ value: 0.5, ours: 50, total: 100 }, { value: 0.1, ours: 90, total: 900 }, { value: null, ours: null, total: 5000 }]), { value: 0.14, count: 2 }); assert.equal(sumShare([]).value, null);
 });
