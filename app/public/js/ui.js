@@ -30,7 +30,7 @@ export const when = (d) => (d ? `${date(d)} ${d.slice(11, 16)}` : '');
 /** Čas uložený v UTC (vznik a úprava záznamu) v místním čase. */
 export const stamp = (d) => (d ? new Date(d).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 export const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-export const ago = (d) => { if (!d) return 'zatím nikdy'; const n = Math.round((Date.parse(S.meta.today) - Date.parse(d.slice(0, 10))) / 864e5); return n <= 0 ? 'dnes' : n === 1 ? 'včera' : `před ${n} dny`; };
+export const ago = (d) => { if (!d) return '–'; const n = Math.round((Date.parse(S.meta.today) - Date.parse(d.slice(0, 10))) / 864e5); return n <= 0 ? 'dnes' : `−${plural(n, 'den', 'dny', 'dní')}`; };
 export const nowLocal = () => new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Prague' }).slice(0, 16).replace(' ', 'T');
 export const status = (s) => h`<span class="tag ${s}">${label('status', s)}</span>`;
 export const url = (u, text) => (/^https?:\/\//i.test(u ?? '') ? h`<a href="${u}" target="_blank" rel="noopener noreferrer">${text ?? u}</a>` : u);
@@ -62,7 +62,7 @@ export function control(name, f, v, ctx = {}) {
   else if (f.type === 'enum') el = h`<select name="${name}" ${req}>${opt(Object.entries(S.meta.enums[f.options]))}</select>`;
   else if (f.type === 'user') el = h`<select name="${name}" ${req}>${opt(S.meta.users.filter((u) => u.active || u.id === v).map((u) => [u.id, u.name]))}</select>`;
   else if (f.type === 'ref') el = h`<select name="${name}" ${req}>${opt((ctx[f.table] ?? []).map((r) => [r.id, r.name ?? r.title]))}</select>`;
-  else { const type = { date: 'date', time: 'time', datetime: 'datetime-local' }[f.type] ?? 'text', list = f.suggest && ctx[f.suggest]?.length ? 'dl-' + name : null;
+  else { const type = { date: 'date', time: 'time', datetime: 'datetime-local', month: 'month' }[f.type] ?? 'text', list = f.suggest && ctx[f.suggest]?.length ? 'dl-' + name : null;
     el = h`<input type="${type}" name="${name}" value="${v}" ${req} ${['int', 'number'].includes(f.type) && 'inputmode="decimal"'} ${list && h`list="${list}"`}>${list && h`<datalist id="${list}">${ctx[f.suggest].map((x) => h`<option value="${x}">`)}</datalist>`}`; }
   return h`<label class="field ${f.type === 'textarea' ? 'wide' : ''}"><span>${f.label}${f.required && h` <em>*</em>`}</span>${el}</label>`;
 }
@@ -93,6 +93,8 @@ export function openForm(entity, { row, init = {}, fixed = {}, only, hide = [], 
   const val = (k, f) => (k in vals ? (f.type === 'contacts' ? vals[k]?.map((c) => c.id ?? c) : vals[k]) : edit ? null : f.default);
   const d = modal(h`<form><h2>${title ?? (edit ? 'Upravit: ' : 'Přidat: ') + spec.label.toLowerCase()}</h2><div class="fields">${Object.entries(fields).map(([k, f]) => control(k, f, val(k, f), ctx))}
     ${files && h`<label class="field wide">Přiložit soubory (nejvýš 8 MB každý)<input type="file" name="_files" multiple></label>`}</div>${foot('Uložit')}</form>`);
+  // Nová skutečnost aktuálního měsíce platí k dnešku, pokud uživatel nezvolí jiné datum.
+  if (entity === 'monthly') $('[name=actual]', d).addEventListener('input', () => { if ((d.querySelector('[name=month]')?.value ?? row?.month ?? fixed.month) === S.meta.today.slice(0, 7)) $('[name=actual_date]', d).value = S.meta.today; });
   let id = row?.id; // při chybě nahrávání se záznam nezaloží podruhé
   submitting(d, async (form) => {
     const body = { ...read(form, fields), ...fixed };

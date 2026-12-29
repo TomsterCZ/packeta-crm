@@ -1,6 +1,7 @@
 // Vytvoří .seed.sql se SMYŠLENÝMI daty. POZOR: při spuštění smaže všechna data v cílové databázi.
 import { writeFileSync } from 'node:fs';
 import { addDays, today, fold } from '../src/lib.js';
+import { demoMonthly } from './demo-monthly.mjs';
 
 let s = 20261229;
 const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
@@ -12,7 +13,7 @@ const lit = (v) => (v == null ? 'NULL' : typeof v === 'number' ? String(v) : `'$
 const raw = (t, o) => out.push(`INSERT INTO ${t} (${Object.keys(o).join(',')}) VALUES (${Object.values(o).map(lit).join(',')});`);
 const put = (t, o, by, at) => { raw(t, { ...o, created_by: by, created_at: at + 'T08:00:00.000Z', updated_by: by, updated_at: at + 'T08:00:00.000Z' }); return o.id; };
 
-for (const t of ['notifications', 'audit', 'handovers', 'file_chunks', 'files', 'offers', 'observations', 'eshops', 'documents', 'notes', 'tasks', 'points', 'activity_contacts', 'activities', 'agreement_contacts', 'agreements', 'carriers', 'yearly', 'pickups', 'sites', 'contact_channels', 'contacts', 'companies', 'covers']) out.push(`DELETE FROM ${t};`);
+for (const t of ['notifications', 'audit', 'handovers', 'file_chunks', 'files', 'offers', 'observations', 'eshops', 'documents', 'notes', 'tasks', 'points', 'activity_contacts', 'activities', 'agreement_contacts', 'agreements', 'carriers', 'yearly', 'monthly', 'pickups', 'sites', 'contact_channels', 'contacts', 'companies', 'covers']) out.push(`DELETE FROM ${t};`);
 out.push('UPDATE users SET manager_id=NULL;', 'DELETE FROM users;');
 
 const users = [['dvorakova', 'Helena Dvořáková', 'vedeni', null, 'Celá ČR'], ['kral', 'Martin Král', 'vedouci', 'dvorakova', 'Čechy'], ['vesela', 'Jana Veselá', 'vedouci', 'dvorakova', 'Morava'],
@@ -44,7 +45,7 @@ names.forEach(([name, industry, owner, status], i) => {
   const fake = Number(ico[7]) === ok ? ico.slice(0, 7) + ((ok + 1) % 10) : ico; // úmyslně neplatná kontrolní číslice, aby nešlo o skutečnou firmu
   const web = `https://${slug}.example`;
   const big = name === 'Velký košík', total = big ? 2400000 : int(4, 160) * 1000;
-  put('companies', { id: cid, ico: fake, name, status, owner_id: owner, industry, size: big ? 'velka' : pick(['mikro', 'mala', 'mala', 'stredni']), region, address: `${pick(['Lipová', 'Nádražní', 'Zahradní', 'Dlouhá'])} ${int(1, 90)}, ${region}`, web,
+  put('companies', { id: cid, ico: fake, name, status, owner_id: owner, industry, size_month: Math.round(total / 12), region, address: `${pick(['Lipová', 'Nádražní', 'Zahradní', 'Dlouhá'])} ${int(1, 90)}, ${region}`, web,
     service_level: status === 'zakaznik' ? pick(['zakladni', 'standardni', 'klicova']) : null, rating: int(2, 5), important: chance(0.3) ? pick(['Volat jen dopoledne.', 'Rozhoduje jednatel, nákup jen připravuje podklady.', 'V prosinci neplánovat schůzky, mají špičku.']) : null,
     services_note: status === 'zakaznik' ? pick(['Doručení na výdejní místa, dobírka.', 'Výdejní místa i na adresu, vratky zdarma.', 'Na adresu, večerní doručení.']) : null, destinations_note: pick(['Převážně Česko, asi 15 % Slovensko.', 'Jen Česko.', 'Česko a Slovensko, zkoušejí Polsko.']),
     status_note: status === 'odmitnuto' ? 'Zůstávají u současného dopravce, smlouva jim končí příští rok.' : status === 'byvaly' ? 'Přešli ke konkurenci kvůli ceně.' : null, return_date: status === 'odmitnuto' ? D(int(3, 60)) : null,
@@ -103,5 +104,6 @@ names.forEach(([name, industry, owner, status], i) => {
   }
 });
 put('covers', { id: 'z0001', user_id: 'svoboda', cover_id: 'novakova', date_from: D(-1), date_to: D(6), note: 'Dovolená' }, 'kral', D(-7));
+out.push(...demoMonthly(day));
 writeFileSync(new URL('../.seed.sql', import.meta.url), out.join('\n') + '\n');
 console.log(`Připraveno ${out.length} příkazů, ${names.length} firem.`);

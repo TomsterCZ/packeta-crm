@@ -32,6 +32,24 @@ export function share(total, ours) {
   return ours > total ? { value: null, conflict: true } : { value: ours / total, conflict: false };
 }
 
+// Plnění měsíčního cíle k datu: skutečnost proti části cíle, která na uplynulé dny měsíce připadá.
+export function perf(month, target, actual, asOf) {
+  const days = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
+  const due = target == null || actual == null || !asOf ? null : (target * Number(asOf.slice(8, 10))) / days;
+  return { month, target, actual, as_of: actual == null ? null : asOf, due, value: due ? actual / due : null };
+}
+/** Aktuální měsíc firmy. Není-li cíl zadaný, platí naposledy zadaný cíl z dřívějška. */
+export function currentPerf(rows, day) {
+  const month = day.slice(0, 7), row = rows.find((r) => r.month === month) ?? null;
+  const target = row?.target ?? rows.filter((r) => r.month < month && r.target != null).sort((a, b) => b.month.localeCompare(a.month))[0]?.target ?? null;
+  return { ...perf(month, target, row?.actual ?? null, row?.actual_date), row };
+}
+/** Souhrn za více firem. Do plnění vstupují jen firmy, které mají cíl i skutečnost. */
+export function sumPerf(list) {
+  const add = (rows, k) => rows.reduce((s, p) => s + (p[k] ?? 0), 0), both = list.filter((p) => p.value != null), due = add(both, 'due');
+  return { target: add(list, 'target'), actual: add(list, 'actual'), value: due ? add(both, 'actual') / due : null, missing: list.filter((p) => p.target != null && p.actual == null).length };
+}
+
 // Porovnání dvou pozorování stejného košíku.
 export function compareOffers(before, after) {
   const key = (o) => fold(o.carrier) + '|' + fold(o.method), was = new Map(before.map((o) => [key(o), o])), changes = [];

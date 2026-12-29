@@ -19,6 +19,7 @@ function clean(name, spec, v) {
   if (s.length > (spec.type === 'textarea' ? 50000 : 300)) err('text je příliš dlouhý.');
   if (spec.type === 'enum' && !Object.hasOwn(ENUMS[spec.options], s)) err('vyberte hodnotu ze seznamu.');
   if (spec.type === 'date' && !validDate(s)) err('zadejte platné datum.');
+  if (spec.type === 'month' && !validDate(s + '-01')) err('zadejte měsíc ve tvaru RRRR-MM.');
   if (spec.type === 'time' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(s)) err('zadejte platný čas.');
   if (spec.type === 'datetime' && !(/^.{10}T([01]\d|2[0-3]):[0-5]\d$/.test(s) && validDate(s.slice(0, 10)))) err('zadejte platné datum a čas.');
   return s;
@@ -63,6 +64,16 @@ function rules(name, r) {
   if (name === 'agreements') range('first_date', 'last_date');
   if (name === 'covers') { range('date_from', 'date_to'); if (r.user_id === r.cover_id) bad('Zastupovat musí někdo jiný.', { field: 'cover_id' }); }
   if (name === 'pickups') range('time_from', 'time_to');
+  if (name === 'monthly') {
+    if (r.target == null && r.actual == null) bad('Vyplňte cíl nebo skutečnost.', { field: 'target' });
+    if (r.actual == null) r.actual_date = null;
+    else {
+      const [y, m] = r.month.split('-'), end = new Date(Date.UTC(+y, +m, 0)).toISOString().slice(0, 10);
+      if (r.month > today().slice(0, 7)) bad('Skutečnost nejde zadat pro budoucí měsíc.', { field: 'actual' });
+      r.actual_date ??= end < today() ? end : today();
+      if (r.actual_date.slice(0, 7) !== r.month || r.actual_date > today()) bad('Datum skutečnosti musí být v daném měsíci a ne v budoucnosti.', { field: 'actual_date' });
+    }
+  }
   if (name === 'yearly' && r.total_parcels != null && !r.total_source) bad('Uveďte, zda celkový počet sdělil zákazník, nebo jde o odhad.', { field: 'total_source' });
 }
 
@@ -85,6 +96,7 @@ function friendly(e) {
   if (e instanceof HttpError) throw e;
   const m = String(e?.message);
   if (m.includes('UNIQUE') && m.includes('yearly')) bad('Údaje za tento rok už existují. Upravte je.', { field: 'year' });
+  if (m.includes('UNIQUE') && m.includes('monthly')) bad('Tento měsíc už je zadaný. Upravte ho.', { field: 'month' });
   if (m.includes('UNIQUE') && m.includes('companies')) throw new HttpError(409, 'Firma s tímto IČO už v aplikaci existuje.');
   if (m.includes('FOREIGN KEY')) throw new HttpError(409, 'Záznam nelze smazat, protože na něj navazují další údaje.');
   throw e;

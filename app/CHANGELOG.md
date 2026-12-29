@@ -1,5 +1,15 @@
 # Historie verzí
 
+## 0.3.0 – 29. 12. 2026
+
+- Hlavní metrika jsou balíky za měsíc: velikost firmy, cíl, skutečnost a plnění MTD v seznamu firem, na kartě, v Můj den, Příležitostech a Výkonu.
+- Obchodník vidí jen své firmy, hlídá to i server. Zmizel výběr „Moje / tým / všechny“ a sloupec s obchodníkem. Firmy bez obchodníka se přiřazují ve Správě.
+- Firmy: kontakt s telefonem, změna stavu, velikosti, cíle a skutečnosti přímo v seznamu, řazení podle sloupců, filtr stavů v barvách štítků, souhrnný řádek, poslední kontakt jako „−11 dní“, „Příští aktivita“.
+- Hledání ukazuje kontaktní osobu a telefon.
+- Po najetí na úkol se ukáže jeho stručný obsah.
+- Upozornění v aplikaci jsou dočasně vypnutá (server je dál eviduje).
+- „Trh a tým“ se jmenuje „Výkon“.
+
 ## 0.2.1 – 29. 12. 2026
 
 - Logo je vektorové (`app/public/logo.svg`), krychle má ostré hrany v každé velikosti.

@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { ENTITIES, ENUMS } from './schema.js';
-import { HttpError, bad, id, utc, now, today, addDays, fold, share, compareOffers } from './lib.js';
+import { HttpError, bad, id, utc, now, today, addDays, fold, share, perf, currentPerf, sumPerf, compareOffers } from './lib.js';
 import { create, update, remove, topUp, auditStmt, notifyStmt } from './entities.js';
 
 const MAX_FILE = 8 * 1024 * 1024, MAX_TOTAL = 300 * 1024 * 1024, CHUNK = 900 * 1024;
@@ -43,16 +43,16 @@ async function api(req, db, url) {
 
   if (m === 'GET') {
     if (r === 'meta') return json({ entities: ENTITIES, enums: ENUMS, users, me: me.id, today: today() });
-    if (r === 'companies' && a) return json(await companyCard(db, a));
+    if (r === 'companies' && a) { await mayOpen(db, users, me, a); return json(await companyCard(db, a)); }
     if (r === 'companies') return json(await companyList(db, users, me, q));
     if (r === 'dashboard') return json(await dashboard(db, users, me, q));
-    if (r === 'activities' && a) return json(await activityDetail(db, a));
+    if (r === 'activities' && a) return json(await activityDetail(db, users, me, a));
     if (r === 'activities') return json(await activityList(db, users, me, q));
     if (r === 'tasks') return json(await taskList(db, users, me, q));
     if (r === 'eshops') return json(await eshopList(db, users, me, q));
     if (r === 'market') return json(await market(db, users, me, q));
     if (r === 'notifications') return json(await notifications(db, me));
-    if (r === 'search') return json(await search(db, q.get('q') ?? ''));
+    if (r === 'search') return json(await search(db, users, me, q));
     if (r === 'admin') return json(await admin(db));
     if (r === 'ares') return json(await ares(db, a));
     if (r === 'files' && a) return getFile(db, a);
@@ -73,7 +73,8 @@ async function api(req, db, url) {
 
 /* ---------- rozsah: moje firmy / můj tým / všechny ---------- */
 async function owners(db, users, me, q) {
-  const role = me.role, scope = q.get('scope') || (role === 'obchodnik' ? 'moje' : role === 'vedouci' || role === 'vedeni' ? 'tym' : 'vse');
+  // Obchodník vidí vždy jen své firmy (a firmy kolegy, kterého zastupuje).
+  const role = me.role, scope = (role !== 'obchodnik' && q.get('scope')) || (role === 'obchodnik' ? 'moje' : role === 'vedouci' || role === 'vedeni' ? 'tym' : 'vse');
   if (scope === 'vse') return { scope, ids: null };
   const ids = new Set([me.id]);
   if (scope === 'tym') for (let size = 0; size !== ids.size;) { size = ids.size; users.forEach((u) => ids.has(u.manager_id) && ids.add(u.id)); }
@@ -81,31 +82,43 @@ async function owners(db, users, me, q) {
   return { scope, ids: [...ids] };
 }
 const inList = 'IN (SELECT value FROM json_each(?))';
+/** Kartu cizí firmy obchodník otevře, jen když na ní má otevřený úkol nebo naplánované jednání. */
+async function mayOpen(db, users, me, cid) {
+  if (me.role !== 'obchodnik') return;
+  const { ids } = await owners(db, users, me, new URLSearchParams()), J = JSON.stringify(ids);
+  const c = await db.prepare(`SELECT c.owner_id ${inList} OR EXISTS (SELECT 1 FROM tasks t WHERE t.company_id=c.id AND t.status='otevreny' AND t.assignee_id ${inList}) OR EXISTS (SELECT 1 FROM activities a WHERE a.company_id=c.id AND a.status='planovano' AND a.lead_id ${inList}) mine FROM companies c WHERE c.id=?`).bind(J, J, J, cid).first();
+  if (c && !c.mine) throw new HttpError(403, 'Tuto firmu má na starosti někdo jiný.');
+}
 
 /* ---------- firmy ---------- */
-const LIST = `SELECT c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size, c.region, c.service_level, c.rating, c.return_date, c.status_note, c.updated_at,
+const LIST = `SELECT c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.service_level, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
   (SELECT MAX(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='probehlo' AND x.reached=1) last_contact,
   (SELECT MIN(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='planovano' AND x.starts_at>=?) next_meeting,
   (SELECT MIN(due_date) FROM tasks x WHERE x.company_id=c.id AND x.status='otevreny') next_task,
   (SELECT COUNT(*) FROM tasks x WHERE x.company_id=c.id AND x.status='otevreny') open_tasks,
-  (SELECT COUNT(*) FROM tasks x WHERE x.company_id=c.id AND x.status='otevreny' AND x.due_date<?) overdue_tasks,
-  y.year, y.total_parcels, y.total_source, y.our_parcels
-  FROM companies c LEFT JOIN yearly y ON y.company_id=c.id AND y.year=(SELECT MAX(year) FROM yearly z WHERE z.company_id=c.id AND (z.total_parcels IS NOT NULL OR z.our_parcels IS NOT NULL))`;
+  (SELECT COUNT(*) FROM tasks x WHERE x.company_id=c.id AND x.status='otevreny' AND x.due_date<?) overdue_tasks
+  FROM companies c`;
 
+const PHONE = "(SELECT value FROM contact_channels h WHERE h.contact_id=p.id AND h.kind='telefon' ORDER BY h.position LIMIT 1)";
 async function companyList(db, users, me, q) {
   const { scope, ids } = await owners(db, users, me, q), where = ['c.archived=?'], args = [today(), today(), q.get('archived') ? 1 : 0];
   if (ids) { where.push(`c.owner_id ${inList}`); args.push(JSON.stringify(ids)); }
-  if (q.get('q')) for (const w of fold(q.get('q')).split(/\s+/).filter(Boolean).slice(0, 6)) { where.push('instr(c.search, ?)>0'); args.push(w); }
+  if (q.get('q')) for (const w of fold(q.get('q')).split(/\s+/).filter(Boolean).slice(0, 6)) { where.push('(instr(c.search, ?)>0 OR EXISTS (SELECT 1 FROM contacts p WHERE p.company_id=c.id AND instr(p.search, ?)>0))'); args.push(w, w); }
   for (const k of ['status', 'region', 'industry', 'service_level']) if (q.get(k)) { where.push(`c.${k}=?`); args.push(q.get(k)); }
   if (q.get('owner') === 'nikdo') where.push('c.owner_id IS NULL'); else if (q.get('owner')) { where.push('c.owner_id=?'); args.push(q.get('owner')); }
   if (q.get('group') === 'prilezitosti') where.push("c.status<>'zakaznik'");
-  let [rows, facets] = await Promise.all([
+  const sub = `company_id IN (SELECT c.id FROM companies c WHERE ${where.join(' AND ')})`, subArgs = args.slice(2);
+  let [rows, people, months, tasks, facets] = await Promise.all([
     all(db.prepare(`${LIST} WHERE ${where.join(' AND ')} ORDER BY c.name COLLATE NOCASE LIMIT 2000`).bind(...args)),
+    all(db.prepare(`SELECT p.id, p.company_id, p.name, p.position, p.do_not_contact, ${PHONE} phone FROM contacts p WHERE p.former=0 AND p.${sub} ORDER BY p.is_main DESC, p.name`).bind(...subArgs)),
+    all(db.prepare(`SELECT * FROM monthly WHERE month<=? AND ${sub}`).bind(today().slice(0, 7), ...subArgs)),
+    all(db.prepare(`SELECT id, company_id, title, kind, due_date, description FROM tasks WHERE status='otevreny' AND ${sub} ORDER BY due_date`).bind(...subArgs)),
     all(db.prepare('SELECT DISTINCT region, industry FROM companies')),
   ]);
   const silent = Number(q.get('silent'));
   if (silent) { const limit = addDays(today(), -silent); rows = rows.filter((c) => !c.last_contact || c.last_contact.slice(0, 10) < limit); }
-  rows.forEach((c) => (c.share = share(c.total_parcels, c.our_parcels)));
+  const [byP, byM, byT] = [people, months, tasks].map((x) => Map.groupBy(x, (r) => r.company_id));
+  rows.forEach((c) => { c.contact = byP.get(c.id)?.[0] ?? null; c.perf = currentPerf(byM.get(c.id) ?? [], today()); c.tasks = byT.get(c.id) ?? []; });
   const uniq = (k) => [...new Set(facets.map((x) => x[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'cs'));
   return { scope, companies: rows, regions: uniq('region'), industries: uniq('industry') };
 }
@@ -121,14 +134,16 @@ async function companyCard(db, cid) {
   if (!c) throw new HttpError(404, 'Firma neexistuje.');
   delete c.search;
   const by = (table, order) => db.prepare(`SELECT * FROM ${table} WHERE company_id=? ORDER BY ${order}`).bind(cid);
-  const names = ['contacts', 'sites', 'pickups', 'yearly', 'carriers', 'agreements', 'activities', 'points', 'tasks', 'notes', 'documents', 'eshops', 'files', 'handovers', 'audit', 'observations'];
-  const order = ['former, is_main DESC, name', 'name', 'frequency', 'year DESC', 'parcels DESC', 'first_date', 'starts_at DESC', 'created_at, rowid', "status='otevreny' DESC, due_date", 'created_at DESC', 'valid_from DESC', 'name', 'created_at', 'created_at DESC', 'id DESC LIMIT 200', 'observed_at DESC'];
+  const names = ['contacts', 'sites', 'pickups', 'yearly', 'carriers', 'agreements', 'activities', 'points', 'tasks', 'notes', 'documents', 'eshops', 'files', 'handovers', 'audit', 'observations', 'monthly'];
+  const order = ['former, is_main DESC, name', 'name', 'frequency', 'year DESC', 'parcels DESC', 'first_date', 'starts_at DESC', 'created_at, rowid', "status='otevreny' DESC, due_date", 'created_at DESC', 'valid_from DESC', 'name', 'created_at', 'created_at DESC', 'id DESC LIMIT 200', 'observed_at DESC', 'month DESC'];
   const res = await db.batch([...names.map((n, i) => by(n, order[i])), db.prepare('SELECT h.* FROM contact_channels h JOIN contacts c ON c.id=h.contact_id WHERE c.company_id=? ORDER BY h.kind, h.position').bind(cid)]);
   const out = { company: c };
   names.forEach((n, i) => (out[n] = res[i].results));
   const channels = res[names.length].results;
   out.contacts.forEach((p) => { delete p.search; for (const h of channels) if (h.contact_id === p.id) p[h.kind] = p[h.kind] ? p[h.kind] + ', ' + h.value : h.value; });
   out.yearly.forEach((y) => (y.share = share(y.total_parcels, y.our_parcels)));
+  out.perf = currentPerf(out.monthly, today());
+  out.monthly.forEach((x) => (x.perf = perf(x.month, x.target, x.actual, x.actual_date)));
   out.audit.forEach((x) => (x.changes = JSON.parse(x.changes)));
   await withContacts(db, 'activity_contacts', 'activity_id', out.activities);
   await withContacts(db, 'agreement_contacts', 'agreement_id', out.agreements);
@@ -138,12 +153,12 @@ async function companyCard(db, cid) {
 
 /* ---------- jednání, úkoly, můj den ---------- */
 const ACT = 'SELECT a.id, a.company_id, a.agreement_id, a.type, a.status, a.department, a.lead_id, a.starts_at, a.place, a.topic, a.reached, a.outcome, a.version, c.name company FROM activities a JOIN companies c ON c.id=a.company_id';
-const TASK = 'SELECT t.*, c.name company, a.topic activity FROM tasks t JOIN companies c ON c.id=t.company_id LEFT JOIN activities a ON a.id=t.activity_id';
+const TASK = 'SELECT t.*, c.name company, a.topic activity, p.text point FROM tasks t JOIN companies c ON c.id=t.company_id LEFT JOIN activities a ON a.id=t.activity_id LEFT JOIN points p ON p.id=t.point_id';
 
 async function activityList(db, users, me, q) {
   await topUp(db);
   const { scope, ids } = await owners(db, users, me, q), where = ['c.archived=0'], args = [];
-  if (ids) { where.push(`(a.lead_id ${inList} OR c.owner_id ${inList})`); args.push(JSON.stringify(ids), JSON.stringify(ids)); }
+  if (ids) { where.push(`((a.lead_id ${inList}${me.role === 'obchodnik' ? " AND a.status='planovano'" : ''}) OR c.owner_id ${inList})`); args.push(JSON.stringify(ids), JSON.stringify(ids)); }
   if (q.get('from')) { where.push('a.starts_at>=?'); args.push(q.get('from')); }
   if (q.get('to')) { where.push('a.starts_at<?'); args.push(q.get('to')); }
   for (const k of ['status', 'type', 'department']) if (q.get(k)) { where.push(`a.${k}=?`); args.push(q.get(k)); }
@@ -151,9 +166,10 @@ async function activityList(db, users, me, q) {
   return { scope, activities: await withContacts(db, 'activity_contacts', 'activity_id', activities) };
 }
 
-async function activityDetail(db, aid) {
+async function activityDetail(db, users, me, aid) {
   const a = await db.prepare('SELECT a.*, c.name company FROM activities a JOIN companies c ON c.id=a.company_id WHERE a.id=?').bind(aid).first();
   if (!a) throw new HttpError(404, 'Jednání neexistuje.');
+  await mayOpen(db, users, me, a.company_id);
   return { activity: a, card: await companyCard(db, a.company_id) };
 }
 
@@ -184,7 +200,7 @@ async function dashboard(db, users, me, q) {
     .sort((x, y) => (x.last_contact ?? '').localeCompare(y.last_contact ?? ''));
   const returning = companies.filter((c) => c.return_date && c.return_date <= addDays(day, 7) && c.status !== 'zakaznik');
   await withContacts(db, 'activity_contacts', 'activity_id', meetings);
-  return { scope, today: day, tasks, meetings, unrecorded, docs, silent, returning, counts: { companies: companies.length, customers: companies.filter((c) => c.status === 'zakaznik').length } };
+  return { scope, today: day, tasks, meetings, unrecorded, docs, silent, returning, perf: sumPerf(companies.map((c) => c.perf)), counts: { companies: companies.length, customers: companies.filter((c) => c.status === 'zakaznik').length } };
 }
 
 /* ---------- košíky e-shopů ---------- */
@@ -270,13 +286,12 @@ async function market(db, users, me, q) {
   const acts = await all(db.prepare("SELECT lead_id, COUNT(*) n FROM activities WHERE status='probehlo' AND reached=1 AND starts_at>=? GROUP BY lead_id").bind(since));
   const late = await all(db.prepare("SELECT assignee_id, COUNT(*) n FROM tasks WHERE status='otevreny' AND due_date<? GROUP BY assignee_id").bind(day));
   const sum = (rows) => {
-    const cmp = rows.filter((c) => c.share.value != null), total = cmp.reduce((s, c) => s + c.total_parcels, 0), ours = cmp.reduce((s, c) => s + c.our_parcels, 0);
     return { count: rows.length, customers: rows.filter((c) => c.status === 'zakaznik').length, open: rows.filter((c) => ['potencialni', 'jednani'].includes(c.status)).length,
-      silent: rows.filter((c) => !c.last_contact || c.last_contact.slice(0, 10) < old).length, total, ours, share: total ? ours / total : null, unknown: rows.length - cmp.length };
+      silent: rows.filter((c) => !c.last_contact || c.last_contact.slice(0, 10) < old).length, size: rows.reduce((s, c) => s + (c.size_month ?? 0), 0), unknown: rows.filter((c) => c.size_month == null).length, ...sumPerf(rows.map((c) => c.perf)) };
   };
   const group = (key) => [...Map.groupBy(companies, (c) => c[key] || '')].map(([k, rows]) => ({ key: k, ...sum(rows) })).sort((x, y) => y.count - x.count);
   const people = [...Map.groupBy(companies, (c) => c.owner_id ?? '')].map(([k, rows]) => ({ key: k, ...sum(rows), contacts30: acts.find((x) => x.lead_id === k)?.n ?? 0, overdue: late.find((x) => x.assignee_id === k)?.n ?? 0 })).sort((x, y) => y.count - x.count);
-  return { scope, all: sum(companies), status: group('status'), region: group('region'), industry: group('industry'), size: group('size'), people, unassigned: companies.filter((c) => !c.owner_id) };
+  return { scope, all: sum(companies), status: group('status'), region: group('region'), industry: group('industry'), people, unassigned: companies.filter((c) => !c.owner_id) };
 }
 
 /* ---------- upozornění, hledání, správa ---------- */
@@ -292,26 +307,28 @@ async function notifications(db, me) {
   return { notifications: rows, unread: rows.filter((n) => !n.read_at).length };
 }
 
-async function search(db, text) {
+async function search(db, users, me, q) {
+  const text = q.get('q') ?? '', { ids } = await owners(db, users, me, new URLSearchParams(me.role === 'obchodnik' ? '' : 'scope=vse')), mine = ids ? `c.owner_id ${inList} AND` : '', own = ids ? [JSON.stringify(ids)] : [];
   const words = fold(text).split(/\s+/).filter(Boolean).slice(0, 6);
   if (!words.length || fold(text).trim().length < 2) return { companies: [], contacts: [] };
   const cond = (col) => words.map(() => `instr(${col}, ?)>0`).join(' AND '), glued = fold(text).replace(/\s/g, '');
   const [companies, contacts] = await Promise.all([
-    all(db.prepare(`SELECT c.id, c.name, c.ico, c.status FROM companies c WHERE (${cond('c.search')}) OR EXISTS (SELECT 1 FROM eshops e WHERE e.company_id=c.id AND instr(lower(e.name||' '||ifnull(e.url,'')), ?)>0) ORDER BY c.name LIMIT 8`).bind(...words, words.join(' '))),
-    all(db.prepare(`SELECT p.id, p.name, p.position, p.company_id, c.name company FROM contacts p JOIN companies c ON c.id=p.company_id WHERE (${cond('p.search')}) OR instr(p.search, ?)>0 ORDER BY p.former, p.name LIMIT 8`).bind(...words, glued)),
+    all(db.prepare(`SELECT c.id, c.name, c.ico, c.status, p.name contact, ${PHONE} phone FROM companies c LEFT JOIN contacts p ON p.id=(SELECT id FROM contacts x WHERE x.company_id=c.id AND x.former=0 ORDER BY x.is_main DESC, x.name LIMIT 1) WHERE ${mine} ((${cond('c.search')}) OR EXISTS (SELECT 1 FROM eshops e WHERE e.company_id=c.id AND instr(lower(e.name||' '||ifnull(e.url,'')), ?)>0)) ORDER BY c.name LIMIT 8`).bind(...own, ...words, words.join(' '))),
+    all(db.prepare(`SELECT p.id, p.name, p.position, p.company_id, c.name company, ${PHONE} phone FROM contacts p JOIN companies c ON c.id=p.company_id WHERE ${mine} ((${cond('p.search')}) OR instr(p.search, ?)>0) ORDER BY p.former, p.name LIMIT 8`).bind(...own, ...words, glued)),
   ]);
   return { companies, contacts };
 }
 
 async function admin(db) {
-  const [covers, audit, handovers, load] = await Promise.all([
+  const [covers, audit, handovers, load, unassigned] = await Promise.all([
     all(db.prepare('SELECT * FROM covers ORDER BY date_from DESC')),
     all(db.prepare('SELECT a.*, c.name company FROM audit a LEFT JOIN companies c ON c.id=a.company_id ORDER BY a.id DESC LIMIT 150')),
     all(db.prepare('SELECT h.*, c.name company FROM handovers h JOIN companies c ON c.id=h.company_id ORDER BY h.created_at DESC LIMIT 50')),
-    all(db.prepare('SELECT owner_id, COUNT(*) n FROM companies WHERE archived=0 GROUP BY owner_id')),
+    all(db.prepare('SELECT owner_id, COUNT(*) n, group_concat(id) ids FROM companies WHERE archived=0 GROUP BY owner_id')),
+    all(db.prepare('SELECT id, name, region, size_month FROM companies WHERE archived=0 AND owner_id IS NULL ORDER BY size_month DESC')),
   ]);
   audit.forEach((x) => (x.changes = JSON.parse(x.changes)));
-  return { covers, audit, handovers, load };
+  return { covers, audit, handovers, load, unassigned };
 }
 
 // Údaje o firmě z veřejného rejstříku ARES. Když neodpoví, vyplní se ručně.

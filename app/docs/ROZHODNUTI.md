@@ -8,6 +8,9 @@
 4. První verze je otevřená, uživatelské účty a přihlášení přijdou potom.
 5. Cloudflare Workers a D1. Soubory jsou dočasně v D1, protože úložiště R2 není v účtu zapnuté.
 6. Aplikace je na nice2meet.you už bez přihlášení, aby se dala zkoušet na skutečné adrese. DNS zůstává u Gransy, web dál poskytuje GitHub Pages.
+7. Hlavní metrikou jsou balíky za měsíc (cíl, skutečnost, plnění MTD). Velikost firmy se měří balíky za měsíc, ne počtem zaměstnanců.
+8. Obchodník vidí jen své firmy. Dokud není přihlášení, není to ochrana dat, protože uživatele jde přepnout.
+9. Upozornění jsou dočasně vypnutá.
 
 ## Převzato z AI specifikací
 
@@ -19,7 +22,7 @@ Pořadí v Můj den, pravidlo posledního kontaktu, druhy závazků (slíbili js
 |---|---|
 | II.1–II.9, III.1–III.8, IV.1, IV.2, IV.4–IV.7, IV.11 | Hotovo; nahrávky jen do 8 MB |
 | IV.3, VI.4–VI.6 Košíky | Částečně: ruční zápis a porovnání, chybí automatický sběr |
-| IV.9 Upozornění | Částečně: jen v aplikaci, neposílají se e-mailem ani do telefonu |
+| IV.9 Upozornění | Dočasně vypnuto (rozhodnutí 9) |
 | IV.10 Uživatelé a oprávnění | Částečně: role a nadřízení řídí pohled, práva se zatím nevynucují |
 | II.10 Interní systémy, IV.8 E-mail, telefon, WhatsApp, kalendář | Zatím ne |
 | VI.2 Mezinárodní skupina, VI.3 Rozložení zásilek | Zatím ne, zadání je odkládá |

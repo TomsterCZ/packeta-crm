@@ -39,7 +39,9 @@ test('IČO: druhá firma nevznikne a odkáže na existující (IV.5)', async () 
 test('rozsah: obchodník své, vedoucí tým, ředitelka celou strukturu (III.1)', async () => {
   const own = async (me, s) => new Set((await ok('companies' + (s ? '?scope=' + s : ''), { me })).companies.map((c) => c.owner_id));
   assert.ok(!(await own('mala')).has('benes')); assert.deepEqual([...(await own('kral'))].sort(), ['novakova', 'svoboda', 'urban']);
-  assert.ok((await own('dvorakova')).has('benes')); assert.ok((await own('mala', 'vse')).has(null));
+  assert.ok((await own('dvorakova')).has('benes')); assert.deepEqual([...(await own('mala', 'vse'))], ['mala'], 'obchodník cizí firmy nezobrazí');
+  const other = (await ok('companies?owner=benes', { me: 'kral' })).companies.length === 0 && (await ok('companies?scope=vse&owner=benes', { me: 'kral' })).companies[0];
+  assert.equal((await call('companies/' + other.id, { me: 'mala' })).status, 403); assert.equal((await ok('search?q=' + encodeURIComponent(other.name), { me: 'mala' })).companies.length, 0);
   assert.ok((await own('novakova')).has('svoboda'), 'zástup vidí firmy zastupovaného');
 });
 test('poslední kontakt: nezastižení a starší zápis ho neposunou', async () => {
@@ -68,7 +70,7 @@ test('předání převede otevřenou práci a zachová autory (II.9, IV.10)', as
   const [open, done, other] = [await task('novakova'), await task('novakova', 'splneny'), await task('dostalova')], body = { company_ids: [id], to_id: 'urban', reason: 'Změna regionu' };
   const p = await ok('handover', { me: 'kral', body: { ...body, preview: true } }); assert.equal(p.companies[0].tasks, 1); assert.equal((await ok('companies/' + id)).company.owner_id, 'novakova');
   assert.equal((await call('handover', { body: { ...body, reason: '' } })).status, 400);
-  await ok('handover', { me: 'kral', body }); const c = await ok('companies/' + id), who = (x) => c.tasks.find((t) => t.id === x.id).assignee_id;
+  await ok('handover', { me: 'kral', body }); const c = await ok('companies/' + id, { me: 'kral' }), who = (x) => c.tasks.find((t) => t.id === x.id).assignee_id;
   assert.equal(c.company.owner_id, 'urban'); assert.deepEqual([who(open), who(done), who(other)], ['urban', 'novakova', 'dostalova']);
   assert.equal(c.activities.find((x) => x.id === a.id).lead_id, 'novakova'); assert.equal(c.handovers[0].from_id, 'novakova'); assert.ok(c.audit.some((x) => x.action === 'predano'));
 });
@@ -83,6 +85,22 @@ test('údaje po letech, podíl a povinný zdroj celkového počtu (III.2)', asyn
   const id = await firm(), y = (o) => call('e/yearly', { body: { company_id: id, year: 2025, ...o } });
   assert.equal((await y({ total_parcels: 1000 })).data.field, 'total_source'); assert.equal((await y({ total_parcels: '10 000', total_source: 'odhad', our_parcels: 3500 })).status, 201); assert.equal((await y({})).status, 400);
   assert.equal((await y({ year: 2026, turnover: 5 })).status, 201); const c = await ok('companies/' + id); assert.equal(c.yearly.length, 2); assert.equal(c.yearly[1].share.value, 0.35);
+});
+test('balíky za měsíc: cíl, skutečnost a plnění k datu', async () => {
+  const id = await firm({ size_month: '4 000' }), day = today(), month = day.slice(0, 7), one = async () => (await ok('companies?q=' + (await ok('companies/' + id)).company.ico)).companies[0];
+  const prev = addDays(month + '-01', -1), put = (o) => call('e/monthly', { body: { company_id: id, ...o } });
+  assert.equal((await put({ month: prev.slice(0, 7), target: 900, actual: 990 })).status, 201);
+  let c = await one(); assert.equal(c.size_month, 4000); assert.equal(c.perf.target, 900, 'cíl se přenáší z minulého měsíce'); assert.equal(c.perf.value, null);
+  assert.equal((await ok('companies/' + id)).monthly[0].perf.value, 1.1, 'uzavřený měsíc se měří proti celému cíli');
+  const days = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).getUTCDate();
+  assert.equal((await put({ month, target: days * 100, actual: 50, actual_date: month + '-01' })).status, 201); c = await one(); assert.equal(c.perf.value, 0.5);
+  assert.equal((await put({ month, target: 1 })).status, 400); assert.equal((await put({ month: '2026-13', target: 1 })).status, 400); assert.equal((await put({ month: '2025-01' })).status, 400);
+  assert.equal((await put({ month: '2025-02', actual: 5, actual_date: '2025-03-01' })).status, 400);
+});
+test('seznam a hledání ukazují kontakt s telefonem, seznam jde filtrovat podle osoby', async () => {
+  const id = await firm(); await ok('e/contacts', { body: { company_id: id, name: 'Božena Testovací', telefon: '+420 601 222 333', is_main: true } });
+  for (const q of ['bozena', '601 222', '601222333']) { const r = (await ok('companies?q=' + encodeURIComponent(q))).companies; assert.deepEqual(r.map((c) => c.id), [id], q); assert.equal(r[0].contact.phone, '+420 601 222 333'); }
+  assert.equal((await ok('search?q=bozena')).contacts[0].phone, '+420 601 222 333');
 });
 test('historie změn a ochrana proti tichému přepsání (III.8)', async () => {
   const id = await firm(), p = (b) => call('e/companies/' + id, { method: 'PATCH', me: 'kral', body: b });
