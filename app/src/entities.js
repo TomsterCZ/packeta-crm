@@ -1,9 +1,12 @@
 // Obecné zakládání, úpravy a mazání záznamů s validací a historií změn.
 import { ENTITIES, ENUMS } from './schema.js';
-import { HttpError, bad, id, utc, today, addDays, fold, validDate, occurrences } from './lib.js';
+import { HttpError, bad, id, utc, today, addDays, fold, validDate } from './lib.js';
+import { parse, occurrences } from '../public/js/recurrence.js';
 
 const JUNCTION = { agreements: ['agreement_contacts', 'agreement_id'], activities: ['activity_contacts', 'activity_id'] };
 const HORIZON = 180;
+// Budoucí termíny, se kterými zatím nikdo nepracoval. Termín s úkolem, poznámkou, bodem nebo souborem se při změně dohody nemaže.
+const UNTOUCHED = `DELETE FROM activities WHERE agreement_id=? AND status='planovano' AND version=1 AND starts_at>=? AND NOT EXISTS (SELECT 1 FROM tasks x WHERE x.activity_id=activities.id) AND NOT EXISTS (SELECT 1 FROM notes x WHERE x.activity_id=activities.id) AND NOT EXISTS (SELECT 1 FROM points x WHERE x.activity_id=activities.id) AND NOT EXISTS (SELECT 1 FROM files x WHERE x.target='activities' AND x.target_id=activities.id)`;
 
 function clean(name, spec, v) {
   if (spec.type === 'bool') return v === true || v === 1 || v === '1' ? 1 : 0;
@@ -19,6 +22,7 @@ function clean(name, spec, v) {
   if (s.length > (spec.type === 'textarea' ? 50000 : 300)) err('text je příliš dlouhý.');
   if (spec.type === 'enum' && !Object.hasOwn(ENUMS[spec.options], s)) err('vyberte hodnotu ze seznamu.');
   if (spec.type === 'date' && !validDate(s)) err('zadejte platné datum.');
+  if (spec.type === 'recurrence' && !parse(s)) err('zadejte platné opakování.');
   if (spec.type === 'month' && !validDate(s + '-01')) err('zadejte měsíc ve tvaru RRRR-MM.');
   if (spec.type === 'time' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(s)) err('zadejte platný čas.');
   if (spec.type === 'datetime' && !(/^.{10}T([01]\d|2[0-3]):[0-5]\d$/.test(s) && validDate(s.slice(0, 10)))) err('zadejte platné datum a čas.');
@@ -61,7 +65,6 @@ function rules(name, r) {
   }
   if (name === 'eshops' && r.url && !/^https?:\/\//i.test(r.url)) r.url = 'https://' + r.url;
   if (name === 'documents') { range('valid_from', 'valid_to'); if (r.kind === 'akce' && !r.valid_to) bad('U dočasné akce vyplňte i konec platnosti.', { field: 'valid_to' }); }
-  if (name === 'agreements') range('first_date', 'last_date');
   if (name === 'covers') { range('date_from', 'date_to'); if (r.user_id === r.cover_id) bad('Zastupovat musí někdo jiný.', { field: 'cover_id' }); }
   if (name === 'pickups') range('time_from', 'time_to');
   if (name === 'monthly') {
@@ -208,7 +211,7 @@ export async function update(db, userId, name, rowId, body) {
   await db.batch(st);
   if (name === 'agreements') {
     // Nedotčené budoucí termíny se vytvoří znovu podle nové dohody; upravené zůstávají.
-    await db.prepare("DELETE FROM activities WHERE agreement_id=? AND status='planovano' AND version=1 AND starts_at>=?").bind(rowId, today()).run();
+    await db.prepare(UNTOUCHED).bind(rowId, today()).run();
     await generate(db, userId, row);
   }
   return rowId;
@@ -220,7 +223,7 @@ export async function remove(db, userId, name, rowId) {
   const old = await db.prepare(`SELECT * FROM ${name} WHERE id=?`).bind(rowId).first();
   if (!old) throw new HttpError(404, 'Záznam neexistuje.');
   const { search, ...keep } = old, st = [];
-  if (name === 'agreements') st.push(db.prepare("DELETE FROM activities WHERE agreement_id=? AND status='planovano' AND version=1 AND starts_at>=?").bind(rowId, today()));
+  if (name === 'agreements') st.push(db.prepare(UNTOUCHED).bind(rowId, today()));
   st.push(db.prepare('DELETE FROM file_chunks WHERE file_id IN (SELECT id FROM files WHERE target=? AND target_id=?)').bind(name, rowId),
     db.prepare('DELETE FROM files WHERE target=? AND target_id=?').bind(name, rowId),
     db.prepare(`DELETE FROM ${name} WHERE id=?`).bind(rowId),
@@ -232,7 +235,7 @@ export async function remove(db, userId, name, rowId) {
 export async function generate(db, userId, a) {
   const until = addDays(today(), HORIZON);
   const st = [db.prepare('UPDATE agreements SET generated_until=? WHERE id=?').bind(until, a.id)];
-  if (a.active) for (const day of occurrences(a, until)) {
+  if (a.active !== 0) for (const day of occurrences(a.frequency, a.first_date, until)) {
     if (day < today()) continue;
     const aid = id(), ts = utc();
     st.push(db.prepare("INSERT OR IGNORE INTO activities (id, company_id, agreement_id, occurrence, type, status, lead_id, starts_at, place, topic, created_by, created_at, updated_by, updated_at) VALUES (?,?,?,?,?,'planovano',?,?,?,?,?,?,?,?)")

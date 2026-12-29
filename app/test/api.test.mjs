@@ -5,6 +5,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { weekly } from '../public/js/recurrence.js';
 import { addDays, today, now } from '../src/lib.js';
 
 const cwd = new URL('..', import.meta.url).pathname.replaceAll('%20', ' '), dir = mkdtempSync(join(tmpdir(), 'crm-test-')), port = 8797, bin = join(cwd, 'node_modules/.bin/wrangler');
@@ -70,11 +71,14 @@ test('úkol: přepojení na jiné jednání, příloha a mazání osoby s histor
   assert.equal((await call('e/contacts/' + c.id, { method: 'DELETE' })).status, 409); assert.equal((await call('e/contacts/' + free.id, { method: 'DELETE' })).status, 200);
 });
 test('pravidelná schůzka vytvoří termíny a změna zachová upravené (IV.2)', async () => {
-  const id = await firm(), first = addDays(today(), 3), g = await ok('e/agreements', { body: { company_id: id, lead_id: 'novakova', topic: 'Porada', type: 'video', frequency: 'tyden', first_date: first, time: '10:00', active: true } });
+  const id = await firm(), first = addDays(today(), 3), g = await ok('e/agreements', { body: { company_id: id, lead_id: 'novakova', topic: 'Porada', type: 'video', frequency: weekly(first), first_date: first, time: '10:00' } });
   let a = (await ok('companies/' + id)).activities; assert.ok(a.length > 20 && a.every((x) => x.status === 'planovano'));
   const one = a.at(-1); assert.equal(one.starts_at, first + 'T10:00'); await ok('e/activities/' + one.id, { method: 'PATCH', body: { starts_at: first + 'T15:00' } });
   await ok('e/agreements/' + g.id, { method: 'PATCH', body: { time: '09:00' } });
   a = (await ok('companies/' + id)).activities; assert.equal(a.at(-1).starts_at, first + 'T15:00'); assert.equal(a.at(-2).starts_at.slice(11), '09:00'); assert.equal(new Set(a.map((x) => x.occurrence)).size, a.length);
+  const linked = a.at(-4); await ok('e/tasks', { body: { company_id: id, activity_id: linked.id, title: 'Připravit', kind: 'ukol', assignee_id: 'novakova', due_date: first } }); await ok('e/agreements/' + g.id, { method: 'PATCH', body: { frequency: 'FREQ=DAILY;INTERVAL=1' } });
+  a = (await ok('companies/' + id)).activities; assert.ok(a.length > 170); assert.ok(a.some((x) => x.id === linked.id), 'termín s úkolem se při změně nesmaže'); assert.equal(new Set(a.map((x) => x.occurrence)).size, a.length);
+  assert.equal((await call('e/agreements/' + g.id, { method: 'PATCH', body: { frequency: 'tyden' } })).status, 400);
 });
 test('předání převede otevřenou práci a zachová autory (II.9, IV.10)', async () => {
   const id = await firm(), a = await activity(id), task = (assignee_id, status) => ok('e/tasks', { body: { company_id: id, title: 'Ú', kind: 'slib', assignee_id, due_date: today(), status } });

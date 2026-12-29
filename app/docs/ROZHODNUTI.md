@@ -12,6 +12,7 @@
 8. Obchodník vidí jen své firmy. Dokud není přihlášení, není to ochrana dat, protože uživatele jde přepnout.
 9. Upozornění jsou dočasně vypnutá. Pole „Připomenout dne“ u úkolu je zrušené, sloupec v databázi zůstal prázdný.
 10. Karta firmy nemá záložky. Každá úprava existujícího záznamu se potvrzuje.
+11. Pravidelná schůzka nemá konec, ukončí ji až smazání. Opakování se ukládá jako RRULE, aby šlo později propojit s kalendářem.
 
 ## Převzato z AI specifikací
 

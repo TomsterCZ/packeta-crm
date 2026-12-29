@@ -1,5 +1,12 @@
 # Historie verzí
 
+## 0.6.0 – 29. 12. 2026
+
+- Pravidelné schůzky: chytré opakování po dnech, týdnech (s výběrem dnů), měsících (třeba poslední úterý) a letech, s náhledem nejbližších termínů. Pravidlo je uložené ve standardu RRULE.
+- Pravidelná schůzka platí, dokud ji někdo nesmaže; pole „Poslední termín“ a „Platí“ jsou zrušená.
+- Karta firmy: hlavní čísla a IČO jsou v profilu vlevo, řádek pod názvem zmizel. Kontaktní osoby a pravidelné schůzky jsou souhrnné řádky, pole se otevřou klepnutím.
+- Termín, ke kterému už patří úkol, poznámka, bod nebo soubor, změna nebo smazání dohody nesmaže.
+
 ## 0.5.0 – 29. 12. 2026
 
 - Karta firmy: všechna pole jsou stále otevřená k úpravě, bez tlačítek „Upravit“. Změna se po potvrzení rovnou uloží, zrušení nebo Esc vrátí původní hodnotu.

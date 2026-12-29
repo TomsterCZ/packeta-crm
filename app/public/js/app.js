@@ -1,5 +1,6 @@
 import { h, $, $$, S, api, save, diff, confirmChange, label, person, date, when, toast, modal, ask, openForm, submitting, upload, nowLocal, addDays, plural, stamp, control, read } from './ui.js';
 import * as V from './views.js';
+import * as R from './recurrence.js';
 
 const MENU = [['den', 'Můj den'], ['firmy', 'Firmy'], ['prilezitosti', 'Příležitosti'], ['kalendar', 'Kalendář'], ['jednani', 'Jednání'], ['ukoly', 'Úkoly'], ['kosiky', 'Košíky e-shopů'], ['trh', 'Výkon'], ['sprava', 'Správa'], ['o-aplikaci', 'O aplikaci']];
 const VIEWS = { ...V, 'o-aplikaci': V.oAplikaci }, main = $('#main');
@@ -15,8 +16,8 @@ async function render() {
   let out; try { out = known ? await view(r.params, ...r.args) : h`<h1>Stránka neexistuje</h1><p><a href="#/den">Přejít na Můj den</a></p>`; } catch (e) { out = h`<div class="card"><h1>Nepodařilo se načíst</h1><p>${e.message}</p><button class="btn" data-act="reload">Zkusit znovu</button></div>`; }
   if (mine !== turn) return;
   const typing = document.activeElement?.matches?.('.filters [name=q]') ? document.activeElement : null, text = typing?.value, caret = typing?.selectionStart;
-  const opened = r.path === lastPath ? $$('details', main).map((d) => [d.querySelector('summary').textContent.replace(/\d+/g, ''), d.open]) : [];
-  showTip(null); const y = r.path === lastPath ? scrollY : 0; main.className = r.page === 'o-aplikaci' ? 'full' : ''; main.innerHTML = String(out); $$('details', main).forEach((d) => { const i = opened.findIndex(([t]) => t === d.querySelector('summary').textContent.replace(/\d+/g, '')); if (i >= 0) d.open = opened.splice(i, 1)[0][1]; }); $$('.live textarea', main).forEach(grow); scrollTo(0, y);
+  const opened = r.path === lastPath ? $$('details', main).map((d) => [(d.dataset.key ?? d.querySelector('summary').textContent.replace(/\d+/g, '')), d.open]) : [];
+  showTip(null); const y = r.path === lastPath ? scrollY : 0; main.className = r.page === 'o-aplikaci' ? 'full' : ''; main.innerHTML = String(out); $$('details', main).forEach((d) => { const i = opened.findIndex(([t]) => t === (d.dataset.key ?? d.querySelector('summary').textContent.replace(/\d+/g, ''))); if (i >= 0) d.open = opened.splice(i, 1)[0][1]; }); $$('.live textarea', main).forEach(grow); scrollTo(0, y);
   if (r.path !== lastPath) { lastPath = r.path; if (r.page === 'firma' && r.args[1]) $('#s-' + CSS.escape(r.args[1]), main)?.scrollIntoView(); document.title = `${$('h1', main)?.textContent ?? 'O aplikaci'} — nice2meet.you`; if (mine > 1) main.focus({ preventScroll: true }); }
   // Uvnitř aplikace se vlastní menu původní stránky skryje, obsah zůstává beze změny.
   const f = $('iframe', main); f?.addEventListener('load', () => { const s = f.contentDocument.createElement('style'); s.textContent = 'aside.sidebar{display:none!important}main{margin-left:0!important}'; f.contentDocument.head.append(s); });
@@ -65,6 +66,7 @@ async function commitLive(box, el) {
   try {
     if (f.required && body[k] === '') { undo(); return toast(`${f.label}: pole nemůže být prázdné.`); }
     const today = S.meta.today; if (entity === 'monthly' && k === 'actual' && body.actual && row.month === today.slice(0, 7) && row.actual_date !== today) { body.actual_date = today; rows.push(['Skutečnost je ke dni', date(row.actual_date) || '–', date(today)]); }
+    if (entity === 'agreements' && k === 'first_date') { const v = R.rebase(row.frequency, row.first_date, body.first_date); if (v !== row.frequency) { body.frequency = v; rows.push(['Opakování', R.text(row.frequency), R.text(v)]); } }
     if (!(await confirmChange(rows, (k !== 'name' && row.name) || (k !== 'title' && row.title) || null))) return undo();
     if (id === 'new') await save(entity, null, { company_id: row.company_id, month: row.month, target: row.target, ...body }); else await save(entity, id, { ...body, version: row.version });
     toast('Uloženo.'); await render(); $(`[data-live=${entity}][data-id="${id}"][data-k=${k}] :is(input,select,textarea)`, main)?.focus({ preventScroll: true });
@@ -146,7 +148,7 @@ const ACTS = {
   async point(x) { openForm('points', { fixed: { company_id: x.company, activity_id: x.activity }, after: render }); },
   async add(x) {
     const fixed = x.company ? { company_id: x.company } : {}, ctx = { ...V.store.card, documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva'), carrier: [...new Set(V.store.card?.observations.flatMap((o) => o.offers.map((f) => f.carrier)) ?? [])] };
-    openForm(x.entity, { fixed, ctx, files: x.entity === 'documents', init: { year: +S.meta.today.slice(0, 4), month: S.meta.today.slice(0, 7), actual_date: S.meta.today, first_date: addDays(S.meta.today, 7), valid_from: S.meta.today, lead_id: S.me, date_from: S.meta.today, site_id: ctx.sites?.length === 1 ? ctx.sites[0].id : null, name: x.entity === 'eshops' ? ctx.company?.name : null, url: x.entity === 'eshops' ? ctx.company?.web : null }, after: refresh });
+    openForm(x.entity, { fixed, ctx, files: x.entity === 'documents', init: { year: +S.meta.today.slice(0, 4), month: S.meta.today.slice(0, 7), actual_date: S.meta.today, first_date: addDays(S.meta.today, 7), frequency: R.monthly(addDays(S.meta.today, 7))[0], valid_from: S.meta.today, lead_id: S.me, date_from: S.meta.today, site_id: ctx.sites?.length === 1 ? ctx.sites[0].id : null, name: x.entity === 'eshops' ? ctx.company?.name : null, url: x.entity === 'eshops' ? ctx.company?.web : null }, after: refresh });
   },
   async edit(x) {
     const row = find(x.entity, x.id), ctx = { ...V.store.card, ...(x.entity === 'companies' ? await lists() : {}), documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva' && d.id !== x.id) };

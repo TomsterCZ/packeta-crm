@@ -1,6 +1,7 @@
 // Vytvoří .seed.sql se SMYŠLENÝMI daty. POZOR: při spuštění smaže všechna data v cílové databázi.
 import { writeFileSync } from 'node:fs';
 import { addDays, today, fold } from '../src/lib.js';
+import { weekly, monthly } from '../public/js/recurrence.js';
 import { demoMonthly } from './demo-monthly.mjs';
 
 let s = 20261229;
@@ -83,7 +84,7 @@ names.forEach(([name, industry, owner, status], i) => {
   }
   if (status === 'zakaznik' && chance(0.5)) { const when = workday(-int(1, 30)); put('activities', { id: key('j'), company_id: cid, type: 'telefon', status: 'probehlo', department: 'zakaznicka', lead_id: 'dostalova', starts_at: `${when}T11:15`, topic: 'Dotaz na opožděný svoz', outcome: 'Vyřešeno, svoz proběhl o hodinu později.' }, 'dostalova', when); }
   if (chance(0.45)) put('activities', { id: key('j'), company_id: cid, type: pick(['osobni', 'video', 'telefon']), status: 'planovano', lead_id: owner, starts_at: `${workday(int(1, 20))}T${pick(['09:00', '11:00', '14:00'])}`, topic: pick(topics) }, owner, D(-3));
-  if (status === 'zakaznik' && chance(0.5)) { const g = key('p'), start = workday(int(2, 25)); put('agreements', { id: g, company_id: cid, lead_id: owner, topic: 'Pravidelná schůzka', type: pick(['osobni', 'video']), frequency: pick(['mesic', 'ctrnact', 'ctvrtleti']), first_date: start, time: '10:00', generated_until: day }, owner, since); raw('agreement_contacts', { agreement_id: g, contact_id: people[0] }); }
+  if (status === 'zakaznik' && chance(0.5)) { const g = key('p'), start = workday(int(2, 25)); put('agreements', { id: g, company_id: cid, lead_id: owner, topic: 'Pravidelná schůzka', type: pick(['osobni', 'video']), frequency: pick([monthly(start)[0], weekly(start, 2), monthly(start, 3)[0]]), first_date: start, time: '10:00', generated_until: day }, owner, since); raw('agreement_contacts', { agreement_id: g, contact_id: people[0] }); }
   if (chance(0.4)) put('notes', { id: key('n'), company_id: cid, text: pick(['Na jaře plánují nový sklad.', 'Zajímá je ekologické balení.', 'Se skladem se podařilo domluvit pozdější svoz.']) }, chance(0.3) ? 'dostalova' : owner, D(-int(1, 40)));
   if (['zakaznik', 'byvaly'].includes(status)) {
     const end = status === 'byvaly' ? D(-40) : chance(0.35) ? D(int(10, 58)) : D(int(120, 500)), doc = put('documents', { id: key('s'), company_id: cid, kind: 'smlouva', title: 'Rámcová smlouva o přepravě', valid_from: since, valid_to: end, terms: 'Smyšlené podmínky pro vyzkoušení.' }, owner, since);
