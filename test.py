@@ -7,8 +7,8 @@ d=html.fromstring(s)
 assert len(d.xpath('//section[contains(@class,"stage")]'))==13
 assert [i.get('id') for i in d.xpath('//section[contains(@class,"stage")]')]==[f'krok-{j}' for j in range(13)]
 assert len(d.xpath('//a[@data-chapter]'))==len(d.xpath('//article[@data-doc]'))==6
-assert len(d.xpath('//div[contains(@class,"cycle-ok")]'))==6
-assert len(d.xpath('//div[contains(@class,"flow")]'))==7
+assert len(d.xpath('//div[contains(@class,"cycle-ok")]'))==5
+assert len(d.xpath('//div[contains(@class,"flow")]'))==6
 assert not d.xpath('//a[@class="release"]|//div[@class="cycle-ok"]//a')
 assert d.xpath('//*[@id="krok-12"]//div[contains(@class,"cycle-node")]/text()')==['Aktuální funkční aplikace','Revize','Testování']
 assert not d.xpath('//*[@id="krok-12"]//*[@class="cycle-ok"]')
@@ -24,7 +24,8 @@ for paragraph in md.split('\n\n'):
         plain=re.sub(r'\*','',paragraph.removeprefix('- ')).strip()
         assert not plain or plain in d.text_content(),plain[:100]
 (p/'runtime.js').write_text(d.xpath('//script')[0].text_content())
-print('OK: 13 kroků, 6 úplných částí, 7 iterací, unikátní identifikátory.')
+print('OK: 13 kroků, 6 úplných částí, 6 iterací, unikátní identifikátory.')
 assert 'nice2meet.you' in d.findtext('.//title') and 'contenteditable' not in s and 'Upravit texty' not in s
-assert 'testovacích datech' in d.get_element_by_id('krok-6').text_content()
+assert d.get_element_by_id('krok-6').xpath('.//*[@class="step-body"]/*/text()') == ['Doplnění testovacích dat','Firmy, obchodníci, kontakty, jednání, úkoly.','Základní zadání pro další vývoj a testování.']
+assert not d.get_element_by_id('krok-6').xpath('.//svg')
 assert 'referenčními B2B CRM' in d.get_element_by_id('krok-9').text_content()
