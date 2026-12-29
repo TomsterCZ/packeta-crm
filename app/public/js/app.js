@@ -121,7 +121,7 @@ const ACTS = {
     const c = V.store.card?.company.id === x.company && route().page === 'firma' ? { ...V.store.card.company, perf: V.store.card.perf } : V.store.companies.find((r) => r.id === x.company), p = c.perf, [y, m] = p.month.split('-');
     openForm('monthly', { title: `${c.name}: objem za ${+m}/${y}`, row: p.row, fixed: p.row ? {} : { company_id: c.id, month: p.month }, init: { target: p.target, actual_date: S.meta.today }, after: render });
   },
-  async size(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: zásilky a segment`, row: c, only: ['size_month', 'segment_id'], after: render }); },
+  async size(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: zásilky a segment`, row: c, only: ['size_month', 'segment_id', 'segment_guess'], after: render }); },
   'seg-add'() { $('#segments tbody').insertAdjacentHTML('beforeend', String(V.segRow())); segFill(); $('#segments tr:last-child input').focus(); },
   'seg-del'(x, b) { b.closest('tr').remove(); segFill(); },
   async 'seg-save'() {

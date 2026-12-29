@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.14.1 – 29. 12. 2026
+
+- Segment může být označený jako odhad. V seznamu má pak čárkovaný okraj a vlnovku. Když obchodník zvolí jiný segment nebo zadá počet zásilek, označení zmizí.
+
 ## 0.14.0 – 29. 12. 2026
 
 - Segmenty firem podle počtu zásilek za měsíc: pod 300, 300 až 1 000, 1 000 až 10 000, 10 000 až 100 000 a od 100 000. Segment je sloupec i filtr v seznamu firem, je v Příležitostech, na kartě firmy, ve Výkonu a v PDF.

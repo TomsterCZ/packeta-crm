@@ -151,7 +151,7 @@ async function saveSegments(db, me, body) {
 /* ---------- firmy ---------- */
 /** Segment podle počtu zásilek; když ho neznáme, platí ručně zvolený. */
 const SEGMENT = 'CASE WHEN c.size_month IS NULL THEN c.segment_id ELSE (SELECT s.id FROM segments s WHERE s.min<=c.size_month ORDER BY s.min DESC LIMIT 1) END';
-const LIST = `SELECT ${SEGMENT} segment, c.segment_id, c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.service_level, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
+const LIST = `SELECT ${SEGMENT} segment, c.segment_id, (c.size_month IS NULL AND c.segment_id IS NOT NULL AND c.segment_guess) segment_guess, c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.service_level, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
   (SELECT MAX(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='probehlo' AND x.reached=1) last_contact,
   (SELECT MIN(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='planovano' AND x.starts_at>=?) next_meeting,
   (SELECT MIN(due_date) FROM tasks x WHERE x.company_id=c.id AND x.status='otevreny') next_task,

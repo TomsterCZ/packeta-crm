@@ -175,6 +175,8 @@ test('segmenty: podle počtu zásilek, ručně jen když ho neznáme, rozsahy v�
   for (const [size_month, want] of [[0, 'mikro'], [299, 'mikro'], [300, 'mala'], [999, 'mala'], [1000, 'stredni'], [9999, 'stredni'], [10000, 'velka'], [99999, 'velka'], [100000, 'nejvetsi']]) assert.equal(await seg(await firm({ size_month })), want, String(size_month));
   const id = await firm(), patch = (body) => call('e/companies/' + id, { method: 'PATCH', body }); assert.equal(await seg(id), null);
   assert.equal((await patch({ segment_id: 'velka' })).status, 200); assert.equal(await seg(id), 'velka'); assert.equal((await patch({ segment_id: 'neni' })).status, 400);
+  const guess = async () => (await ok('companies?segment=velka')).companies.find((c) => c.id === id)?.segment_guess;
+  await patch({ segment_guess: true }); assert.equal(await guess(), 1); await patch({ segment_id: 'mala' }); await patch({ segment_id: 'velka' }); assert.equal(await guess(), 0); await patch({ segment_id: 'velka', segment_guess: true }); await patch({ size_month: 20000 }); assert.equal(await guess(), 0); await patch({ size_month: null, segment_guess: false });
   const list = async (s) => (await ok('companies?segment=' + s)).companies.map((c) => c.id); assert.ok((await list('velka')).includes(id)); assert.ok(!(await list('nevime')).includes(id));
   await patch({ size_month: 500 }); assert.equal(await seg(id), 'mala'); await patch({ size_month: null }); assert.equal(await seg(id), 'velka');
   const all = (await ok('meta')).segments, cut = all.filter((s) => s.id !== 'velka');
