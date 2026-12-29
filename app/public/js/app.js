@@ -6,7 +6,7 @@ import { monthEnd } from './perf.js';
 import { hint } from './voice.js';
 import * as assistant from './assistant.js';
 
-const MENU = [['den', 'Můj den'], ['firmy', 'Firmy'], ['prilezitosti', 'Příležitosti'], ['kalendar', 'Kalendář'], ['jednani', 'Interakce'], ['ukoly', 'Úkoly'], ['trh', 'Výkon'], ['sprava', 'Správa'], ['o-aplikaci', 'O aplikaci']];
+const MENU = [['den', 'Můj den'], ['firmy', 'Firmy'], ['prilezitosti', 'Příležitosti'], ['kalendar', 'Kalendář'], ['jednani', 'Interakce'], ['ukoly', 'Úkoly'], ['smlouvy', 'Smlouvy'], ['trh', 'Výkon'], ['sprava', 'Správa'], ['o-aplikaci', 'O aplikaci']];
 const VIEWS = { ...V, 'o-aplikaci': V.oAplikaci }, main = $('#main');
 let turn = 0, lastPath = '';
 const LISTS = ['firmy', 'prilezitosti'];
@@ -249,6 +249,11 @@ const ACTS = {
   async add(x) {
     const fixed = x.company ? { company_id: x.company } : {}, ctx = { ...V.store.card, documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva'), kinds: ['Výdejní místo / box', 'Na adresu', 'Zahraničí', 'Vratky', 'Nadrozměrné'].filter((k) => !V.store.card?.mix.some((m) => m.kind === k)), carrier: [...new Set(V.store.card?.observations.flatMap((o) => o.offers.map((f) => f.carrier)) ?? [])] };
     openForm(x.entity, { fixed, ctx, files: x.entity === 'documents', init: { year: +S.meta.today.slice(0, 4), month: S.meta.today.slice(0, 7), actual_date: S.meta.today, first_date: addDays(S.meta.today, 7), frequency: x.entity === 'pickups' ? 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR' : R.weekly(addDays(S.meta.today, 7)), valid_from: S.meta.today, lead_id: S.me, manager_id: S.meta.team ? S.me : null, date_from: S.meta.today, site_id: ctx.sites?.length === 1 ? ctx.sites[0].id : null, name: x.entity === 'eshops' ? ctx.company?.name : null, url: x.entity === 'eshops' ? ctx.company?.web : null }, after: refresh });
+  },
+  /** Nová nebo navazující smlouva přímo z přehledu smluv. */
+  async contract(x) {
+    const c = V.store.contracts.find((r) => r.id === x.company), last = c.docs.find((d) => d.id === c.current), from = c.end && c.state !== 'budouci' && c.end >= S.meta.today ? addDays(c.end, 1) : S.meta.today;
+    openForm('documents', { title: `${last ? 'Navazující smlouva' : 'Nová smlouva'}: ${c.name}`, fixed: { company_id: c.id }, hide: ['parent_id'], init: { kind: 'smlouva', title: last?.title.replace(' (ukázka)', '') ?? 'Smlouva o spolupráci', valid_from: from, valid_to: addDays(`${+from.slice(0, 4) + 1}${from.slice(4)}`, -1) }, files: true, after: render });
   },
   async edit(x) {
     const row = find(x.entity, x.id), ctx = { ...V.store.card, ...(x.entity === 'companies' ? await lists() : {}), documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva' && d.id !== x.id) };

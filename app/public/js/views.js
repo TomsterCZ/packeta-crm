@@ -324,6 +324,33 @@ export async function kosiky(p) {
   <div class="half">${rows.map((e) => h`<section class="card"><div class="head"><h2>${firm(e.company_id + '/eshopy', e.name)}</h2>${status(e.company_status)}<div class="acts">${btn('observe', 'Zapsat kontrolu', { eshop: e.id, name: e.name, countries: e.countries ?? '' }, 'small')}</div></div>${e.latest.length ? e.latest.map((o) => obsRow(o)) : none('Zatím bez kontroly.')}</section>`)}</div>${!rows.length && none('Žádné e-shopy.')}`;
 }
 
+/* ---------- Smlouvy ---------- */
+const CONTRACT = { skoncila: ['Skončila', 'bad'], chybi: ['Chybí', 'bad'], konci: ['Brzy končí', 'warn'], budouci: ['Teprve začne', 'plan'], plati: ['Platí', 'ok'] };
+export async function smlouvy(p) {
+  const d = await api('contracts?' + qs({ scope: p.scope })), now = d.today, order = Object.keys(CONTRACT); store.contracts = d.rows; store.card = null;
+  const mine = d.rows.filter((r) => !p.owner || r.owner_id === p.owner), nofile = (r) => r.docs.some((x) => x.id === r.current && !x.files.length), count = (k) => mine.filter((r) => (k === 'soubor' ? nofile(r) : r.state === k)).length;
+  const rows = mine.filter((r) => !p.stav || (p.stav === 'soubor' ? nofile(r) : r.state === p.stav)).sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || (a.end ?? '9999').localeCompare(b.end ?? '9999') || a.name.localeCompare(b.name, 'cs'));
+  // Osa ukazuje rok zpět a dva roky dopředu, od začátku čtvrtletí.
+  const y = +now.slice(0, 4), q = Math.floor((+now.slice(5, 7) - 1) / 3), first = `${y - 1}-${String(q * 3 + 1).padStart(2, '0')}-01`, last = `${y + 2}${first.slice(4)}`, t0 = Date.parse(first), span = Date.parse(last) - t0, at = (day) => Math.max(0, Math.min(100, ((Date.parse(day) - t0) / span) * 100)), pos = (v) => v.toFixed(2);
+  const ticks = Array.from({ length: 12 }, (_, i) => { const m = q * 3 + i * 3, year = y - 1 + Math.floor(m / 12), mon = m % 12; return { x: at(`${year}-${String(mon + 1).padStart(2, '0')}-01`), text: `${mon + 1}/${String(year).slice(2)}`, year: mon === 0 }; });
+  const grid = h`${ticks.map((t) => h`<i class="tick ${t.year && 'year'}" style="left:${pos(t.x)}%"></i>`)}<i class="now" style="left:${pos(at(now))}%"></i>`;
+  const kind = (x, r) => (x.valid_from > now ? 'budouci' : x.valid_to && x.valid_to < now ? 'skoncila' : x.id === r.current && r.state === 'konci' ? 'konci' : 'plati'), term = (x) => `${date(x.valid_from)} – ${x.valid_to ? date(x.valid_to) : 'neurčito'}`;
+  const left = (r) => (r.state === 'chybi' ? h`<span class="muted">–</span>` : r.state === 'budouci' ? `od ${date(r.end)}` : !r.end ? 'na neurčito' : h`${date(r.end)}<div class="small ${r.state === 'skoncila' ? 'late' : 'muted'}">${r.days < 0 ? `před ${plural(-r.days, 'dnem', 'dny', 'dny')}` : r.days === 0 ? 'dnes' : `zbývá ${plural(r.days, 'den', 'dny', 'dní')}`}</div>`);
+  const tile = (k, name, cls) => h`<a class="stat ${p.stav === k && 'on'}" href="#/smlouvy?${qs({ ...p, stav: p.stav === k ? '' : k })}" ${p.stav === k && h`aria-current="true"`}><span>${name}</span><b class="${count(k) > 0 && cls}">${count(k)}</b></a>`;
+  const line = (r) => { const cur = r.docs.find((x) => x.id === r.current), shown = r.docs.filter((x) => x.valid_from < last && (!x.valid_to || x.valid_to >= first));
+    return h`<tr><td class="wide" data-s="${r.name}">${firm(r.id + '/dokumenty', h`<b>${r.name}</b>`)}<div class="small muted">${r.ico}${!rep() && r.owner_id && h` · ${initials(r.owner_id)}`}</div></td><td data-s="${order.indexOf(r.state)}"><span class="tag ${CONTRACT[r.state][1]}">${CONTRACT[r.state][0]}</span></td>
+      <td class="gantt" data-s="${cur?.valid_from}"><div class="track">${grid}${shown.map((x) => { const a = at(x.valid_from), b = x.valid_to ? at(x.valid_to) : 100; return h`<span class="span ${kind(x, r)} ${!x.valid_to && 'open'} has-tip" tabindex="0" role="img" aria-label="${x.title}, ${term(x)}" style="left:${pos(a)}%;width:${pos(Math.max(0.8, b - a))}%">${tip(h`<b>${x.title}</b><div>${term(x)}</div>`)}</span>`; })}${r.state === 'chybi' && h`<span class="hole">smlouva není zadaná</span>`}</div></td>
+      <td class="nowrap" data-s="${r.state === 'chybi' ? '' : r.end ?? '9999'}">${left(r)}</td><td>${cur ? (cur.files.length ? cur.files.map((f) => h`<a href="${API}files/${f.id}?nahled=1" target="_blank" rel="noopener" title="${f.name}">${/\.pdf$/i.test(f.name) ? 'PDF' : 'Soubor'}</a> `) : btn('attach', 'Přiložit', { target: 'documents', id: cur.id }, 'small')) : h`<span class="muted">–</span>`}</td>
+      <td>${['chybi', 'skoncila', 'konci'].includes(r.state) && btn('contract', r.state === 'chybi' ? 'Zadat' : 'Prodloužit', { company: r.id }, 'small')}</td></tr>`; };
+  const covered = mine.filter((r) => r.status === 'zakaznik'), good = covered.filter((r) => ['plati', 'konci'].includes(r.state)).length;
+  return h`${head('Smlouvy')}
+  <div class="stats">${tile('plati', 'Platí déle než 90 dní', 'good')}${tile('konci', 'Končí do 90 dní', 'soon')}${tile('skoncila', 'Skončila, není nová', 'late')}${tile('chybi', 'Chybí smlouva', 'late')}${tile('soubor', 'Bez souboru', 'soon')}<div class="stat"><span>Zákazníci s platnou smlouvou</span><b>${covered.length ? pct(good / covered.length) : '–'}</b><div class="small muted">${good} z ${covered.length}</div></div></div>
+  <form class="filters">${sel('stav', [...order.map((k) => [k, CONTRACT[k][0]]), ['soubor', 'Bez souboru']], p.stav, 'Stav smlouvy')}${!rep() && sel('owner', team().map((u) => [u.id, u.name]), p.owner, 'Obchodník')}</form>
+  <div class="card"><div class="legend small"><span><i class="k-plati"></i>Platí</span><span><i class="k-konci"></i>Končí do 90 dní</span><span><i class="k-skoncila"></i>Skončila</span><span><i class="k-budouci"></i>Teprve začne</span><span><i class="k-now"></i>Dnes</span></div>
+  ${rows.length ? table(['Firma', 'Stav', h`<div class="axis">${ticks.map((t) => h`<span class="${t.year && 'year'}" style="left:${pos(t.x)}%">${t.text}</span>`)}</div>`, 'Konec', 'Soubor', ''], rows.map(line), 'smlouvy') : none('Žádná smlouva neodpovídá filtru.')}</div>
+  <p class="muted small">Seznam obsahuje všechny zákazníky a firmy s platnou smlouvou. Navazující smlouvy se počítají jako jedno krytí, takže prodloužená smlouva už konec nehlásí.</p>`;
+}
+
 /* ---------- Výkon ---------- */
 export async function trh() {
   const d = await api('market'), a = d.all, rep = S.meta.users.find((u) => u.id === S.me)?.role === 'obchodnik';

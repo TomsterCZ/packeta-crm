@@ -1,5 +1,12 @@
 # Historie verzí
 
+## 0.18.0 – 30. 12. 2026
+
+- Nová stránka Smlouvy: časová osa platnosti u všech zákazníků, co brzy končí, co skončilo, kde smlouva chybí a kde není přiložený soubor. Prodloužení jde zadat rovnou odtud.
+- PDF se otevírá v prohlížeči, nemusí se stahovat.
+- Nejmenší segment se jmenuje Long tail.
+- Nová role CSO: vede manažery a vidí všechny jejich lidi a firmy.
+
 ## 0.17.0 – 30. 12. 2026
 
 - Naše zásilky a zásilky celé firmy jsou všude zřetelně oddělené. Celá firma je vždy odhad a má jistotu 30, 60 nebo 90 %.

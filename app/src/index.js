@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 import { ENTITIES, ENUMS } from './schema.js';
 import { HttpError, bad, id, utc, now, today, addDays, fold, share, compareOffers } from './lib.js';
 import { currentPerf, monthPerf, sumPerf, marketShare, sumShare } from '../public/js/perf.js';
+import { contractState } from '../public/js/contracts.js';
 import { register } from './register.js';
 import { assist } from './assistant.js';
 import { create, update, remove, topUp, auditStmt, notifyStmt } from './entities.js';
@@ -62,12 +63,13 @@ async function api(req, db, url, env) {
     if (r === 'activities' && a) return json(await activityDetail(db, users, me, a));
     if (r === 'activities') return json(await activityList(db, users, me, q));
     if (r === 'tasks') return json(await taskList(db, users, me, q));
+    if (r === 'contracts') return json(await contracts(db, users, me, q));
     if (r === 'eshops') return json(await eshopList(db, users, me, q));
     if (r === 'market') return json(await market(db, users, me, q));
     if (r === 'notifications') return json(await notifications(db, me));
     if (r === 'admin') return json(await admin(db, me, team));
     if (r === 'ares') return json(await ares(db, a, q.get('znovu')));
-    if (r === 'files' && a) return getFile(db, a);
+    if (r === 'files' && a) return getFile(db, a, q.get('nahled'));
   }
   if (r === 'e' && Object.hasOwn(ENTITIES, a ?? '')) {
     const body = m === 'POST' || m === 'PATCH' ? await readJson(req) : null;
@@ -457,11 +459,25 @@ async function addFile(req, db, me, q) {
   ]);
   return { id: fid };
 }
-async function getFile(db, fid) {
+/** Audit smluv: zákazníci a firmy s platnou smlouvou, u každé stav krytí a její smlouvy se soubory. */
+async function contracts(db, users, me, q) {
+  const { scope, companies } = await companyList(db, users, me, new URLSearchParams({ scope: q.get('scope') || 'vse' })), day = today(), J = JSON.stringify(companies.map((c) => c.id));
+  const [docs, files] = await Promise.all([
+    all(db.prepare("SELECT id, company_id, title, valid_from, valid_to FROM documents WHERE kind='smlouva' AND company_id IN (SELECT value FROM json_each(?)) ORDER BY valid_from").bind(J)),
+    all(db.prepare("SELECT f.id, f.target_id, f.name FROM files f JOIN documents d ON d.id=f.target_id WHERE f.target='documents' AND d.kind='smlouva' ORDER BY f.created_at")),
+  ]);
+  const byF = Map.groupBy(files, (f) => f.target_id), byC = Map.groupBy(docs, (d) => d.company_id);
+  const rows = companies.map((c) => { const mine = (byC.get(c.id) ?? []).map((d) => ({ ...d, files: byF.get(d.id) ?? [] })); return { id: c.id, name: c.name, ico: c.ico, status: c.status, owner_id: c.owner_id, docs: mine, ...contractState(mine, day) }; })
+    .filter((c) => c.status === 'zakaznik' || ['plati', 'konci', 'budouci'].includes(c.state));
+  return { scope, today: day, rows };
+}
+async function getFile(db, fid, view) {
   const file = await db.prepare('SELECT * FROM files WHERE id=?').bind(fid).first();
   if (!file) throw new HttpError(404, 'Soubor neexistuje.');
   const n = Math.ceil(file.size / CHUNK), parts = [];
   for (let i = 0; i < n; i++) parts.push(Buffer.from((await db.prepare('SELECT data FROM file_chunks WHERE file_id=? AND idx=?').bind(fid, i).first()).data, 'base64'));
-  // Vždy jako stažení, aby se nahraný obsah nemohl spustit pod adresou aplikace.
+  // Náhled v prohlížeči jen pro skutečné PDF.
+  if (view && parts[0]?.subarray(0, 5).toString('latin1') === '%PDF-') return new Response(Buffer.concat(parts), { headers: { 'content-type': 'application/pdf', 'x-content-type-options': 'nosniff', 'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`, 'cache-control': 'private, no-store' } });
+  // Jinak vždy jako stažení, aby se nahraný obsah nemohl spustit pod adresou aplikace.
   return new Response(Buffer.concat(parts), { headers: { 'content-type': 'application/octet-stream', 'x-content-type-options': 'nosniff', 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`, 'cache-control': 'private, no-store' } });
 }

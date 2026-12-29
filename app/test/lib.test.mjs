@@ -80,3 +80,10 @@ test('náš podíl: rozjetý měsíc se přepočte na celý, starý nebo chyběj
   for (const total of [null, 0]) assert.equal(marketShare([m('2026-11', 300, '2026-11-30')], '2026-12-15', total).value, null); assert.equal(marketShare([], '2026-12-15', 1000).value, null);
   assert.deepEqual(sumShare([{ value: 0.5, ours: 50, total: 100 }, { value: 0.1, ours: 90, total: 900 }, { value: null, ours: null, total: 5000 }]), { value: 0.14, count: 2 }); assert.equal(sumShare([]).value, null);
 });
+
+test('stav smlouvy: chybí, skončila, končí, navazuje, na neurčito, teprve začne', async () => {
+  const { contractState } = await import('../public/js/contracts.js'), day = '2026-12-30', st = (...docs) => { const r = contractState(docs.map(([valid_from, valid_to], i) => ({ id: i, valid_from, valid_to })), day); return [r.state, r.end, r.current]; };
+  assert.deepEqual(st(), ['chybi', null, null]); assert.deepEqual(st(['2025-01-01', '2026-12-29'], ['2024-01-01', '2024-12-31']), ['skoncila', '2026-12-29', 0]); assert.deepEqual(st(['2026-01-01', '2026-12-30']), ['konci', '2026-12-30', 0]);
+  assert.deepEqual(st(['2026-01-01', '2027-03-30']), ['konci', '2027-03-30', 0]); assert.deepEqual(st(['2026-01-01', '2027-03-31']), ['plati', '2027-03-31', 0]); assert.deepEqual(st(['2026-01-01', '2027-01-31'], ['2027-02-01', '2028-01-31']), ['plati', '2028-01-31', 0]);
+  assert.deepEqual(st(['2026-01-01', '2027-01-31'], ['2027-02-05', '2028-01-31']), ['konci', '2027-01-31', 0]); assert.deepEqual(st(['2026-01-01', null], ['2026-01-01', '2027-01-31']), ['plati', null, 0]); assert.deepEqual(st(['2027-02-01', null]), ['budouci', '2027-02-01', 0]);
+});

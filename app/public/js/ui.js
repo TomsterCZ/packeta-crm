@@ -86,8 +86,8 @@ document.addEventListener('change', (e) => {
   const { first, name } = box.dataset, v = R.rebase($('input[type=hidden]', box).value, first, s.value); box.dataset.first = s.value; box.innerHTML = String(recInner(v, s.value, name)); recDraw(box);
 }, true);
 
-/** Nabízejí se tři role; manažer jen do své úrovně. */
-const mayGive = (k) => ['obchodnik', 'vedouci', 'spravce'].includes(k) && giveable(k), giveable = (k) => !S.meta.team || k !== 'spravce' && (k !== 'vedeni' || S.meta.users.find((u) => u.id === S.me)?.role === 'vedeni');
+/** Nabízejí se čtyři role; manažer jen do své úrovně. */
+const mayGive = (k) => ['obchodnik', 'vedouci', 'vedeni', 'spravce'].includes(k) && giveable(k), giveable = (k) => !S.meta.team || k !== 'spravce' && (k !== 'vedeni' || S.meta.users.find((u) => u.id === S.me)?.role === 'vedeni');
 
 /** Mikrofon v rohu většího textového pole; obsluhuje ho voice.js. */
 export const MIC = h`<button type="button" class="mic" data-mic title="Nadiktovat" aria-label="Nadiktovat"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><i></i></button>`;
@@ -171,4 +171,4 @@ export async function upload(target, id, f) {
   if (f.size > 8 * 1024 * 1024) throw new Error(`${f.name}: soubor je větší než 8 MB. Ostatní údaje jsou uložené.`);
   return api(`files?target=${target}&id=${id}&name=${encodeURIComponent(f.name)}`, { method: 'POST', raw: true, body: f, headers: { 'content-type': f.type || 'application/octet-stream' } });
 }
-export const fileLinks = (files, target, id) => files.filter((f) => f.target === target && f.target_id === id).map((f) => h`<a class="small" href="${API}files/${f.id}" download>📎 ${f.name}</a> `);
+export const fileLinks = (files, target, id) => files.filter((f) => f.target === target && f.target_id === id).map((f) => h`<a class="small" href="${API}files/${f.id}${/\.pdf$/i.test(f.name) ? '?nahled=1' : ''}" ${/\.pdf$/i.test(f.name) ? h`target="_blank" rel="noopener"` : 'download'}>📎 ${f.name}</a> `);

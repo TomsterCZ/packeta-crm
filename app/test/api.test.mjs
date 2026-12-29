@@ -235,6 +235,14 @@ test('odhad celé firmy má jistotu 30, 60 nebo 90 %, nové číslo ji vynuluje'
   assert.equal((await patch({ size_month: 6000, size_certainty: '90' })).status, 200); assert.equal((await get()).size_certainty, '90'); await patch({ size_month: null }); assert.equal((await get()).size_certainty, null);
 });
 
+test('smlouvy: stav krytí, chybějící soubor a jen vlastní firmy obchodníka', async () => {
+  const id = await firm({ status: 'zakaznik' }), lead = await firm(), row = async (me) => (await ok('contracts', { me })).rows.find((r) => r.id === id); assert.equal((await row()).state, 'chybi'); assert.ok(!(await ok('contracts')).rows.some((r) => r.id === lead));
+  const d = await ok('e/documents', { body: { company_id: id, kind: 'smlouva', title: 'S', valid_from: addDays(today(), -300), valid_to: addDays(today(), 20) } }); let r = await row(); assert.deepEqual([r.state, r.days, r.current, r.docs[0].files.length], ['konci', 20, d.id, 0]);
+  await ok('e/documents', { body: { company_id: id, kind: 'cenik', title: 'C', valid_from: addDays(today(), 21) } }); assert.equal((await row()).state, 'konci'); await ok('e/documents', { body: { company_id: id, kind: 'smlouva', title: 'S2', valid_from: addDays(today(), 21), valid_to: addDays(today(), 400) } }); assert.equal((await row()).state, 'plati');
+  const put = async (name, body) => { const f = await (await fetch(`http://127.0.0.1:${port}/api/files?target=documents&id=${d.id}&name=${name}`, { method: 'POST', headers: { 'x-user-id': 'novakova' }, body })).json(); return (await fetch(`http://127.0.0.1:${port}/api/files/${f.id}?nahled=1`)).headers; };
+  assert.equal((await put('a.pdf', '%PDF-1.4 x')).get('content-type'), 'application/pdf'); assert.match((await put('b.pdf', '<script>1</script>')).get('content-disposition'), /^attachment/); assert.equal((await row()).docs[0].files.length, 2);
+});
+
 test('asistent odmítne prázdný a příliš dlouhý text', async () => {
   for (const text of [undefined, '  ', 'a'.repeat(2001)]) assert.equal((await call('assistant', { body: { text } })).status, 400);
 });
@@ -251,7 +259,7 @@ test('každá stránka se vykreslí pro každou roli', async () => {
     const plan = (await ok('companies/' + id)).activities.find((x) => x.status === 'planovano'), rich = (await ok('companies?scope=vse&status=zakaznik', { me: 'riha' })).companies[0].id;
     for (const me of ['novakova', 'kral', 'riha']) {
       U.S.me = me; U.S.meta = await U.api('meta');
-      const pages = [['den', {}], ['firmy', {}], ['prilezitosti', {}], ['kalendar', {}], ['jednani', {}], ['jednani', { status: 'planovano' }], ['jednani', {}, a.id], ['jednani', {}, plan.id], ['ukoly', {}], ['kosiky', {}], ['trh', {}], ...(me === 'novakova' ? [] : [['sprava', {}]])];
+      const pages = [['den', {}], ['firmy', {}], ['prilezitosti', {}], ['kalendar', {}], ['jednani', {}], ['jednani', { status: 'planovano' }], ['jednani', {}, a.id], ['jednani', {}, plan.id], ['ukoly', {}], ['smlouvy', {}], ['smlouvy', { stav: 'plati' }], ['kosiky', {}], ['trh', {}], ...(me === 'novakova' ? [] : [['sprava', {}]])];
       for (const firma of me === 'riha' ? [id, rich] : [id]) for (const tab of ['', 'objem', 'interakce', 'dokumenty', 'mista', 'eshopy', 'poznamky', 'historie']) pages.push(['firma', {}, firma, tab]);
       for (const [name, ...args] of pages) { const html = String(await V[name](...args).catch((e) => assert.fail(`${me} ${name} ${args.slice(1)}: ${e.stack}`))); assert.ok(html.length > 50); assert.doesNotMatch(html, /undefined|NaN|\[object/, `${me} ${name} ${args.slice(1)}`); }
       assert.ok(String(V.firmyPdf(V.store.companies)).length > 50);
