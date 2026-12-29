@@ -25,6 +25,6 @@ for paragraph in md.split('\n\n'):
         assert not plain or plain in d.text_content(),plain[:100]
 (p/'runtime.js').write_text(d.xpath('//script')[0].text_content())
 print('OK: 13 kroků, 6 úplných částí, 7 iterací, unikátní identifikátory.')
-assert 'B2B CRM' in d.findtext('.//title') and 'contenteditable' not in s and 'Upravit texty' not in s
+assert 'nice2meet.you' in d.findtext('.//title') and 'contenteditable' not in s and 'Upravit texty' not in s
 assert 'testovacích datech' in d.get_element_by_id('krok-6').text_content()
 assert 'referenčními B2B CRM' in d.get_element_by_id('krok-9').text_content()
