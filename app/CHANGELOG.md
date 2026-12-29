@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.14.5 – 29. 12. 2026
+
+- V přehledu firmy už není dlaždice Kontakt, kontaktní osoby jsou hned vedle.
+
 ## 0.14.4 – 29. 12. 2026
 
 - Web firmy a e-shopu se otevírá ikonou hned za adresou.
