@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>nice2meet.you — B2B CRM</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<aside id="side">
+  <a class="logo" href="#/den"><span role="img" aria-label="nice2meet.you"></span></a>
+  <button id="burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <div id="menu"><nav aria-label="Hlavní menu" id="nav"></nav>
+  <label class="who">Pracujete jako<select id="who"></select></label></div>
+</aside>
+<div id="shell">
+  <header id="top"><form id="search" role="search"><input type="search" id="q" placeholder="Hledat firmu, IČO, osobu, telefon…" aria-label="Hledat" autocomplete="off"><div id="hits" hidden></div></form>
+  <button type="button" id="bell" data-act="bell">Upozornění</button></header>
+  <main id="main" tabindex="-1"><p class="muted">Načítám…</p></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

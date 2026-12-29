@@ -1,0 +1,109 @@
+// Spustí skutečný lokální server s čistou databází a ověří pravidla ze zadání.
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn, execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { addDays, today, now } from '../src/lib.js';
+
+const cwd = new URL('..', import.meta.url).pathname.replaceAll('%20', ' '), dir = mkdtempSync(join(tmpdir(), 'crm-test-')), port = 8797, bin = join(cwd, 'node_modules/.bin/wrangler');
+const run = (...a) => execFileSync(bin, [...a, '--local', '--persist-to', dir], { cwd, stdio: 'pipe', env: { ...process.env, CI: '1' } });
+let server;
+async function call(path, { me = 'novakova', body, method, raw } = {}) {
+  const r = await fetch(`http://127.0.0.1:${port}/api/${path}`, { method: method ?? (body || raw ? 'POST' : 'GET'), headers: { 'x-user-id': me, ...(body && { 'content-type': 'application/json' }) }, body: raw ?? (body && JSON.stringify(body)) });
+  return { status: r.status, res: r, data: r.headers.get('content-type')?.includes('json') ? await r.json() : null };
+}
+const ok = async (...a) => { const r = await call(...a); assert.ok(r.status < 300, `${a[0]} → ${r.status} ${JSON.stringify(r.data)}`); return r.data; };
+let k = 0; const firm = async (o = {}, me) => (await ok('e/companies', { me, body: { ico: String(98000000 + ++k), name: 'Zkušební ' + k, status: 'jednani', owner_id: 'novakova', ...o } })).id;
+const activity = (company_id, o = {}) => ok('e/activities', { body: { company_id, type: 'telefon', status: 'probehlo', starts_at: now(), topic: 'Test', lead_id: 'novakova', ...o } });
+
+before(async () => {
+  run('d1', 'migrations', 'apply', 'nice2meet-crm');
+  execFileSync('node', ['scripts/seed.mjs'], { cwd }); run('d1', 'execute', 'nice2meet-crm', '--file', '.seed.sql');
+  server = spawn(bin, ['dev', '--port', String(port), '--persist-to', dir], { cwd, stdio: 'ignore', detached: true });
+  for (let i = 0; i < 80; i++) { try { if ((await fetch(`http://127.0.0.1:${port}/api/meta`)).ok) return; } catch {} await new Promise((r) => setTimeout(r, 500)); }
+  throw new Error('Server se nespustil.');
+}, { timeout: 120000 });
+after(() => { try { process.kill(-server.pid); } catch {} rmSync(dir, { recursive: true, force: true }); });
+
+test('všechny přehledy se načtou pro každou roli', async () => {
+  for (const me of ['novakova', 'kral', 'dvorakova', 'dostalova', 'riha']) for (const p of ['meta', 'dashboard', 'companies', 'companies?group=prilezitosti&silent=30', 'activities', `activities?from=${today()}&to=${addDays(today(), 30)}`, 'tasks?status=vse', 'eshops', 'market', 'notifications', 'admin', 'search?q=lipa']) await ok(p, { me });
+});
+test('IČO: druhá firma nevznikne a odkáže na existující (IV.5)', async () => {
+  const id = await firm({ ico: '97000001' }), r = await call('e/companies', { body: { ico: '97000001', name: 'Jiný název', status: 'potencialni' } });
+  assert.equal(r.status, 409); assert.equal(r.data.existing, id);
+  assert.equal((await ok('ares/97000001')).existing.id, id);
+  assert.equal((await call('e/companies', { body: { ico: '123', name: 'X', status: 'potencialni' } })).status, 400);
+});
+test('rozsah: obchodník své, vedoucí tým, ředitelka celou strukturu (III.1)', async () => {
+  const own = async (me, s) => new Set((await ok('companies' + (s ? '?scope=' + s : ''), { me })).companies.map((c) => c.owner_id));
+  assert.ok(!(await own('mala')).has('benes')); assert.deepEqual([...(await own('kral'))].sort(), ['novakova', 'svoboda', 'urban']);
+  assert.ok((await own('dvorakova')).has('benes')); assert.ok((await own('mala', 'vse')).has(null));
+  assert.ok((await own('novakova')).has('svoboda'), 'zástup vidí firmy zastupovaného');
+});
+test('poslední kontakt: nezastižení a starší zápis ho neposunou', async () => {
+  const id = await firm(), at = addDays(today(), -5) + 'T10:00';
+  await activity(id, { starts_at: at }); await activity(id, { starts_at: now(), reached: false }); await activity(id, { starts_at: addDays(today(), -9) + 'T10:00' });
+  assert.equal((await ok('companies?scope=vse&q=' + (await ok('companies/' + id)).company.ico)).companies[0].last_contact, at);
+});
+test('z bodu jednání vznikne úkol s dohledatelným původem (II.8)', async () => {
+  const id = await firm(), a = await activity(id, { points_text: '- První bod\n- Druhý bod' }), c = await ok('companies/' + id);
+  assert.deepEqual(c.points.map((p) => p.text), ['První bod', 'Druhý bod']);
+  const t = await ok('e/tasks', { body: { company_id: id, activity_id: a.id, point_id: c.points[0].id, title: 'Splnit', kind: 'slib', assignee_id: 'novakova', due_date: addDays(today(), -1) } });
+  assert.ok((await ok('notifications')).notifications.some((n) => n.task_id === t.id));
+  await ok('e/tasks/' + t.id, { method: 'PATCH', body: { status: 'splneny', result: 'Hotovo' } });
+  assert.ok(!(await ok('notifications')).notifications.some((n) => n.task_id === t.id), 'po splnění upomínka zmizí');
+  assert.equal((await ok('companies/' + id)).tasks[0].point_id, c.points[0].id);
+});
+test('pravidelná schůzka vytvoří termíny a změna zachová upravené (IV.2)', async () => {
+  const id = await firm(), first = addDays(today(), 3), g = await ok('e/agreements', { body: { company_id: id, lead_id: 'novakova', topic: 'Porada', type: 'video', frequency: 'tyden', first_date: first, time: '10:00', active: true } });
+  let a = (await ok('companies/' + id)).activities; assert.ok(a.length > 20 && a.every((x) => x.status === 'planovano'));
+  const one = a.at(-1); assert.equal(one.starts_at, first + 'T10:00'); await ok('e/activities/' + one.id, { method: 'PATCH', body: { starts_at: first + 'T15:00' } });
+  await ok('e/agreements/' + g.id, { method: 'PATCH', body: { time: '09:00' } });
+  a = (await ok('companies/' + id)).activities; assert.equal(a.at(-1).starts_at, first + 'T15:00'); assert.equal(a.at(-2).starts_at.slice(11), '09:00'); assert.equal(new Set(a.map((x) => x.occurrence)).size, a.length);
+});
+test('předání převede otevřenou práci a zachová autory (II.9, IV.10)', async () => {
+  const id = await firm(), a = await activity(id), task = (assignee_id, status) => ok('e/tasks', { body: { company_id: id, title: 'Ú', kind: 'slib', assignee_id, due_date: today(), status } });
+  const [open, done, other] = [await task('novakova'), await task('novakova', 'splneny'), await task('dostalova')], body = { company_ids: [id], to_id: 'urban', reason: 'Změna regionu' };
+  const p = await ok('handover', { me: 'kral', body: { ...body, preview: true } }); assert.equal(p.companies[0].tasks, 1); assert.equal((await ok('companies/' + id)).company.owner_id, 'novakova');
+  assert.equal((await call('handover', { body: { ...body, reason: '' } })).status, 400);
+  await ok('handover', { me: 'kral', body }); const c = await ok('companies/' + id), who = (x) => c.tasks.find((t) => t.id === x.id).assignee_id;
+  assert.equal(c.company.owner_id, 'urban'); assert.deepEqual([who(open), who(done), who(other)], ['urban', 'novakova', 'dostalova']);
+  assert.equal(c.activities.find((x) => x.id === a.id).lead_id, 'novakova'); assert.equal(c.handovers[0].from_id, 'novakova'); assert.ok(c.audit.some((x) => x.action === 'predano'));
+});
+test('košík: změna pořadí a ceny upozorní obchodníka s původní a novou hodnotou (IV.9)', async () => {
+  const id = await firm(), e = await ok('e/eshops', { body: { company_id: id, name: 'Shop', countries: 'CZ' } });
+  const obs = (d, offers, country = 'CZ') => ok('observations', { me: 'kral', body: { eshop_id: e.id, country, observed_at: addDays(today(), d) + 'T08:00', offers } }), my = { carrier: 'My', ours: true, price: 60 }, a = { carrier: 'A', price: '70,5' };
+  assert.equal((await obs(-9, [my, a])).changes.length, 0); assert.equal((await obs(-8, [a, my], 'SK')).changes.length, 0, 'jiná země se neporovnává');
+  assert.equal((await obs(-2, [{ ...a, price: 65 }, my])).changes.length, 2);
+  assert.ok((await ok('notifications')).notifications.some((n) => n.kind === 'kosik' && n.text.includes('70.5 CZK → 65 CZK') && n.text.includes('1. → 2.')));
+});
+test('údaje po letech, podíl a povinný zdroj celkového počtu (III.2)', async () => {
+  const id = await firm(), y = (o) => call('e/yearly', { body: { company_id: id, year: 2025, ...o } });
+  assert.equal((await y({ total_parcels: 1000 })).data.field, 'total_source'); assert.equal((await y({ total_parcels: '10 000', total_source: 'odhad', our_parcels: 3500 })).status, 201); assert.equal((await y({})).status, 400);
+  assert.equal((await y({ year: 2026, turnover: 5 })).status, 201); const c = await ok('companies/' + id); assert.equal(c.yearly.length, 2); assert.equal(c.yearly[1].share.value, 0.35);
+});
+test('historie změn a ochrana proti tichému přepsání (III.8)', async () => {
+  const id = await firm(), p = (b) => call('e/companies/' + id, { method: 'PATCH', me: 'kral', body: b });
+  assert.equal((await p({ name: 'Nové', version: 1 })).status, 200); assert.equal((await p({ name: 'Další', version: 1 })).status, 409);
+  const a = (await ok('companies/' + id)).audit[0]; assert.equal(a.user_id, 'kral'); assert.equal(a.changes.name[1], 'Nové');
+});
+test('záznam nejde navázat na jinou firmu', async () => {
+  const [a, b] = [await firm(), await firm()], j = await activity(a), c = await ok('e/contacts', { body: { company_id: a, name: 'Jan Test', telefon: '+420 600 111 222, 600 333 444' } });
+  assert.equal((await call('e/notes', { body: { company_id: b, activity_id: j.id, text: 'x' } })).status, 400);
+  assert.equal((await call('e/activities', { body: { company_id: b, type: 'telefon', status: 'probehlo', starts_at: now(), topic: 'T', lead_id: 'novakova', contacts: [c.id] } })).status, 400);
+  assert.ok((await ok('search?q=' + encodeURIComponent('600 333 444'))).contacts.some((x) => x.id === c.id));
+});
+test('soubor se vrátí beze změny a vždy jako stažení, velký se odmítne', async () => {
+  const id = await firm(), bytes = crypto.getRandomValues(new Uint8Array(65536)), big = new Uint8Array(2_000_000).map((_, i) => bytes[i % 65536] ^ (i >> 16));
+  const f = await ok(`files?target=companies&id=${id}&name=${encodeURIComponent('Smlouva č. 1.html')}`, { raw: big }), r = await call('files/' + f.id);
+  assert.deepEqual(new Uint8Array(await r.res.arrayBuffer()), big); assert.match(r.res.headers.get('content-disposition'), /^attachment/);
+  assert.equal((await call(`files?target=companies&id=${id}&name=x`, { raw: new Uint8Array(8 * 1024 * 1024 + 1) })).status, 413);
+});
+test('platnost dokumentů, smyčka nadřízených a neznámé adresy', async () => {
+  const id = await firm(), doc = (o) => call('e/documents', { body: { company_id: id, kind: 'cenik', title: 'C', valid_from: '2027-01-01', ...o } });
+  assert.equal((await doc({ valid_to: '2026-01-01' })).status, 400); assert.equal((await doc({ kind: 'akce' })).status, 400); assert.equal((await doc({ valid_from: '2027-02-30' })).status, 400); assert.equal((await doc()).status, 201);
+  assert.equal((await call('e/users/dvorakova', { method: 'PATCH', body: { manager_id: 'novakova' } })).status, 400); assert.equal((await call('e/users/mala', { method: 'PATCH', body: { active: false } })).status, 409);
+  assert.equal((await call('e/audit', { body: {} })).status, 404); assert.equal((await call('e/companies/' + id, { method: 'DELETE' })).status, 405);
+});

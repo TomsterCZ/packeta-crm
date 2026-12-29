@@ -1,0 +1,27 @@
+# Datový model
+
+Přesná podoba je v `migrations/`, názvy polí v češtině v `src/schema.js`.
+
+| Tabulka | Význam | Zadání |
+|---|---|---|
+| `users`, `covers` | Lidé, role, nadřízený; dočasný zástup | III.1, IV.10 |
+| `companies` | Firma, jedinečné IČO, stav, nejvýš jeden odpovědný obchodník (prázdné = nepřiřazeno) | III.1, III.2 |
+| `contacts`, `contact_channels` | Kontaktní osoby, libovolný počet spojení | III.3 |
+| `sites`, `pickups` | Sklady a pobočky, svozy ke konkrétnímu místu | III.2 |
+| `yearly` | Obrat, zásilky celkem (sdělené / odhad), naše zásilky a průměry za rok | III.2, IV.5 |
+| `carriers` | Konkurenční dopravci u firmy | IV.3 |
+| `agreements` | Dohoda o pravidelných schůzkách; vytváří termíny na 180 dní dopředu | III.4, IV.2 |
+| `activities`, `points` | Naplánovaná i proběhlá jednání, včetně kontaktů s podporou; hlavní body | III.4, IV.1, IV.4 |
+| `tasks` | Úkol s řešitelem a termínem, vazba na jednání a jeho bod | II.8, IV.9 |
+| `notes`, `files`, `file_chunks` | Poznámky, soubory do 8 MB | III.5, IV.6 |
+| `documents` | Smlouvy, přílohy, ceníky, akce s obdobím platnosti | III.6, IV.7 |
+| `eshops`, `observations`, `offers` | E-shop, kontrola košíku v zemi a čase, pořadí nabídek | III.7, VI.4–5 |
+| `handovers`, `audit`, `notifications` | Předání, historie změn, upozornění | III.8, IV.9–11 |
+
+## Výpočty
+
+- **Obchodní příležitost** je firma v jiném stavu než Zákazník. Samostatný záznam obchodu neexistuje.
+- **Poslední kontakt** je poslední proběhlé jednání, při kterém se spojení podařilo.
+- **Podíl** = naše zásilky / zásilky celkem za stejný rok. Neznámý celek znamená neurčený podíl; je-li naše číslo vyšší než celek, ukáže se rozpor. Souhrn počítá jen s firmami, u kterých známe obě čísla.
+- **Změna v košíku** se hledá proti předchozí kontrole stejného e-shopu a země.
+- Časy vzniku a úprav jsou v UTC, časy jednání a termíny v pražském čase.

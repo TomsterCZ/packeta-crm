@@ -1,0 +1,107 @@
+// Společné nástroje: bezpečné HTML, volání serveru, formátování, okna a formuláře.
+class Safe { constructor(s) { this.s = s; } toString() { return this.s; } }
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const part = (v) => (v instanceof Safe ? v.s : Array.isArray(v) ? v.map(part).join('') : v == null || v === false || v === true ? '' : String(v).replace(/[&<>"']/g, (c) => ESC[c]));
+/** Šablona HTML: všechny vložené hodnoty se automaticky ošetří. */
+export const h = (s, ...v) => new Safe(s.reduce((a, x, i) => a + x + (i < v.length ? part(v[i]) : ''), ''));
+export const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
+export const S = { meta: null, me: localStorage.getItem('crm-kdo') };
+
+export async function api(path, o = {}) {
+  const headers = { 'x-user-id': S.me ?? '', ...o.headers };
+  if (o.body && !o.raw) { headers['content-type'] = 'application/json'; o.body = JSON.stringify(o.body); }
+  let r; try { r = await fetch('/api/' + path, { method: o.method ?? (o.body ? 'POST' : 'GET'), headers, body: o.body }); } catch { throw new Error('Server neodpovídá. Zkontrolujte připojení, vyplněné údaje zůstaly zachované.'); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(d.error ?? 'Požadavek se nepodařil.'), d, { status: r.status });
+  return d;
+}
+export const save = (entity, id, body) => api(`e/${entity}${id ? '/' + id : ''}`, { method: id ? 'PATCH' : 'POST', body });
+
+export const label = (list, k) => (k == null || k === '' ? '' : S.meta.enums[list]?.[k] ?? k);
+export const person = (id) => S.meta.users.find((u) => u.id === id)?.name ?? '';
+export const num = (n) => (n == null ? '–' : n.toLocaleString('cs-CZ'));
+export const pct = (n) => (n == null ? '–' : (n * 100).toLocaleString('cs-CZ', { maximumFractionDigits: 0 }) + ' %');
+export const date = (d) => { if (!d) return ''; const [y, m, x] = d.slice(0, 10).split('-'); return `${+x}. ${+m}. ${y}`; };
+export const when = (d) => (d ? `${date(d)} ${d.slice(11, 16)}` : '');
+/** Čas uložený v UTC (vznik a úprava záznamu) v místním čase. */
+export const stamp = (d) => (d ? new Date(d).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+export const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+export const ago = (d) => { if (!d) return 'zatím nikdy'; const n = Math.round((Date.parse(S.meta.today) - Date.parse(d.slice(0, 10))) / 864e5); return n <= 0 ? 'dnes' : n === 1 ? 'včera' : `před ${n} dny`; };
+export const nowLocal = () => new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Prague' }).slice(0, 16).replace(' ', 'T');
+export const status = (s) => h`<span class="tag ${s}">${label('status', s)}</span>`;
+export const url = (u, text) => (/^https?:\/\//i.test(u ?? '') ? h`<a href="${u}" target="_blank" rel="noopener noreferrer">${text ?? u}</a>` : u);
+export const plural = (n, a, b, c) => `${num(n)} ${n === 1 ? a : n > 1 && n < 5 ? b : c}`;
+
+let timer;
+export function toast(text) { const t = $('#toast'); t.textContent = text; t.className = 'on'; clearTimeout(timer); timer = setTimeout(() => (t.className = ''), 3500); }
+
+export function modal(content) {
+  const d = document.createElement('dialog'); d.innerHTML = String(content); document.body.append(d);
+  d.addEventListener('close', () => d.remove()); d.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) d.close(); });
+  d.showModal(); return d;
+}
+const foot = (text) => h`<p class="err" role="alert" hidden></p><div class="foot"><button type="button" class="btn" data-close>Zrušit</button><button class="btn main">${text}</button></div>`;
+
+/** Okno s potvrzením; vrací text (nebo true), při zrušení null. */
+export const ask = (title, text, { button = 'Potvrdit', input, required } = {}) => new Promise((done) => {
+  const d = modal(h`<form><h2>${title}</h2><p>${text}</p>${input && h`<label class="field">${input}<textarea name="t" ${required && 'required'}></textarea></label>`}${foot(button)}</form>`);
+  let out = null; d.addEventListener('close', () => done(out));
+  $('form', d).addEventListener('submit', (e) => { e.preventDefault(); out = input ? e.target.t.value : true; d.close(); });
+});
+
+export function control(name, f, v, ctx = {}) {
+  const req = f.required && 'required', opt = (list) => h`<option value="">–</option>${list.map(([k, t]) => h`<option value="${k}" ${String(k) === String(v ?? '') && 'selected'}>${t}</option>`)}`;
+  if (f.type === 'bool') return h`<label class="field check"><input type="checkbox" name="${name}" ${v && 'checked'}>${f.label}</label>`;
+  if (f.type === 'contacts') return h`<div class="field wide">${f.label}<div class="picks">${ctx.contacts?.length ? ctx.contacts.filter((c) => !c.former || v?.includes(c.id)).map((c) => h`<label><input type="checkbox" name="contacts" value="${c.id}" ${v?.includes(c.id) && 'checked'}>${c.name}${c.do_not_contact ? ' (nepřeje si kontakt)' : ''}</label>`) : h`<span class="muted">Firma zatím nemá kontaktní osoby.</span>`}</div></div>`;
+  let el;
+  if (f.type === 'textarea') el = h`<textarea name="${name}" ${req}>${v}</textarea>`;
+  else if (f.type === 'enum') el = h`<select name="${name}" ${req}>${opt(Object.entries(S.meta.enums[f.options]))}</select>`;
+  else if (f.type === 'user') el = h`<select name="${name}" ${req}>${opt(S.meta.users.filter((u) => u.active || u.id === v).map((u) => [u.id, u.name]))}</select>`;
+  else if (f.type === 'ref') el = h`<select name="${name}" ${req}>${opt((ctx[f.table] ?? []).map((r) => [r.id, r.name ?? r.title]))}</select>`;
+  else { const type = { date: 'date', time: 'time', datetime: 'datetime-local' }[f.type] ?? 'text', list = f.suggest && ctx[f.suggest]?.length ? 'dl-' + name : null;
+    el = h`<input type="${type}" name="${name}" value="${v}" ${req} ${['int', 'number'].includes(f.type) && 'inputmode="decimal"'} ${list && h`list="${list}"`}>${list && h`<datalist id="${list}">${ctx[f.suggest].map((x) => h`<option value="${x}">`)}</datalist>`}`; }
+  return h`<label class="field ${f.type === 'textarea' ? 'wide' : ''}"><span>${f.label}${f.required && h` <em>*</em>`}</span>${el}</label>`;
+}
+
+export function read(form, fields) {
+  const b = {};
+  for (const [k, f] of Object.entries(fields)) {
+    if (f.type === 'contacts') { if ($('.picks', form)) b[k] = $$('input[name=contacts]:checked', form).map((x) => x.value); continue; }
+    const el = form.elements[k]; if (el) b[k] = f.type === 'bool' ? el.checked : el.value;
+  }
+  return b;
+}
+
+export function submitting(d, fn) {
+  $('form', d).addEventListener('submit', async (e) => {
+    e.preventDefault(); const b = $('.btn.main', d), er = $('.err', d); b.disabled = true; er.hidden = true;
+    try { await fn(e.target); d.close(); } catch (x) {
+      er.textContent = x.message; if (x.existing) er.insertAdjacentHTML('beforeend', String(h` <a href="#/firma/${x.existing}" data-close>Otevřít její kartu</a>`));
+      er.hidden = false; b.disabled = false; const f = x.field && e.target.elements[x.field]; f?.focus?.();
+    }
+  });
+}
+
+/** Formulář podle popisu ze serveru. only/hide omezí pole, fixed se odešle beze změny. */
+export function openForm(entity, { row, init = {}, fixed = {}, only, hide = [], ctx = {}, title, files, after }) {
+  const spec = S.meta.entities[entity], edit = !!row, vals = { ...init, ...row };
+  const fields = Object.fromEntries(Object.entries(spec.fields).filter(([k, f]) => !f.hidden && !(k in fixed) && !hide.includes(k) && (!only || only.includes(k)) && !(edit && (f.fixed || f.createOnly))));
+  const val = (k, f) => (k in vals ? (f.type === 'contacts' ? vals[k]?.map((c) => c.id ?? c) : vals[k]) : edit ? null : f.default);
+  const d = modal(h`<form><h2>${title ?? (edit ? 'Upravit: ' : 'Přidat: ') + spec.label.toLowerCase()}</h2><div class="fields">${Object.entries(fields).map(([k, f]) => control(k, f, val(k, f), ctx))}
+    ${files && h`<label class="field wide">Přiložit soubory (nejvýš 8 MB každý)<input type="file" name="_files" multiple></label>`}</div>${foot('Uložit')}</form>`);
+  let id = row?.id; // při chybě nahrávání se záznam nezaloží podruhé
+  submitting(d, async (form) => {
+    const body = { ...read(form, fields), ...fixed };
+    if (edit) body.version = row.version;
+    if (edit || !id) id = (await save(entity, edit ? id : null, body)).id;
+    const left = [...(form.elements._files?.files ?? [])];
+    for (const f of left) if (!f.sent) { await upload(entity, id, f); f.sent = true; }
+    toast('Uloženo.'); await after?.(id);
+  });
+  return d;
+}
+export async function upload(target, id, f) {
+  if (f.size > 8 * 1024 * 1024) throw new Error(`${f.name}: soubor je větší než 8 MB. Ostatní údaje jsou uložené.`);
+  return api(`files?target=${target}&id=${id}&name=${encodeURIComponent(f.name)}`, { method: 'POST', raw: true, body: f, headers: { 'content-type': f.type || 'application/octet-stream' } });
+}
+export const fileLinks = (files, target, id) => files.filter((f) => f.target === target && f.target_id === id).map((f) => h`<a class="small" href="/api/files/${f.id}" download>📎 ${f.name}</a> `);

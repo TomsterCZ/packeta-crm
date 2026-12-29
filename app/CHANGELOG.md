@@ -1,0 +1,13 @@
+# Historie verzí
+
+## 0.1.0 – 29. 12. 2026
+
+První verze aplikace, otevřená bez přihlášení, se smyšlenými daty.
+
+- Levé menu: Můj den, Firmy, Příležitosti, Kalendář, Jednání, Úkoly, Košíky e-shopů, Trh a tým, Správa, O aplikaci.
+- Karta firmy: profil, kontakty, místa a svozy, údaje po letech s podílem, konkurence, dokumenty s platností, e-shopy, historie, změny.
+- Založení firmy podle IČO s kontrolou existence a doplněním z rejstříku ARES.
+- Pravidelné schůzky, zápis jednání s body, úkoly navázané na bod, upomínky v aplikaci.
+- Předání jedné i více firem včetně otevřené práce, dočasný zástup.
+- Ruční kontroly košíku s porovnáním a upozorněním na změnu.
+- Historie změn u všech záznamů.

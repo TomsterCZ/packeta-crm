@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nice2meet-crm",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "nice2meet-crm", "database_id": "112d9258-6a92-4680-a79b-fdfd9737c43a", "migrations_dir": "migrations" }
+  ],
+  "observability": { "enabled": true }
+}

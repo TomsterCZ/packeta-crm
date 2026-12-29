@@ -1,0 +1,25 @@
+# Rozhodnutí a pokrytí zadání
+
+## Rozhodnutí (29. 12. 2026)
+
+1. Hlavní zadání je výchozí produktová specifikace. AI specifikace jsou jen zdroj nápadů, při rozporu platí hlavní zadání.
+2. Aplikace má menu v levém panelu, dosavadní web je poslední položka „O aplikaci“. Jazyk je čeština.
+3. Obchodní příležitosti jsou firmy, které neobsluhujeme nebo s nimi nemáme smlouvu, přiřazené obchodníkovi.
+4. První verze je otevřená, uživatelské účty a přihlášení přijdou potom.
+5. Cloudflare Workers a D1. Soubory jsou dočasně v D1, protože úložiště R2 není v účtu zapnuté.
+
+## Převzato z AI specifikací
+
+Pořadí v Můj den, pravidlo posledního kontaktu, druhy závazků (slíbili jsme / čekáme), doplnění z ARES, náhled před předáním, zástup, bývalý kontakt, zákaz oslovování.
+
+## Pokrytí výchozí specifikace
+
+| Bod | Stav ve verzi 0.1 |
+|---|---|
+| II.1–II.9, III.1–III.8, IV.1, IV.2, IV.4–IV.7, IV.11 | Hotovo; nahrávky jen do 8 MB |
+| IV.3, VI.4–VI.6 Košíky | Částečně: ruční zápis a porovnání, chybí automatický sběr |
+| IV.9 Upozornění | Částečně: jen v aplikaci, neposílají se e-mailem ani do telefonu |
+| IV.10 Uživatelé a oprávnění | Částečně: role a nadřízení řídí pohled, práva se zatím nevynucují |
+| II.10 Interní systémy, IV.8 E-mail, telefon, WhatsApp, kalendář | Zatím ne |
+| VI.2 Mezinárodní skupina, VI.3 Rozložení zásilek | Zatím ne, zadání je odkládá |
+| VI.7 Seskupení zpráv | Otevřené; zatím jeden zápis za celou konverzaci |
