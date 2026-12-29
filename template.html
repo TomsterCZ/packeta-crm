@@ -121,7 +121,7 @@ main .page{padding-block:clamp(30px,4vw,58px) 52px}
 .page .chapter-link:after{content:"↗";grid-column:3;grid-row:1;color:var(--orange);font-size:14px;text-align:right}
 .page .chapter-link>span:nth-child(2){column-gap:8px}
 .page .chapter-link>span:nth-child(2)>strong{flex-basis:256px}
-.page .step-body a.artifact{border-color:#ed791c;background:#ffebd7;color:#9a4108}
+.page .step-body span.artifact{border-color:#ed791c;background:#ffebd7;color:#9a4108}
 .page .stage.finish .step-body{grid-column:2;grid-row:1;align-self:center}
 .page .stage.finish .step-marker{grid-column:1;grid-row:1}
 .page .stage.finish{padding-block:17px 9px}
@@ -194,20 +194,12 @@ aside.sidebar{background:#1c191a}
 <div class="method" aria-label="Projektový plán">
 <!--STAGES-->
 </div></div></main>
-<dialog class="reader" id="final-spec" aria-labelledby="final-title">
-<div class="reader-bar"><strong>nice2meet.you</strong><button id="back-map">← Zpět na mapu</button></div>
-<article class="doc-chapter final-copy"><h1 id="final-title">Ucelená verze produktové specifikace</h1><p>Dokument bude k dispozici po dokončení revize v bodě 4.</p></article>
-</dialog>
 <dialog class="reader" id="reader" aria-label="Výchozí produktová specifikace">
 <div class="reader-bar"><strong>Výchozí produktová specifikace</strong><button type="button" id="close-reader" aria-label="Zavřít dokument">Zavřít ×</button></div>
 <div class="reader-layout"><nav class="reader-nav" aria-label="Části"><!--TABS--></nav><div class="reader-content">
 <!--DOCS-->
 <div class="reader-paging"><button type="button" id="prev">← Předchozí část</button><button type="button" id="next">Další část →</button></div></div></div></dialog>
 <style>
-.artifact{text-decoration:none}
-.artifact:after{content:"↗"}
-.artifact:hover{text-decoration:underline}
-.final-copy{max-width:850px;margin:7vh auto;padding:0 24px}
 #reader .reader-bar{flex-wrap:wrap;gap:8px 14px}
 #reader .reader-bar button{font-size:14px}
 .reader .doc-chapter :is(p,li,h1,h3),.preview-copy>span,.page .step-body p{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -244,24 +236,7 @@ function showChapter(n, focus=true){
 function go(n){history.pushState(null,'','#cast-'+n);showChapter(n)}
 function closeReader(){if(reader.open)reader.close();document.body.style.overflow='';if(lastTrigger)lastTrigger.focus({preventScroll:true})}
 function goAbout(){history.pushState(null,'','#about');closeReader()}
-const finalSpec=document.getElementById('final-spec');
-function returnToMap(){
- history.pushState(null,'','#krok-4');
- finalSpec.close();document.body.style.overflow='';
- document.querySelector('.artifact').focus({preventScroll:true});
-}
-if(finalSpec){
- document.getElementById('back-map').onclick=returnToMap;
- finalSpec.addEventListener('cancel',e=>{e.preventDefault();returnToMap()});
-
-}
 function followHash(){
- if(finalSpec?.open&&location.hash!=='#ucelena-specifikace'){finalSpec.close();document.body.style.overflow=''}
- if(finalSpec&&location.hash==='#ucelena-specifikace'){
-  closeReader();
-  if(!finalSpec.open)finalSpec.showModal();
-  document.body.style.overflow='hidden';return;
- }
   const match=location.hash.match(/^#(?:cast|kapitola)-([1-6])$/);
   if(match)showChapter(Number(match[1]),false);else closeReader()
 }
