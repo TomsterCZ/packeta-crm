@@ -46,7 +46,7 @@ export const ENTITIES = {
     name: t('Jméno', R), position: t('Funkce ve firmě'), decision_role: en('Role při rozhodování', 'decision_role'),
     telefon: t('Telefony (oddělte čárkou)', { channel: true }), email: t('E-maily (oddělte čárkou)', { channel: true }),
     whatsapp: t('WhatsApp', { channel: true }), jine: t('Jiné spojení', { channel: true }),
-    is_main: bool('Hlavní kontakt'), former: bool('Ve firmě už nepracuje'), do_not_contact: bool('Nepřeje si být kontaktována'), note: area('Poznámka'),
+    is_main: bool('Preferovaný kontakt'), former: bool('Ve firmě už nepracuje'), do_not_contact: bool('Nepřeje si být kontaktována'), note: area('Poznámka'),
   } },
   sites: { label: 'Místo', canDelete: true, fields: { ...company,
     name: t('Název', R), kind: en('Druh', 'site_kind', { ...R, default: 'sklad' }), address: t('Adresa'), note: area('Poznámka'),

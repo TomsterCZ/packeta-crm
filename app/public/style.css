@@ -50,7 +50,16 @@ option{padding:6px 10px;border-radius:6px;min-height:0;min-block-size:0;gap:8px;
 option::checkmark{order:1;margin-left:auto;content:'✓';color:var(--orange)}option .tag{cursor:pointer}
 select.tag{width:138px;padding:2px 24px 2px 11px}
 }
-select.tag option{color:var(--ink)}.register{grid-column:1/-1;padding:9px 12px;border-radius:6px;background:#f3ede1}.register .people{display:grid;gap:4px;margin-top:8px}.register label{display:flex;gap:8px;align-items:center}
+select.tag option{color:var(--ink)}/* Živá políčka vypadají jako text; políčko je vidět až při najetí a po klepnutí. */
+.live .field>:is(input:not([type=checkbox]),select,textarea){margin-left:-8px;width:calc(100% + 8px)}
+.live .field>:is(input:not([type=checkbox]),select,textarea):not(:focus,:open){border-color:transparent;background:transparent;cursor:pointer}
+.live .field>:is(input:not([type=checkbox],[readonly]),select,textarea):not(:focus,:open):hover{background:#f3ede1}
+.live .field>input[type][readonly],.live .field>input[readonly]:not([type=checkbox]){cursor:default;padding-left:7px}.live :is(input,textarea)::placeholder{color:#8f857a;opacity:1}
+.live select:not(:hover,:focus,:open)::picker-icon,.live input:not(:hover,:focus)::-webkit-calendar-picker-indicator{opacity:0}
+.live input:is([type=date],[type=time])[value='']:not(:focus)::-webkit-datetime-edit{opacity:0}.live input:is([type=date],[type=time])[value='']:not(:focus)::before{content:'doplnit';position:absolute;color:#8f857a}
+.live input:is([type=date],[type=time]){position:relative}td .live .field>:is(input:not([type=checkbox]),select,textarea){margin-left:0;width:100%}.tight-table .num .live .field>input{width:84px}.tight-table .live .field>input[type=date]{width:136px}
+.list>li.rec.preferred{margin:4px 0 8px;padding:10px 12px;border:2px solid #7cc9a3;border-radius:10px;background:#f4fbf7}
+.register{grid-column:1/-1;padding:9px 12px;border-radius:6px;background:#f3ede1}.register .people{display:grid;gap:4px;margin-top:8px}.register label{display:flex;gap:8px;align-items:center}
 select[data-state]:has(option:checked:not([value=''])){border-radius:99px;font-weight:600;border-color:transparent!important}
 select[data-state]:has(option[value=potencialni]:checked){background:#e1ecfc!important;color:#1d5aa8!important}select[data-state]:has(option[value=jednani]:checked){background:#fdeccb!important;color:#855400!important}select[data-state]:has(option[value=zakaznik]:checked){background:#d9f2e3!important;color:#12694a!important}select[data-state]:has(option[value=byvaly]:checked){background:#ebe6f5!important;color:#5c4e86!important}select[data-state]:has(option[value=odmitnuto]:checked){background:#fde2e1!important;color:#b0261f!important}
 .btn.new{background:#12694a;border-color:#12694a;color:#fff;margin-left:auto}.btn.new:hover{background:#0d5139}

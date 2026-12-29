@@ -158,3 +158,8 @@ test('skladba zásilek: podíl, cena a náklad', async () => {
   assert.equal((await put({})).status, 201); assert.equal((await put({})).status, 400, 'stejný druh jen jednou'); assert.equal((await put({ kind: 'Vratky', share: 101 })).status, 400); assert.equal((await put({ kind: 'Vratky', share: '' })).status, 400);
   assert.equal((await ok('companies/' + id)).mix[0].share, 55.5);
 });
+
+test('preferovaný kontakt je u firmy jen jeden', async () => {
+  const id = await firm(), add = (name) => ok('e/contacts', { body: { company_id: id, name, is_main: true } }), a = await add('První'), b = await add('Druhá'), main = async () => (await ok('companies/' + id)).contacts.filter((c) => c.is_main).map((c) => c.id);
+  assert.deepEqual(await main(), [b.id]); await ok('e/contacts/' + a.id, { method: 'PATCH', body: { is_main: true } }); assert.deepEqual(await main(), [a.id]);
+});

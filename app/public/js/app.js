@@ -152,6 +152,11 @@ const ACTS = {
     if (!(await ask('Smazat záznam?', 'Záznam zmizí z aplikace. Jeho původní obsah zůstane v historii změn, přiložené soubory se smažou.', { button: 'Smazat' }))) return;
     await api(`e/${x.entity}/${x.id}`, { method: 'DELETE' }); toast('Smazáno.'); await render();
   },
+  async 'contact-main'(x) {
+    const all = V.store.card.contacts, c = all.find((p) => p.id === x.id), was = all.find((p) => p.is_main && !p.former);
+    if (!(await confirmChange([['Preferovaný kontakt', was?.name ?? '–', c.name]], V.store.card.company.name))) return;
+    await save('contacts', c.id, { is_main: true, version: c.version }); toast('Uloženo.'); await render();
+  },
   async 'contact-del'(x) {
     const c = find('contacts', x.id), d = V.store.card, n = d.activities.filter((a) => a.contacts.some((p) => p.id === c.id)).length, tied = n || d.agreements.some((g) => g.contacts.some((p) => p.id === c.id));
     if (!(await ask(`Smazat: ${c.name}?`, tied ? `Osoba zmizí z kontaktů firmy. V historii zůstane uvedená u svých jednání (${n}).` : 'Osoba se smaže. Původní údaje zůstanou v historii změn.', { button: 'Smazat' }))) return;

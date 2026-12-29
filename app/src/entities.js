@@ -108,6 +108,8 @@ function friendly(e) {
 
 function childStmts(db, name, rowId, row, body, contacts) {
   const st = [];
+  // Preferovaný kontakt má firma nejvýš jeden.
+  if (name === 'contacts' && row.is_main) st.push(db.prepare('UPDATE contacts SET is_main=0, version=version+1 WHERE company_id=? AND id<>? AND is_main=1').bind(row.company_id, rowId));
   if (name === 'contacts') for (const [k, fs] of Object.entries(ENTITIES.contacts.fields)) {
     if (!fs.channel || !(k in body)) continue;
     st.push(db.prepare('DELETE FROM contact_channels WHERE contact_id=? AND kind=?').bind(rowId, k));

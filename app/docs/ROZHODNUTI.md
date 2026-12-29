@@ -11,7 +11,7 @@
 7. Hlavní metrikou jsou zásilky za měsíc (cíl, skutečnost, plnění MTD). Velikost firmy se měří zásilky za měsíc, ne počtem zaměstnanců.
 8. Obchodník vidí jen své firmy. Dokud není přihlášení, není to ochrana dat, protože uživatele jde přepnout.
 9. Upozornění jsou dočasně vypnutá. Pole „Připomenout dne“ u úkolu je zrušené, sloupec v databázi zůstal prázdný.
-10. Karta firmy má záložky Přehled, Objem prodejů, Interakce, Poznámky a Historie. Každá úprava existujícího záznamu se potvrzuje.
+10. Karta firmy má záložky Přehled, Objem prodejů, Interakce, Dokumenty, Místa a svozy, E-shopy, Poznámky a Historie. Každá úprava existujícího záznamu se potvrzuje.
 11. Pravidelná schůzka nemá konec, ukončí ji až smazání. Opakování se ukládá jako RRULE, aby šlo později propojit s kalendářem.
 12. Diktování poznámek používá rozpoznávání řeči v prohlížeči. Zvuk zpracuje výrobce prohlížeče (Google, Microsoft, Apple); s ostrými daty je potřeba rozhodnout, zda to stačí, nebo přejít na vlastní přepis.
 13. Ziskovost: ukládá se jen podíl, cena a náklad druhu zásilek. Počty a zisk se počítají ze Zásilky/m fakt (bez faktu z cíle). Skutečné ceny a náklady patří do aplikace až po zavedení přihlášení.

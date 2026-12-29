@@ -1,5 +1,12 @@
 # Historie verzí
 
+## 0.10.0 – 29. 12. 2026
+
+- Karta firmy: na Přehledu zůstává profil, kontaktní osoby, otevřené úkoly a jednání. Dokumenty, Místa a svozy a E-shopy mají vlastní záložky.
+- Otevřené úkoly jsou krátké řádky, podrobnosti se otevřou klepnutím.
+- Políčka na kartě firmy vypadají jako běžný text a v políčko se změní až po klepnutí.
+- Preferovaný kontakt má zelený rámeček. Firma má nejvýš jeden a jde ho změnit jedním tlačítkem.
+
 ## 0.9.0 – 29. 12. 2026
 
 - Štítky jsou zaoblené a mají nové barvy, každý stav firmy svou. Barevné jsou i v rozbalené nabídce stavů (Chrome a Edge).
