@@ -3,6 +3,7 @@ import { ENTITIES, ENUMS } from './schema.js';
 import { HttpError, bad, id, utc, now, today, addDays, fold, share, compareOffers } from './lib.js';
 import { currentPerf, monthPerf, sumPerf } from '../public/js/perf.js';
 import { register } from './register.js';
+import { assist } from './assistant.js';
 import { create, update, remove, topUp, auditStmt, notifyStmt } from './entities.js';
 
 const MAX_FILE = 8 * 1024 * 1024, MAX_TOTAL = 300 * 1024 * 1024, CHUNK = 900 * 1024;
@@ -80,7 +81,8 @@ async function api(req, db, url, env) {
     if (m === 'DELETE' && b) { await remove(db, me.id, a, b); return json({ ok: true }); }
   }
   if (m === 'POST') {
-    if (r === 'voice') return json({ text: await transcribe(env, await readJson(req)) });
+    if (r === 'voice') { const b = await readJson(req); return json({ text: await transcribe(env, b.firms ? { ...b, hint: (await myFirms(db, users, me)).map((c) => c.name).join(', ') } : b) }); }
+    if (r === 'assistant') return json(await assistant(env, db, users, me, await readJson(req)));
     if (r === 'segments') { if (!admins) throw new HttpError(403, 'Segmenty nastavuje jen admin.'); return json(await saveSegments(db, me, await readJson(req))); }
     if (r === 'observations') return json(await addObservation(db, me, await readJson(req)), 201);
     if (r === 'handover') return json(await handover(db, users, me, await readJson(req)));
@@ -113,6 +115,17 @@ async function mayManage(db, req, me, users, team, entity, id) {
 }
 
 /* ---------- rozsah: moje firmy / můj tým / všechny ---------- */
+/** Firmy, se kterými smí uživatel pracovat. */
+async function myFirms(db, users, me) {
+  const { ids } = await owners(db, users, me, new URLSearchParams(me.role === 'obchodnik' ? '' : 'scope=vse')), st = db.prepare(`SELECT id, ico, name, status, size_month FROM companies c WHERE archived=0 ${ids ? `AND c.owner_id ${inList}` : ''} ORDER BY name`);
+  return all(ids ? st.bind(JSON.stringify(ids)) : st);
+}
+async function assistant(env, db, users, me, b) {
+  const said = typeof b.text === 'string' ? b.text.trim() : ''; if (!said) bad('Napište, co se má udělat.'); if (said.length > 2000) bad('Text je příliš dlouhý, nejvýš 2 000 znaků.');
+  const history = (Array.isArray(b.history) ? b.history : []).slice(-6).filter((x) => typeof x?.text === 'string').map((x) => ({ role: x.role, text: x.text.slice(0, 2000) }));
+  if (!env.AI) throw new HttpError(503, 'Asistent teď není dostupný.');
+  return (await assist(env, db, { firms: await myFirms(db, users, me), said, history, current: b.company })) ?? bad('Asistent teď není dostupný, zkuste to za chvíli.');
+}
 const WORDS = 'Zásilkovna, Packeta, Z-BOX, Balíkovna, PPL, DPD, GLS, AlzaBox, e-shop, výdejní místo, dobírka, svoz, sklad, ceník, zásilky měsíčně, logistika, smlouva, termín, úkol';
 /** Přepis nahrávky. Slovníček a jména z karty firmy pomáhají správně napsat názvy. */
 async function transcribe(env, { audio, hint }) {

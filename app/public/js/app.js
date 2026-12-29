@@ -1,9 +1,10 @@
-import { h, $, $$, S, api, save, diff, confirmChange, label, person, date, when, toast, modal, ask, openForm, submitting, upload, nowLocal, addDays, plural, stamp, control, read, recurrenceDialog } from './ui.js';
+import { h, $, $$, S, api, save, diff, confirmChange, label, person, date, when, toast, modal, ask, openForm, submitting, upload, nowLocal, addDays, plural, stamp, control, read, recurrenceDialog, MIC } from './ui.js';
 import * as V from './views.js';
 import * as R from './recurrence.js';
 import './picker.js';
 import { monthEnd } from './perf.js';
 import { hint } from './voice.js';
+import * as assistant from './assistant.js';
 
 const MENU = [['den', 'Můj den'], ['firmy', 'Firmy'], ['prilezitosti', 'Příležitosti'], ['kalendar', 'Kalendář'], ['jednani', 'Interakce'], ['ukoly', 'Úkoly'], ['trh', 'Výkon'], ['sprava', 'Správa'], ['o-aplikaci', 'O aplikaci']];
 const VIEWS = { ...V, 'o-aplikaci': V.oAplikaci }, main = $('#main');
@@ -46,10 +47,10 @@ const chooseCompany = () => new Promise((done) => {
   ul.addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) { out = b.dataset.id; d.close(); } }); d.addEventListener('close', () => done(out));
 });
 /** Osoby a úkoly přímo ve formuláři interakce: přidat novou osobu, připojit otevřené úkoly firmy a založit nové. */
-const interPart = (c, id) => {
+const interPart = (c, id, done) => { // done: { id, result } úkol, který se uložením interakce splní
   const open = c.tasks.filter((t) => t.status === 'otevreny'), row = () => h`<div class="newtask"><input type="text" maxlength="300" placeholder="Co je potřeba udělat" aria-label="Nový úkol"><input type="date" value="${addDays(S.meta.today, 7)}" aria-label="Termín"><button type="button" class="btn small" data-less aria-label="Odebrat úkol">×</button></div>`;
   return {
-    html: h`<fieldset class="field wide tasklink"><legend>Úkoly</legend>${open.length > 0 && h`<div class="picks">${open.map((t) => h`<label><input type="checkbox" data-task="${t.id}" ${id && t.activity_id === id && 'checked'}><span>${t.title} <span class="muted">do ${date(t.due_date)}${t.activity_id && t.activity_id !== id && ', zatím u jiné interakce'}</span></span></label>`)}</div>`}<button type="button" class="btn small" data-more>+ Nový úkol</button></fieldset>`,
+    html: h`<fieldset class="field wide tasklink"><legend>Úkoly</legend>${open.length > 0 && h`<div class="picks">${open.map((t) => h`<label><input type="checkbox" data-task="${t.id}" ${(done?.id === t.id || (id && t.activity_id === id)) && 'checked'}><span>${t.title} <span class="muted">${done?.id === t.id ? 'uložením se označí jako splněný' : `do ${date(t.due_date)}`}${t.activity_id && t.activity_id !== id && ', zatím u jiné interakce'}</span></span></label>`)}</div>`}<button type="button" class="btn small" data-more>+ Nový úkol</button></fieldset>`,
     ready(d) {
       const who = $('.picks', d), more = h`<div class="newpeople"></div><button type="button" class="btn small" data-person>+ Nová osoba</button>`; who.insertAdjacentHTML('afterend', String(more));
       who.parentElement.addEventListener('click', (e) => { if (e.target.closest('[data-person]')) { $('.newpeople', d).insertAdjacentHTML('beforeend', String(h`<div class="newperson"><input type="text" placeholder="Jméno" aria-label="Jméno nové osoby"><input type="tel" placeholder="Telefon" aria-label="Telefon"><input type="text" inputmode="email" placeholder="E-mail" aria-label="E-mail"><button type="button" class="btn small" data-less aria-label="Odebrat osobu">×</button></div>`)); $$('.newperson input[type=text]', d).at(-2).focus(); } e.target.closest('[data-less]')?.closest('.newperson')?.remove(); });
@@ -64,12 +65,13 @@ const interPart = (c, id) => {
     },
     // Co se uložilo, se při opakovaném uložení po chybě neukládá znovu.
     async save(aid, d) {
-      for (const box of $$('[data-task]', d)) { const t = open.find((o) => o.id === box.dataset.task), on = !!id && t.activity_id === id; if (box.checked === on || box.sent) continue; await save('tasks', t.id, { activity_id: box.checked ? aid : null, version: t.version }); box.sent = true; }
+      for (const box of $$('[data-task]', d)) { const t = open.find((o) => o.id === box.dataset.task), on = !!id && t.activity_id === id, end = done?.id === t.id; if ((box.checked === on && !end) || box.sent) continue; await save('tasks', t.id, { ...((box.checked || on) && { activity_id: box.checked ? aid : null }), ...(end && { status: 'splneny', result: done.result }), version: t.version }); box.sent = true; }
       for (const r of $$('.newtask', d)) { const [title, due] = $$('input', r).map((i) => i.value.trim()); if (!title) continue; await save('tasks', null, { company_id: c.company.id, activity_id: aid, title, kind: 'slib', assignee_id: S.me, due_date: due || addDays(S.meta.today, 7) }); r.remove(); }
     },
   };
 };
 hint.words = () => { const c = V.store.card; return c && ['firma', 'jednani'].includes(route().page) ? [c.company.name, ...c.contacts.map((p) => p.name)].join(', ') : ''; };
+const department = () => (S.meta.users.find((u) => u.id === S.me)?.role === 'podpora' ? 'zakaznicka' : 'obchod');
 const forCompany = async (x) => { const id = x.company || (await chooseCompany()); return id ? { id, c: await card(id) } : null; };
 const lists = async () => { const f = V.store.facets ?? (await api('companies?scope=moje')); return { region: f.regions, industry: f.industries }; };
 
@@ -163,16 +165,17 @@ const ACTS = {
   },
   /** Jedna interakce pro všechno: co už proběhlo, i schůzka, která se teprve naplánuje. */
   async contact(x) {
-    const f = await forCompany(x); if (!f) return; const part = interPart(f.c), base = part.ready; let plan = !!x.plan;
+    const f = await forCompany(x); if (!f) return; const part = interPart(f.c, null, x.done), base = part.ready; let plan = !!x.plan;
     const START = { false: { starts_at: nowLocal(), type: 'telefon' }, true: { starts_at: addDays(S.meta.today, 1) + 'T10:00', type: 'osobni' } };
     part.top = h`<div class="seg-switch wide" role="radiogroup" aria-label="Kdy">${[['', 'Už proběhla'], ['1', 'Naplánovat']].map(([k, text]) => h`<label><input type="radio" name="_plan" value="${k}" ${!!k === plan && 'checked'}><span>${text}</span></label>`)}</div>`;
     part.ready = (d) => {
       base(d); const el = $('form', d).elements;
+      if (x.person) { $('[data-person]', d).click(); $('.newperson input', d).value = x.person; }
       const show = () => { for (const k of ['department', 'outcome', 'points_text', 'transcript']) { el[k].closest('.field').hidden = plan; } };
       $('.seg-switch', d).addEventListener('change', (e) => { const was = START[plan]; plan = !!e.target.value; for (const k of ['starts_at', 'type']) if (el[k].value === was[k]) el[k].value = START[plan][k]; show(); }); show();
     };
     const people = part.before; part.before = async (d) => { await people(d); return plan ? { status: 'planovano', department: 'obchod', outcome: null, transcript: null, points_text: '' } : { status: 'probehlo' }; };
-    openForm('activities', { extra: part, title: `Nová interakce: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'probehlo' }, init: { ...START[plan], lead_id: S.me, department: S.meta.users.find((u) => u.id === S.me)?.role === 'podpora' ? 'zakaznicka' : 'obchod' }, ctx: { ...f.c, reach: V.reach }, files: true, after: (id) => { if (plan) return render(); location.hash = '#/jednani/' + id; } });
+    openForm('activities', { extra: part, title: `Nová interakce: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'probehlo' }, init: { ...START[plan], lead_id: S.me, department: department(), ...x.init }, ctx: { ...f.c, reach: V.reach }, files: true, after: (id) => { x.saved?.(id); if (plan || x.saved || x.done) return render(); location.hash = '#/jednani/' + id; } });
   },
   plan: (x) => ACTS.contact({ ...x, plan: 1 }),
   async record(x) { const a = find('activities', x.id); openForm('activities', { extra: interPart(V.store.card, a.id), title: 'Zapsat průběh', row: { ...a, status: 'probehlo' }, sure: false, hide: ['department'], ctx: { ...V.store.card, reach: V.reach }, files: true, after: render }); },
@@ -228,7 +231,19 @@ const ACTS = {
     if (tied) await save('contacts', c.id, { former: true, is_main: false, version: c.version }); else await api('e/contacts/' + c.id, { method: 'DELETE' }); toast('Smazáno.'); await render();
   },
   async 'contact-back'(x) { const c = find('contacts', x.id); if (!(await confirmChange([['Stav osoby', 'bývalý kontakt', 'současný kontakt']], c.name))) return; await save('contacts', c.id, { former: false, version: c.version }); toast('Uloženo.'); await render(); },
-  async 'task-done'(x) { const t = find('tasks', x.id), result = await ask('Splněno', t.title, { button: 'Označit jako splněné', input: 'Výsledek (nepovinné)' }); if (result === null) return; await save('tasks', t.id, { status: 'splneny', result, version: t.version }); toast('Úkol je splněný.'); await render(); },
+  /** Splnění úkolu. Rovnou z něj jde zapsat interakci s předvyplněnými údaji, nebo ho připojit k některé z posledních. */
+  async 'task-done'(x) {
+    const t = find('tasks', x.id), c = await card(t.company_id), title = V.plain(t.title), form = [[/\b(mail|email|e-mail)|\b(napsat|napis|poslat|posli|odeslat|zaslat)/, 'email'], [/\b(volat|zavol|telefon|hovor|prozvon)/, 'telefon'], [/\b(schuz|sejit|navstiv|jednani|potkat)/, 'osobni']].find(([re]) => re.test(title))?.[1];
+    const recent = c.activities.filter((a) => a.id === t.activity_id || (a.status === 'probehlo' && a.starts_at.slice(0, 10) >= addDays(S.meta.today, -30))).sort((a, b) => (a.starts_at < b.starts_at ? 1 : -1)).slice(0, 12), DO = (v) => (v === 'nova' ? 'Pokračovat k interakci' : 'Označit jako splněné'), pre = form ? 'nova' : t.activity_id ?? '';
+    const d = modal(h`<form><h2>Splněno</h2><p>${t.title}</p><div class="fields"><label class="field wide">Výsledek (nepovinné)<textarea name="result" autofocus></textarea>${MIC}</label>
+      <label class="field wide">Interakce<select name="act"><option value="nova" ${pre === 'nova' && 'selected'}>Zapsat novou, údaje se předvyplní</option><option value="" ${pre === '' && 'selected'}>Bez interakce</option>${recent.map((a) => h`<option value="${a.id}" ${pre === a.id && 'selected'}>${date(a.starts_at.slice(0, 10))} ${a.topic}</option>`)}</select></label></div><p class="err" role="alert" hidden></p><div class="foot"><button type="button" class="btn" data-close>Zrušit</button><button class="btn main">${DO(pre)}</button></div></form>`);
+    const act = $('[name=act]', d); act.addEventListener('change', () => ($('.foot .main', d).textContent = DO(act.value)));
+    submitting(d, async (f) => {
+      const result = f.result.value.trim() || null, to = f.act.value;
+      if (to === 'nova') { const who = c.contacts.filter((p) => !p.former && V.plain(p.name).split(/\s+/).some((w) => w.length > 2 && title.split(/[^a-z0-9]+/).some((q) => q.length > 2 && q.startsWith(w.slice(0, Math.max(3, w.length - 2)))))); return void ACTS.contact({ company: t.company_id, init: { type: form ?? 'telefon', topic: t.title, outcome: result, contacts: who.length === 1 ? [who[0].id] : [] }, done: { id: t.id, result } }); }
+      await save('tasks', t.id, { status: 'splneny', result, ...((to || null) !== t.activity_id && to && { activity_id: to }), version: t.version }); toast('Úkol je splněný.'); await render();
+    });
+  },
   async note(x) { const f = await forCompany(x); if (f) { const d = openForm('notes', { title: `Poznámka: ${f.c.company.name}`, fixed: { company_id: f.id, activity_id: x.activity ?? null }, files: true, after: render }), t = $('[name=text]', d); t.rows = 7; } },
   async point(x) { openForm('points', { fixed: { company_id: x.company, activity_id: x.activity }, after: render }); },
   async add(x) {
@@ -322,8 +337,11 @@ let st; $('#q').addEventListener('input', () => { clearTimeout(st); st = setTime
 // Enter otevře firmu, pokud zbyla jediná.
 $('#search').addEventListener('submit', (e) => { e.preventDefault(); const c = V.store.companies; if (LISTS.includes(route().path) && c?.length === 1 && route().params.q === $('#q').value.trim()) { $('#q').blur(); location.hash = '#/firma/' + c[0].id; } });
 $('#burger').addEventListener('click', (e) => e.currentTarget.setAttribute('aria-expanded', String($('#side').classList.toggle('open'))));
-$('#who').addEventListener('change', (e) => { S.me = e.target.value; localStorage.setItem('crm-kdo', S.me); toast(`Pracujete jako ${person(S.me)}.`); render(); });
+$('#who').addEventListener('change', (e) => { S.me = e.target.value; assistant.reset(); localStorage.setItem('crm-kdo', S.me); toast(`Pracujete jako ${person(S.me)}.`); render(); });
 addEventListener('hashchange', render);
 
 
-try { await loadMeta(); await render(); } catch (e) { main.innerHTML = String(h`<div class="card"><h1>Aplikaci se nepodařilo načíst</h1><p>${e.message}</p></div>`); }
+try { await loadMeta(); await render(); assistant.init({
+  company: () => (['firma', 'jednani'].includes(route().page) && route().args.length ? V.store.card?.company.id ?? null : null), department, pick: chooseCompany, refresh, contact: (x) => ACTS.contact(x),
+  async open(entity, a, init, done) { const c = await card(a.company.id); openForm(entity, { title: `${S.meta.entities[entity].label}: ${c.company.name}`, fixed: { company_id: a.company.id, ...(entity === 'tasks' && alone() && { assignee_id: S.me }) }, hide: entity === 'tasks' ? ['status', 'result'] : [], ctx: { activities: meetings(c) }, init, after: async (id) => { done(id); await render(); } }); },
+}); } catch (e) { main.innerHTML = String(h`<div class="card"><h1>Aplikaci se nepodařilo načíst</h1><p>${e.message}</p></div>`); }

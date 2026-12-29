@@ -1,5 +1,12 @@
 # Historie verzí
 
+## 0.16.0 – 30. 12. 2026
+
+- Asistent: na každé stránce stačí napsat nebo nadiktovat firmu (název či IČO) a co se má udělat. Připraví úkol, interakci, schůzku, poznámku, osobu, změnu stavu nebo počet zásilek. Uloží se až po potvrzení.
+- Splněný úkol jde rovnou zapsat jako interakci s předvyplněným tématem, formou a osobou, nebo ho připojit k některé z posledních.
+- Název, termín, forma a místo interakce se upraví kliknutím přímo v záhlaví.
+- Štítky stavu jsou užší, Bývalý zákazník se zkrátil na Bývalý.
+
 ## 0.15.0 – 29. 12. 2026
 
 - Interakce zahrnují vše: hovory, zprávy, jednání i jednotlivé termíny pravidelných schůzek. Stránka Jednání se jmenuje Interakce a ukazuje naplánované i proběhlé.

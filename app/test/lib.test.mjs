@@ -61,3 +61,14 @@ test('ukázkové košíky: u zákazníka je Zásilkovna, pořadí je souvislé',
   const { demoChecks } = await import('../scripts/demo-checkout.mjs');
   for (let n = 1; n <= 40; n++) for (const list of demoChecks(n, true)) { assert.ok(list.some((o) => o.ours && o.carrier === 'Zásilkovna')); assert.deepEqual(list.map((o) => o.position), list.map((_, i) => i + 1)); assert.ok(list.every((o) => o.price >= 0 && o.price < 160)); assert.equal(new Set(list.map((o) => o.carrier + o.method)).size, list.length); }
 });
+
+test('asistent: propustí jen známé akce s platnými hodnotami a najde osobu i firmu', async () => {
+  const { normalize, matchPerson, shortlist } = await import('../src/assistant.js');
+  const firms = [{ id: 'a', name: 'Knihobot', ico: '05400651', status: 'jednani', size_month: 5 }, { id: 'b', name: 'Žlutý kůň s.r.o.', ico: '12345678' }];
+  const r = normalize('```json\n' + JSON.stringify({ akce: [{ typ: 'ukol', firma: 1, nazev: 'poslat ceník', termin: '2027-02-30' }, { typ: 'smazat', firma: 1 }, { typ: 'constructor' }, { typ: 'stav', firma: 1, hodnota: 'toString' }, { typ: 'zasilky', firma: 9, hodnota: '5000' }, { typ: 'zasilky', firma: 1, hodnota: -3 }, null], odpoved: '' }) + '\n```', firms);
+  assert.deepEqual(r.actions.map((a) => [a.type, a.company?.id ?? null]), [['ukol', 'a'], ['zasilky', null]]); assert.equal(r.actions[0].due, null); assert.equal(r.actions[0].title, 'Poslat ceník'); assert.equal(r.actions[1].value, 5000);
+  assert.deepEqual(normalize('nevím', firms), { actions: [], reply: null });
+  const people = [{ id: 1, name: 'Jana Nováková' }, { id: 2, name: 'Petr Svoboda' }, { id: 3, name: 'Pavel Svoboda' }];
+  assert.equal(matchPerson('paní Novákovou', people).id, 1); assert.equal(matchPerson('Svoboda', people), null); assert.equal(matchPerson('Petr Svoboda', people).id, 2); assert.equal(matchPerson(null, people), null);
+  const many = [...Array(400)].map((_, i) => ({ id: 'x' + i, name: 'Firma ' + i, ico: String(1e7 + i) })); assert.ok(shortlist([...many, firms[1]], 'schůzka u Žlutého koně', null, 50).some((c) => c.id === 'b')); assert.equal(shortlist(many, '', 'x399', 50)[0].id, 'x399');
+});

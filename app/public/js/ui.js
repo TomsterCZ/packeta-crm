@@ -90,7 +90,7 @@ document.addEventListener('change', (e) => {
 const mayGive = (k) => ['obchodnik', 'vedouci', 'spravce'].includes(k) && giveable(k), giveable = (k) => !S.meta.team || k !== 'spravce' && (k !== 'vedeni' || S.meta.users.find((u) => u.id === S.me)?.role === 'vedeni');
 
 /** Mikrofon v rohu většího textového pole; obsluhuje ho voice.js. */
-const MIC = h`<button type="button" class="mic" data-mic title="Nadiktovat" aria-label="Nadiktovat"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><i></i></button>`;
+export const MIC = h`<button type="button" class="mic" data-mic title="Nadiktovat" aria-label="Nadiktovat"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><i></i></button>`;
 export function control(name, f, v, ctx = {}) {
   const req = f.required && 'required', opt = (list) => h`<option value="">–</option>${list.map(([k, t]) => h`<option value="${k}" ${String(k) === String(v ?? '') && 'selected'}>${f.options === 'status' ? status(k) : t}</option>`)}`;
   if (f.type === 'bool') return h`<label class="field check"><input type="checkbox" name="${name}" ${v && 'checked'}>${f.label}</label>`;

@@ -229,6 +229,10 @@ test('přepis řeči odmítne prázdnou a příliš dlouhou nahrávku', async ()
   for (const audio of [undefined, '', 'ahoj světe', 'A'.repeat(4e6 + 4)]) assert.equal((await call('voice', { body: { audio } })).status, 400);
 });
 
+test('asistent odmítne prázdný a příliš dlouhý text', async () => {
+  for (const text of [undefined, '  ', 'a'.repeat(2001)]) assert.equal((await call('assistant', { body: { text } })).status, 400);
+});
+
 test('každá stránka se vykreslí pro každou roli', async () => {
   const real = globalThis.fetch; let V, U;
   Object.assign(globalThis, { localStorage: { getItem: () => null }, location: { hostname: 'localhost' }, document: { addEventListener() {} } });

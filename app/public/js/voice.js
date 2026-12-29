@@ -30,7 +30,7 @@ export function cancel() { if (now) { const run = now; end(run); mark(run.b, '',
 /** Ukončí nahrávání a počká na konečný přepis. */
 export async function stop() {
   const run = now; if (!run) return; end(run); mark(run.b, 'busy', 'Přepisuji'); run.area.readOnly = true;
-  try { const { text } = await api('voice', { body: { audio: await base64(await run.sound), hint: hint.words().slice(0, 400) } });
+  try { const { text } = await api('voice', { body: { audio: await base64(await run.sound), hint: hint.words().slice(0, 400), firms: !!run.area.closest('#assist') } });
     if (text && !run.edited) run.put(text); else if (!text && !run.edited && !run.area.value) toast('V nahrávce není slyšet řeč.');
   } catch (e) { toast(run.area.value ? 'Přesný přepis se nepodařil, zůstal text z prohlížeče.' : e.message); }
   finally { run.area.removeEventListener('input', run.edit); run.area.readOnly = false; mark(run.b, '', 'Nadiktovat'); }

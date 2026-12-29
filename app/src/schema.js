@@ -1,7 +1,7 @@
 // Jediný popis evidovaných údajů. Používá ho server (validace) i prohlížeč (formuláře).
 export const ENUMS = {
   role: { obchodnik: 'Obchodník', vedouci: 'Manažer', spravce: 'Admin', vedeni: 'Vedení', podpora: 'Podpora' },
-  status: { potencialni: 'Potenciální', jednani: 'V jednání', zakaznik: 'Zákazník', byvaly: 'Bývalý zákazník', odmitnuto: 'Odmítnuto' },
+  status: { potencialni: 'Potenciální', jednani: 'V jednání', zakaznik: 'Zákazník', byvaly: 'Bývalý', odmitnuto: 'Odmítnuto' },
   vehicle: { osobni: 'Osobní auto', dodavka: 'Dodávka do 3,5 t', nakladni75: 'Nákladní do 7,5 t', nakladni12: 'Nákladní do 12 t', kamion: 'Kamion' },
   service_level: { zakladni: 'Základní', standardni: 'Standardní', klicova: 'Klíčová péče' },
   rating: { 1: '1 – nízké', 2: '2', 3: '3 – střední', 4: '4', 5: '5 – nejvyšší' },
