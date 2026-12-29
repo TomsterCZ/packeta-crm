@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.1.1 – 29. 12. 2026
+
+- Rychlejší načítání: server běží u databáze, Můj den načítá data souběžně.
+
 ## 0.1.0 – 29. 12. 2026
 
 První verze aplikace, otevřená bez přihlášení, se smyšlenými daty.

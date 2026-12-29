@@ -4,6 +4,8 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Server běží u databáze (východní Evropa), jinak se každý dotaz zpožďuje cestou.
+  "placement": { "region": "aws:eu-central-1" },
   "workers_dev": true,
   "assets": { "directory": "./public", "binding": "ASSETS" },
   "d1_databases": [

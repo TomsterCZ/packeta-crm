@@ -88,11 +88,13 @@ async function companyList(db, users, me, q) {
   for (const k of ['status', 'region', 'industry', 'service_level']) if (q.get(k)) { where.push(`c.${k}=?`); args.push(q.get(k)); }
   if (q.get('owner') === 'nikdo') where.push('c.owner_id IS NULL'); else if (q.get('owner')) { where.push('c.owner_id=?'); args.push(q.get('owner')); }
   if (q.get('group') === 'prilezitosti') where.push("c.status<>'zakaznik'");
-  let rows = await all(db.prepare(`${LIST} WHERE ${where.join(' AND ')} ORDER BY c.name COLLATE NOCASE LIMIT 2000`).bind(...args));
+  let [rows, facets] = await Promise.all([
+    all(db.prepare(`${LIST} WHERE ${where.join(' AND ')} ORDER BY c.name COLLATE NOCASE LIMIT 2000`).bind(...args)),
+    all(db.prepare('SELECT DISTINCT region, industry FROM companies')),
+  ]);
   const silent = Number(q.get('silent'));
   if (silent) { const limit = addDays(today(), -silent); rows = rows.filter((c) => !c.last_contact || c.last_contact.slice(0, 10) < limit); }
   rows.forEach((c) => (c.share = share(c.total_parcels, c.our_parcels)));
-  const facets = await all(db.prepare('SELECT DISTINCT region, industry FROM companies'));
   const uniq = (k) => [...new Set(facets.map((x) => x[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'cs'));
   return { scope, companies: rows, regions: uniq('region'), industries: uniq('industry') };
 }
@@ -159,13 +161,13 @@ async function dashboard(db, users, me, q) {
   if (!q.get('scope')) q.set('scope', 'moje');
   const { scope, ids } = await owners(db, users, me, q), day = today(), week = addDays(day, 8);
   const own = (col) => (ids ? `${col} ${inList}` : '1=1'), arg = ids ? [JSON.stringify(ids)] : [];
-  const [tasks, meetings, unrecorded, docs] = await Promise.all([
+  const [{ companies }, tasks, meetings, unrecorded, docs] = await Promise.all([
+    companyList(db, users, me, new URLSearchParams({ scope })),
     all(db.prepare(`${TASK} WHERE c.archived=0 AND t.status='otevreny' AND t.due_date<? AND ${own('t.assignee_id')} ORDER BY t.due_date LIMIT 300`).bind(week, ...arg)),
     all(db.prepare(`${ACT} WHERE c.archived=0 AND a.status='planovano' AND a.starts_at>=? AND a.starts_at<? AND ${own('a.lead_id')} ORDER BY a.starts_at LIMIT 200`).bind(now(), week, ...arg)),
     all(db.prepare(`${ACT} WHERE c.archived=0 AND a.status='planovano' AND a.starts_at<? AND ${own('a.lead_id')} ORDER BY a.starts_at LIMIT 100`).bind(now(), ...arg)),
     all(db.prepare(`SELECT d.id, d.company_id, d.title, d.kind, d.valid_to, c.name company FROM documents d JOIN companies c ON c.id=d.company_id WHERE c.archived=0 AND d.valid_to>=? AND d.valid_to<=? AND ${own('c.owner_id')} ORDER BY d.valid_to LIMIT 100`).bind(day, addDays(day, 60), ...arg)),
   ]);
-  const { companies } = await companyList(db, users, me, new URLSearchParams({ scope }));
   const limit = addDays(day, -60);
   const silent = companies.filter((c) => !['odmitnuto', 'byvaly'].includes(c.status) && !c.next_meeting && !c.next_task && (!c.last_contact || c.last_contact.slice(0, 10) < limit))
     .sort((x, y) => (x.last_contact ?? '').localeCompare(y.last_contact ?? ''));
