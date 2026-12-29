@@ -1,5 +1,10 @@
 # Historie verzí
 
+## 0.19.4 – 30. 12. 2026
+
+- Souhrn firmy má hlavní čísla v jednom nižším řádku včetně našeho podílu. Celek a jistota odhadu jsou na záložce Objem prodejů.
+- Náš podíl je na Objemu prodejů u našich zásilek.
+
 ## 0.19.3 – 30. 12. 2026
 
 - Celá firma/m se jmenuje Všechny zásilky/m (odhad).
