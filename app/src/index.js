@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { ENTITIES, ENUMS } from './schema.js';
 import { HttpError, bad, id, utc, now, today, addDays, fold, share, compareOffers } from './lib.js';
-import { currentPerf, monthPerf, sumPerf, marketShare, sumShare } from '../public/js/perf.js';
+import { currentPerf, monthPerf, sumPerf, monthTotal, marketShare, sumShare } from '../public/js/perf.js';
 import { contractState } from '../public/js/contracts.js';
 import { register } from './register.js';
 import { assist } from './assistant.js';
@@ -191,6 +191,14 @@ const LIST = `SELECT ${SEGMENT} segment, c.segment_id, (CASE WHEN c.size_month I
 
 // Přednost má číslo, které si člověk přeje.
 const PHONE = "COALESCE(CASE WHEN p.preferred LIKE 'Telefon: %' THEN substr(p.preferred, 10) WHEN p.preferred LIKE 'WhatsApp: %' THEN substr(p.preferred, 11) END, (SELECT value FROM contact_channels h WHERE h.contact_id=p.id AND h.kind='telefon' ORDER BY h.position LIMIT 1))";
+// Co u firmy chybí doplnit. Cíl, fakt a smlouva se hlídají jen u zákazníků, odmítnuté a bývalé firmy vůbec.
+const live = (c) => !['odmitnuto', 'byvaly'].includes(c.status), served = (c) => c.status === 'zakaznik';
+const GAPS = { osoba: [live, (c) => c.person], krok: [live, (c) => c.next_meeting || c.next_task], odhad: [live, (c) => c.size_month != null], cil: [served, (c) => c.perf.target > 0], fakt: [served, (c) => c.perf.actual != null], smlouva: [served, (c) => c.contract] };
+/** Doplní k firmám, jestli mají platnou smlouvu. */
+async function withContract(db, rows) {
+  const by = Map.groupBy(await all(db.prepare("SELECT id, company_id, valid_from, valid_to FROM documents WHERE kind='smlouva'")), (x) => x.company_id);
+  rows.forEach((c) => (c.contract = ['plati', 'konci'].includes(contractState(by.get(c.id) ?? [], today()).state)));
+}
 async function companyList(db, users, me, q) {
   const { scope, ids } = await owners(db, users, me, q), where = ['c.archived=?'], args = [today(), today(), q.get('archived') ? 1 : 0];
   if (ids) { where.push(`c.owner_id ${inList}`); args.push(JSON.stringify(ids)); }
@@ -210,7 +218,8 @@ async function companyList(db, users, me, q) {
   const silent = Number(q.get('silent'));
   if (silent) { const limit = addDays(today(), -silent); rows = rows.filter((c) => !c.last_contact || c.last_contact.slice(0, 10) < limit); }
   const [byP, byM, byT] = [people, months, tasks].map((x) => Map.groupBy(x, (r) => r.company_id));
-  rows.forEach((c) => { c.contact = byP.get(c.id)?.[0] ?? null; c.perf = currentPerf(byM.get(c.id) ?? [], today()); c.market = marketShare(byM.get(c.id) ?? [], today(), c.size_month); c.tasks = byT.get(c.id) ?? []; });
+  rows.forEach((c) => { c.contact = byP.get(c.id)?.[0] ?? null; c.person = (byP.get(c.id) ?? []).some((x) => !/\b(linka|podpora|recepce|infolinka)\b/.test(fold(x.name))); /* obecná linka není osoba */ c.perf = currentPerf(byM.get(c.id) ?? [], today()); c.market = marketShare(byM.get(c.id) ?? [], today(), c.size_month); c.tasks = byT.get(c.id) ?? []; });
+  const gap = Object.hasOwn(GAPS, q.get('chybi') ?? '') && GAPS[q.get('chybi')]; if (q.get('chybi') === 'smlouva') await withContract(db, rows); if (gap) rows = rows.filter((c) => gap[0](c) && !gap[1](c));
   const uniq = (k) => [...new Set(facets.map((x) => x[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'cs'));
   return { scope, companies: rows, regions: uniq('region'), industries: uniq('industry') };
 }
@@ -293,22 +302,27 @@ async function taskList(db, users, me, q) {
 
 async function dashboard(db, users, me, q) {
   await topUp(db);
-  if (!q.get('scope')) q.set('scope', 'moje');
-  const { scope, ids } = await owners(db, users, me, q), day = today(), week = addDays(day, 8);
+  // Obchodník vidí své, manažer své lidi, admin všechno. Úkoly a schůzky na dva týdny dopředu.
+  const { scope, ids } = await owners(db, users, me, q), day = today(), week = addDays(day, 15);
   const own = (col) => (ids ? `${col} ${inList}` : '1=1'), arg = ids ? [JSON.stringify(ids)] : [];
-  const [{ companies }, tasks, meetings, unrecorded, docs] = await Promise.all([
-    companyList(db, users, me, new URLSearchParams({ scope })),
+  const picked = ['status', 'segment', 'region', 'industry', 'owner'].filter((k) => q.get(k)), list = new URLSearchParams({ scope }); picked.forEach((k) => list.set(k, q.get(k)));
+  let [{ companies, regions, industries }, tasks, meetings, unrecorded, docs] = await Promise.all([
+    companyList(db, users, me, list),
     all(db.prepare(`${TASK} WHERE c.archived=0 AND t.status='otevreny' AND t.due_date<? AND ${own('t.assignee_id')} ORDER BY t.due_date LIMIT 300`).bind(week, ...arg)),
     all(db.prepare(`${ACT} WHERE c.archived=0 AND a.status='planovano' AND a.starts_at>=? AND a.starts_at<? AND ${own('a.lead_id')} ORDER BY a.starts_at LIMIT 200`).bind(now(), week, ...arg)),
     all(db.prepare(`${ACT} WHERE c.archived=0 AND a.status='planovano' AND a.starts_at<? AND ${own('a.lead_id')} ORDER BY a.starts_at LIMIT 100`).bind(now(), ...arg)),
     all(db.prepare(`SELECT d.id, d.company_id, d.title, d.kind, d.valid_to, c.name company FROM documents d JOIN companies c ON c.id=d.company_id WHERE c.archived=0 AND d.valid_to>=? AND d.valid_to<=? AND ${own('c.owner_id')} ORDER BY d.valid_to LIMIT 100`).bind(day, addDays(day, 60), ...arg)),
   ]);
-  const limit = addDays(day, -60);
+  // Filtr firem platí i pro úkoly, schůzky a dokumenty.
+  if (picked.length) { const ids = new Set(companies.map((c) => c.id)), keep = (r) => ids.has(r.company_id); [tasks, meetings, unrecorded, docs] = [tasks, meetings, unrecorded, docs].map((x) => x.filter(keep)); }
+  await withContract(db, companies); const limit = addDays(day, -60);
   const silent = companies.filter((c) => !['odmitnuto', 'byvaly'].includes(c.status) && !c.next_meeting && !c.next_task && (!c.last_contact || c.last_contact.slice(0, 10) < limit))
     .sort((x, y) => (x.last_contact ?? '').localeCompare(y.last_contact ?? ''));
   const returning = companies.filter((c) => c.return_date && c.return_date <= addDays(day, 7) && c.status !== 'zakaznik');
   withFiles(tasks); await withContacts(db, 'activity_contacts', 'activity_id', meetings);
-  return { scope, today: day, tasks, meetings, unrecorded, docs, silent, returning, perf: sumPerf(companies.map((c) => c.perf)), counts: { companies: companies.length, customers: companies.filter((c) => c.status === 'zakaznik').length } };
+  const gaps = Object.entries(GAPS).map(([key, [who, has]]) => { const some = companies.filter(who); return { key, all: some.length, done: some.filter(has).length }; });
+  const statuses = Object.keys(ENUMS.status).map((k) => { const rows = companies.filter((c) => c.status === k); return { key: k, count: rows.length, size: rows.reduce((n, c) => n + (c.size_month ?? 0), 0) }; });
+  return { scope, today: day, regions, industries, tasks, meetings, unrecorded, docs, silent, returning, gaps, month: monthTotal(companies.map((c) => c.perf), day), statuses, sending: companies.filter((c) => c.status === 'zakaznik' && c.perf.actual > 0).length };
 }
 
 /* ---------- košíky e-shopů ---------- */

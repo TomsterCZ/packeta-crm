@@ -25,6 +25,11 @@ export function sumPerf(list) {
   const add = (rows, k) => rows.reduce((s, p) => s + (p[k] ?? 0), 0), both = list.filter((p) => p.value != null), due = add(both, 'due');
   return { target: add(list, 'target'), actual: add(list, 'actual'), value: due ? add(both, 'actual') / due : null, missing: list.filter((p) => p.target != null && p.actual == null).length };
 }
+/** Součet měsíce za víc firem: kde bychom dnes měli být, když cíl přibývá rovnoměrně, a kolik vyjde za celý měsíc stejným tempem. */
+export function monthTotal(list, day) {
+  const s = sumPerf(list), month = day.slice(0, 7), pace = s.target ? Math.round((s.target * Number(day.slice(8, 10))) / daysIn(month)) : null;
+  return { ...s, month, pace, forecast: list.reduce((n, p) => n + (p.forecast ?? p.actual ?? 0), 0), with_target: list.filter((p) => p.target > 0).length };
+}
 /** Ziskovost: druhy zásilek mají podíl na objemu, cenu a náklad. Počty vycházejí z objemu, takže vždy sedí na Zásilky/m. */
 export function profitOf(mix, volume) {
   const rows = mix.map((r) => { const count = ((volume ?? 0) * r.share) / 100, full = r.price != null && r.cost != null; return { ...r, count, revenue: full ? count * r.price : null, costs: full ? count * r.cost : null, profit: full ? count * (r.price - r.cost) : null }; });

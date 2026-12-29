@@ -87,3 +87,8 @@ test('stav smlouvy: chybí, skončila, končí, navazuje, na neurčito, teprve z
   assert.deepEqual(st(['2026-01-01', '2027-03-30']), ['konci', '2027-03-30', 0]); assert.deepEqual(st(['2026-01-01', '2027-03-31']), ['plati', '2027-03-31', 0]); assert.deepEqual(st(['2026-01-01', '2027-01-31'], ['2027-02-01', '2028-01-31']), ['plati', '2028-01-31', 0]);
   assert.deepEqual(st(['2026-01-01', '2027-01-31'], ['2027-02-05', '2028-01-31']), ['konci', '2027-01-31', 0]); assert.deepEqual(st(['2026-01-01', null], ['2026-01-01', '2027-01-31']), ['plati', null, 0]); assert.deepEqual(st(['2027-02-01', null]), ['budouci', '2027-02-01', 0]);
 });
+
+test('měsíc celkem: tempo k dnešku, výhled a firmy s cílem', async () => {
+  const { monthTotal, perf } = await import('../public/js/perf.js'), t = monthTotal([perf('2026-12', 310, 100, '2026-12-10'), perf('2026-12', 620, null, null), perf('2026-12', null, 31, '2026-12-31')], '2026-12-10');
+  assert.deepEqual([t.target, t.actual, t.pace, t.forecast, t.with_target, t.missing, t.value], [930, 131, 300, 341, 2, 1, 1]); assert.equal(monthTotal([], '2026-12-10').pace, null);
+});

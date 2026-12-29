@@ -1,5 +1,12 @@
 # Historie verzí
 
+## 0.19.0 – 30. 12. 2026
+
+- Můj den se jmenuje Přehled. Nahoře je trychtýř zákazníků a cíl proti faktu za celý měsíc, pod nimi úkoly po termínu, nadcházející úkoly a schůzky na dva týdny a firmy dlouho bez kontaktu.
+- Doplnění údajů ukazuje, u kolika firem chybí kontaktní osoba, další krok, odhad zásilek, cíl, fakt nebo smlouva. Kliknutím se otevře jejich seznam, stejný filtr je i u Firem.
+- Přehled jde filtrovat podle obchodníka, stavu, segmentu, regionu a odvětví. Filtr platí pro všechna čísla i seznamy a zůstane i po přechodu na Firmy.
+- Manažer na Přehledu vidí celý svůj tým, admin všechny firmy.
+
 ## 0.18.2 – 30. 12. 2026
 
 - Odhadnutý segment má jen čárkovaný okraj bez vlnovky, na kartě firmy je u něj štítek odhad.

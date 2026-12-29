@@ -6,7 +6,7 @@ import { monthEnd } from './perf.js';
 import { hint } from './voice.js';
 import * as assistant from './assistant.js';
 
-const MENU = [['den', 'Můj den'], ['firmy', 'Firmy'], ['prilezitosti', 'Příležitosti'], ['kalendar', 'Kalendář'], ['jednani', 'Interakce'], ['ukoly', 'Úkoly'], ['smlouvy', 'Smlouvy'], ['trh', 'Výkon'], ['sprava', 'Správa'], ['o-aplikaci', 'O aplikaci']];
+const MENU = [['den', 'Přehled'], ['firmy', 'Firmy'], ['prilezitosti', 'Příležitosti'], ['kalendar', 'Kalendář'], ['jednani', 'Interakce'], ['ukoly', 'Úkoly'], ['smlouvy', 'Smlouvy'], ['trh', 'Výkon'], ['sprava', 'Správa'], ['o-aplikaci', 'O aplikaci']];
 const VIEWS = { ...V, 'o-aplikaci': V.oAplikaci }, main = $('#main');
 let turn = 0, lastPath = '';
 const LISTS = ['firmy', 'prilezitosti'];
@@ -18,7 +18,7 @@ async function render() {
   const r = route(), mine = ++turn, view = VIEWS[r.page], known = ['firma', 'kosiky'].includes(r.page) || MENU.some(([k]) => k === r.page);
   $$('#nav a').forEach((a) => (a.dataset.k === (r.page === 'firma' ? 'firmy' : r.page) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   $('#side').classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false');
-  let out; try { out = known ? await view(r.params, ...r.args) : h`<h1>Stránka neexistuje</h1><p><a href="#/den">Přejít na Můj den</a></p>`; } catch (e) { out = h`<div class="card"><h1>Nepodařilo se načíst</h1><p>${e.message}</p><button class="btn" data-act="reload">Zkusit znovu</button></div>`; }
+  let out; try { out = known ? await view(r.params, ...r.args) : h`<h1>Stránka neexistuje</h1><p><a href="#/den">Přejít na Přehled</a></p>`; } catch (e) { out = h`<div class="card"><h1>Nepodařilo se načíst</h1><p>${e.message}</p><button class="btn" data-act="reload">Zkusit znovu</button></div>`; }
   if (mine !== turn) return;
   const typing = document.activeElement?.matches?.('.filters [name=q]') ? document.activeElement : null, text = typing?.value, caret = typing?.selectionStart;
   const opened = r.path === lastPath ? $$('details', main).map((d) => [(d.dataset.key ?? d.querySelector('summary').textContent.replace(/\d+/g, '')), d.open]) : [];

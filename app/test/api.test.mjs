@@ -243,6 +243,15 @@ test('smlouvy: stav krytí, chybějící soubor a jen vlastní firmy obchodníka
   assert.equal((await put('a.pdf', '%PDF-1.4 x')).get('content-type'), 'application/pdf'); assert.match((await put('b.pdf', '<script>1</script>')).get('content-disposition'), /^attachment/); assert.equal((await row()).docs[0].files.length, 2);
 });
 
+test('doplnění údajů: obecná linka není osoba, počty sedí se seznamem', async () => {
+  const id = await firm({ status: 'zakaznik' }), list = async (k) => (await ok('companies?chybi=' + k)).companies.map((c) => c.id); await ok('e/contacts', { body: { company_id: id, name: 'Zákaznická linka', telefon: '600111222' } });
+  for (const k of ['osoba', 'krok', 'odhad', 'cil', 'fakt']) assert.ok((await list(k)).includes(id), k);
+  await ok('e/contacts', { body: { company_id: id, name: 'Jan Novák' } }); assert.ok(!(await list('osoba')).includes(id));
+  const d = await ok('dashboard'); for (const g of d.gaps) assert.equal(g.all - g.done, (await list(g.key)).length, g.key);
+  assert.equal(d.statuses.reduce((n, x) => n + x.count, 0), (await ok('companies')).companies.length); const boss = await ok('dashboard', { me: 'riha' }); assert.equal(boss.statuses.reduce((n, x) => n + x.count, 0), (await ok('companies?scope=vse', { me: 'riha' })).companies.length);
+  await firm({ region: 'Zkušební kraj', status: 'jednani' }); const f = await ok('dashboard?' + new URLSearchParams({ region: 'Zkušební kraj' })); assert.deepEqual(f.statuses.filter((x) => x.count).map((x) => [x.key, x.count]), [['jednani', 1]]); assert.deepEqual([f.tasks.length, f.meetings.length, f.silent.length], [0, 0, 1]);
+});
+
 test('asistent odmítne prázdný a příliš dlouhý text', async () => {
   for (const text of [undefined, '  ', 'a'.repeat(2001)]) assert.equal((await call('assistant', { body: { text } })).status, 400);
 });
