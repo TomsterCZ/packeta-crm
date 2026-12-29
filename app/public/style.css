@@ -5,7 +5,7 @@ a{color:var(--orange);text-decoration:none}a:hover{text-decoration:underline}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid var(--bright);outline-offset:2px}
 #side{position:fixed;inset:0 auto 0 0;width:var(--side);background:var(--nav);color:#fff8ef;padding:20px 0 16px;display:flex;flex-direction:column;overflow:auto;z-index:5}
-.logo{padding:0 18px;display:block}.logo span{display:block;aspect-ratio:1800/344;background:url(/logo.webp) 54% 49%/113.78% auto no-repeat}
+.logo{padding:0 18px;display:block}.logo span{display:block;aspect-ratio:1800/344;background:url(/logo.svg) center/contain no-repeat}
 #burger{display:none}#menu{display:flex;flex-direction:column;flex:1}
 #nav a{display:block;color:#fff8ef;padding:9px 18px;border-left:3px solid transparent;font-size:14.5px}#nav{margin-top:22px}
 #nav a:hover{background:#2e2929;text-decoration:none}#nav a[aria-current=page]{border-color:var(--bright);background:#383331;font-weight:650}

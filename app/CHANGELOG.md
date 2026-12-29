@@ -1,5 +1,10 @@
 # Historie verzí
 
+## 0.2.1 – 29. 12. 2026
+
+- Logo je vektorové (`app/public/logo.svg`), krychle má ostré hrany v každé velikosti.
+- V databázi jsou tři skuteční obchodní zástupci místo smyšlených uživatelů. Jejich jména jsou jen v databázi, ne v kódu; `npm run seed:remote` by je nahradil smyšlenými.
+
 ## 0.2.0 – 29. 12. 2026
 
 - Aplikace běží na https://nice2meet.you. Původní stránka je v menu pod „O aplikaci“, starší odkazy na její kapitoly fungují.
