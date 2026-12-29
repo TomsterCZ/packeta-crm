@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.14.10 – 29. 12. 2026
+
+- Oprava: detail jednání se od verze 0.14.6 neotevřel. Nově každou stránku před vydáním vykreslí test.
+
 ## 0.14.9 – 29. 12. 2026
 
 - Nový výběr data a času: hodiny a čtvrthodiny na jedno kliknutí a velké tlačítko Potvrdit. Přesný čas jde dál napsat do políčka.

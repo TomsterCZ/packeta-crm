@@ -224,3 +224,23 @@ test('Správa: správce všechny, vedoucí jen své lidi a jejich podřízené',
   const load = (await ok('admin', { me: 'kral' })).load.map((l) => l.owner_id); assert.ok(load.includes('novakova') && !load.includes(other) && !load.includes(null));
   assert.equal((await ok('meta', { me: 'kral' })).admin, false); assert.equal((await ok('meta', { me: 'riha' })).admin, true);
 });
+
+test('každá stránka se vykreslí pro každou roli', async () => {
+  const real = globalThis.fetch; let V, U;
+  Object.assign(globalThis, { localStorage: { getItem: () => null }, location: { hostname: 'localhost' }, document: { addEventListener() {} } });
+  globalThis.fetch = (u, o) => real(String(u).startsWith('/') ? `http://127.0.0.1:${port}${u}` : u, o);
+  try {
+    [V, U] = [await import('../public/js/views.js'), await import('../public/js/ui.js')];
+    const id = await firm(), c = await ok('e/contacts', { body: { company_id: id, name: 'Účastník', telefon: '600111222, 600333444', email: 'u@firma.example' } }); await ok('e/contacts/' + c.id, { method: 'PATCH', body: { preferred: 'WhatsApp: 600 333 444' } });
+    const a = await activity(id, { contacts: [c.id], points_text: 'Bod' }), first = addDays(today(), 3); await ok('e/tasks', { body: { company_id: id, activity_id: a.id, title: 'Ú', kind: 'slib', assignee_id: 'novakova', due_date: today() } });
+    await ok('e/agreements', { body: { company_id: id, lead_id: 'novakova', topic: 'Porada', type: 'video', frequency: weekly(first), first_date: first, time: '10:00' } });
+    const plan = (await ok('companies/' + id)).activities.find((x) => x.status === 'planovano'), rich = (await ok('companies?scope=vse&status=zakaznik', { me: 'riha' })).companies[0].id;
+    for (const me of ['novakova', 'kral', 'riha']) {
+      U.S.me = me; U.S.meta = await U.api('meta');
+      const pages = [['den', {}], ['firmy', {}], ['prilezitosti', {}], ['kalendar', {}], ['jednani', {}], ['jednani', { status: 'planovano' }], ['jednani', {}, a.id], ['jednani', {}, plan.id], ['ukoly', {}], ['kosiky', {}], ['trh', {}], ...(me === 'novakova' ? [] : [['sprava', {}]])];
+      for (const firma of me === 'riha' ? [id, rich] : [id]) for (const tab of ['', 'objem', 'interakce', 'dokumenty', 'mista', 'eshopy', 'poznamky', 'historie']) pages.push(['firma', {}, firma, tab]);
+      for (const [name, ...args] of pages) { const html = String(await V[name](...args).catch((e) => assert.fail(`${me} ${name} ${args.slice(1)}: ${e.stack}`))); assert.ok(html.length > 50); assert.doesNotMatch(html, /undefined|NaN|\[object/, `${me} ${name} ${args.slice(1)}`); }
+      assert.ok(String(V.firmyPdf(V.store.companies)).length > 50);
+    }
+  } finally { globalThis.fetch = real; for (const k of ['localStorage', 'location', 'document']) delete globalThis[k]; }
+});
