@@ -5,6 +5,8 @@ import { create, update, remove, topUp, auditStmt, notifyStmt } from './entities
 
 const MAX_FILE = 8 * 1024 * 1024, MAX_TOTAL = 300 * 1024 * 1024, CHUNK = 900 * 1024;
 const FILE_TARGETS = ['companies', 'activities', 'notes', 'documents', 'observations'];
+// Web nice2meet.you běží na GitHub Pages a volá tento server z jiné adresy.
+const ORIGINS = ['https://nice2meet.you', 'https://www.nice2meet.you'];
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 const all = async (st) => (await st.all()).results;
 
@@ -12,13 +14,22 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
-    try { return await api(req, env.DB, url); } catch (e) {
-      if (e instanceof HttpError) return json({ error: e.message, ...e.extra }, e.status);
-      console.error(e);
-      return json({ error: 'Na serveru nastala chyba. Zkuste to prosím znovu.' }, 500);
-    }
+    const origin = req.headers.get('origin'), allowed = ORIGINS.includes(origin);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: allowed ? { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, PATCH, DELETE', 'access-control-allow-headers': 'content-type, x-user-id', 'access-control-max-age': '86400', vary: 'Origin' } : {} });
+    const res = await handle(req, env, url);
+    if (allowed) res.headers.set('access-control-allow-origin', origin);
+    res.headers.append('vary', 'Origin');
+    return res;
   },
 };
+
+async function handle(req, env, url) {
+  try { return await api(req, env.DB, url); } catch (e) {
+    if (e instanceof HttpError) return json({ error: e.message, ...e.extra }, e.status);
+    console.error(e);
+    return json({ error: 'Na serveru nastala chyba. Zkuste to prosím znovu.' }, 500);
+  }
+}
 
 const readJson = async (req) => { const b = await req.json().catch(() => null); if (!b || typeof b !== 'object' || Array.isArray(b)) bad('Neplatný požadavek.'); return b; };
 
@@ -26,7 +37,7 @@ async function api(req, db, url) {
   const [, , r, a, b] = url.pathname.split('/'), m = req.method, q = url.searchParams;
   const users = await all(db.prepare('SELECT * FROM users ORDER BY name'));
   // Zatím bez přihlášení: kdo pracuje, určuje přepínač v aplikaci. Není to ochrana dat.
-  const wanted = req.headers.get('x-user-id');
+  const wanted = req.headers.get('x-user-id') ?? q.get('as');
   const me = users.find((u) => u.id === wanted && u.active) ?? users.find((u) => u.role === 'obchodnik' && u.active) ?? users[0];
   if (!me) throw new HttpError(503, 'V databázi zatím nejsou žádní uživatelé.');
 

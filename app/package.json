@@ -1,10 +1,11 @@
 {
   "name": "nice2meet-crm",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "about": "node scripts/sync-about.mjs",
+    "pages": "npm run about && node scripts/build-pages.mjs",
     "db:local": "wrangler d1 migrations apply nice2meet-crm --local",
     "db:remote": "wrangler d1 migrations apply nice2meet-crm --remote",
     "seed:local": "node scripts/seed.mjs && wrangler d1 execute nice2meet-crm --local --file .seed.sql",

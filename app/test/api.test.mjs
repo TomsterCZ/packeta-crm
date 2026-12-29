@@ -107,3 +107,9 @@ test('platnost dokumentů, smyčka nadřízených a neznámé adresy', async () 
   assert.equal((await call('e/users/dvorakova', { method: 'PATCH', body: { manager_id: 'novakova' } })).status, 400); assert.equal((await call('e/users/mala', { method: 'PATCH', body: { active: false } })).status, 409);
   assert.equal((await call('e/audit', { body: {} })).status, 404); assert.equal((await call('e/companies/' + id, { method: 'DELETE' })).status, 405);
 });
+test('server pustí čtení i zápis z nice2meet.you, z cizích webů ne', async () => {
+  const f = (origin, o = {}) => fetch(`http://127.0.0.1:${port}/api/meta?as=kral`, { ...o, headers: { origin, ...o.headers } }), web = 'https://nice2meet.you';
+  const r = await f(web); assert.equal(r.headers.get('access-control-allow-origin'), web); assert.equal((await r.json()).me, 'kral');
+  const p = await f(web, { method: 'OPTIONS' }); assert.equal(p.status, 204); assert.match(p.headers.get('access-control-allow-headers'), /x-user-id/);
+  assert.equal((await f('https://cizi.example')).headers.get('access-control-allow-origin'), null);
+});

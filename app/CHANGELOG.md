@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.2.0 – 29. 12. 2026
+
+- Aplikace běží na https://nice2meet.you. Původní stránka je v menu pod „O aplikaci“, starší odkazy na její kapitoly fungují.
+
 ## 0.1.1 – 29. 12. 2026
 
 - Rychlejší načítání: server běží u databáze, Můj den načítá data souběžně.

@@ -181,4 +181,4 @@ export async function sprava() {
 }
 
 /* ---------- O aplikaci ---------- */
-export async function oAplikaci() { return h`<iframe src="/o-aplikaci/" title="O aplikaci"></iframe>`; }
+export async function oAplikaci(p, anchor) { return h`<iframe src="/o-aplikaci/${anchor && '#' + anchor}" title="O aplikaci"></iframe>`; }

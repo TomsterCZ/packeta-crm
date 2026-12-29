@@ -7,6 +7,8 @@ let turn = 0, lastPath = '';
 
 const route = () => { const [path, q] = location.hash.replace(/^#\/?/, '').split('?'); const [page = 'den', ...args] = path.split('/'); return { page: page || 'den', args, params: Object.fromEntries(new URLSearchParams(q)), path }; };
 async function render() {
+  // Starší odkazy na kapitoly původního webu (např. #cast-2) dál fungují.
+  const old = location.hash.match(/^#((?:cast|kapitola|krok)-\d+|about)$/); if (old) return location.replace('#/o-aplikaci/' + old[1]);
   const r = route(), mine = ++turn, view = VIEWS[r.page], known = r.page === 'firma' || MENU.some(([k]) => k === r.page);
   $$('#nav a').forEach((a) => (a.dataset.k === (r.page === 'firma' ? 'firmy' : r.page) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   $('#side').classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false');

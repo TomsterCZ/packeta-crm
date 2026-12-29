@@ -2,3 +2,4 @@ node_modules/
 .wrangler/
 .seed.sql
 public/o-aplikaci/
+.site/

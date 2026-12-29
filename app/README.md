@@ -42,6 +42,12 @@ npm run deploy
 
 `npm run seed:remote` **smaže všechna data** v ostré databázi a nahradí je smyšlenými.
 
+## Web nice2meet.you
+
+Web skládá GitHub Pages z větve `main` (`.github/workflows/pages.yml`): rozhraní z `app/public` a stávající stránka z kořene repozitáře jako `/o-aplikaci/`. Každá změna ve větvi `main` se na webu projeví sama. Data poskytuje Cloudflare Worker, který se nasazuje zvlášť příkazem `npm run deploy`; mění-li se server i rozhraní, nasaďte nejdřív server. Stejná aplikace běží i na https://nice2meet-crm.antidote2.workers.dev.
+
+Návrat k původnímu webu bez aplikace: v GitHubu Settings → Pages → Source zvolte „Deploy from a branch“, `main`, `/ (root)`.
+
 ## Návrat ke starší verzi
 
 - **Aplikace:** `npx wrangler rollback` vrátí předchozí nasazení. Konkrétní verzi nasadíte po `git checkout <značka>` příkazem `npm run deploy`.

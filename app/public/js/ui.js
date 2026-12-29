@@ -7,10 +7,14 @@ export const h = (s, ...v) => new Safe(s.reduce((a, x, i) => a + x + (i < v.leng
 export const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
 export const S = { meta: null, me: localStorage.getItem('crm-kdo') };
 
+// Na webu nice2meet.you (GitHub Pages) je server s databází na jiné adrese.
+export const API = /(^|\.)nice2meet\.you$/.test(location.hostname) ? 'https://nice2meet-crm.antidote2.workers.dev/api/' : '/api/';
 export async function api(path, o = {}) {
-  const headers = { 'x-user-id': S.me ?? '', ...o.headers };
+  const headers = { ...o.headers };
+  // Čtení bez vlastní hlavičky nepotřebuje z jiné adresy předběžný dotaz prohlížeče, takže je rychlejší.
+  if (o.method || o.body) headers['x-user-id'] = S.me ?? ''; else if (S.me) path += (path.includes('?') ? '&' : '?') + 'as=' + encodeURIComponent(S.me);
   if (o.body && !o.raw) { headers['content-type'] = 'application/json'; o.body = JSON.stringify(o.body); }
-  let r; try { r = await fetch('/api/' + path, { method: o.method ?? (o.body ? 'POST' : 'GET'), headers, body: o.body }); } catch { throw new Error('Server neodpovídá. Zkontrolujte připojení, vyplněné údaje zůstaly zachované.'); }
+  let r; try { r = await fetch(API + path, { method: o.method ?? (o.body ? 'POST' : 'GET'), headers, body: o.body }); } catch { throw new Error('Server neodpovídá. Zkontrolujte připojení, vyplněné údaje zůstaly zachované.'); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(d.error ?? 'Požadavek se nepodařil.'), d, { status: r.status });
   return d;
@@ -104,4 +108,4 @@ export async function upload(target, id, f) {
   if (f.size > 8 * 1024 * 1024) throw new Error(`${f.name}: soubor je větší než 8 MB. Ostatní údaje jsou uložené.`);
   return api(`files?target=${target}&id=${id}&name=${encodeURIComponent(f.name)}`, { method: 'POST', raw: true, body: f, headers: { 'content-type': f.type || 'application/octet-stream' } });
 }
-export const fileLinks = (files, target, id) => files.filter((f) => f.target === target && f.target_id === id).map((f) => h`<a class="small" href="/api/files/${f.id}" download>📎 ${f.name}</a> `);
+export const fileLinks = (files, target, id) => files.filter((f) => f.target === target && f.target_id === id).map((f) => h`<a class="small" href="${API}files/${f.id}" download>📎 ${f.name}</a> `);
