@@ -26,7 +26,7 @@ export default {
 };
 
 async function handle(req, env, url) {
-  try { return await api(req, env.DB, url); } catch (e) {
+  try { return await api(req, env.DB, url, env); } catch (e) {
     if (e instanceof HttpError) return json({ error: e.message, ...e.extra }, e.status);
     console.error(e);
     return json({ error: 'Na serveru nastala chyba. Zkuste to prosím znovu.' }, 500);
@@ -35,7 +35,7 @@ async function handle(req, env, url) {
 
 const readJson = async (req) => { const b = await req.json().catch(() => null); if (!b || typeof b !== 'object' || Array.isArray(b)) bad('Neplatný požadavek.'); return b; };
 
-async function api(req, db, url) {
+async function api(req, db, url, env) {
   const [, , r, a, b] = url.pathname.split('/'), m = req.method, q = url.searchParams;
   const users = (await all(db.prepare('SELECT * FROM users'))).sort((x, y) => x.name.localeCompare(y.name, 'cs'));
   // Zatím bez přihlášení: kdo pracuje, určuje přepínač v aplikaci. Není to ochrana dat.
@@ -80,6 +80,7 @@ async function api(req, db, url) {
     if (m === 'DELETE' && b) { await remove(db, me.id, a, b); return json({ ok: true }); }
   }
   if (m === 'POST') {
+    if (r === 'voice') return json({ text: await transcribe(env, await readJson(req)) });
     if (r === 'segments') { if (!admins) throw new HttpError(403, 'Segmenty nastavuje jen admin.'); return json(await saveSegments(db, me, await readJson(req))); }
     if (r === 'observations') return json(await addObservation(db, me, await readJson(req)), 201);
     if (r === 'handover') return json(await handover(db, users, me, await readJson(req)));
@@ -112,6 +113,15 @@ async function mayManage(db, req, me, users, team, entity, id) {
 }
 
 /* ---------- rozsah: moje firmy / můj tým / všechny ---------- */
+const WORDS = 'Zásilkovna, Packeta, Z-BOX, Balíkovna, PPL, DPD, GLS, AlzaBox, e-shop, výdejní místo, dobírka, svoz, sklad, ceník, zásilky měsíčně, logistika, smlouva, termín, úkol';
+/** Přepis nahrávky. Slovníček a jména z karty firmy pomáhají správně napsat názvy. */
+async function transcribe(env, { audio, hint }) {
+  if (typeof audio !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(audio.slice(0, 200))) bad('Nahrávka je prázdná.'); if (audio.length > 4e6) bad('Nahrávka je příliš dlouhá. Diktujte nejvýš 5 minut najednou.');
+  if (!env.AI) throw new HttpError(503, 'Přepis řeči teď není dostupný.');
+  try { const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio, language: 'cs', task: 'transcribe', vad_filter: true, initial_prompt: `Zápis z jednání obchodníka Zásilkovny. ${WORDS}${hint ? ', ' + String(hint).slice(0, 400) : ''}.` }); return (r.text ?? '').trim(); }
+  catch (e) { console.error(e); throw new HttpError(503, 'Přepis řeči teď není dostupný, zkuste to za chvíli.'); }
+}
+
 async function owners(db, users, me, q) {
   // Obchodník vidí vždy jen své firmy (a firmy kolegy, kterého zastupuje).
   const role = me.role, scope = (role !== 'obchodnik' && q.get('scope')) || (role === 'obchodnik' ? 'moje' : role === 'vedouci' || role === 'vedeni' ? 'tym' : 'vse');
@@ -238,7 +248,7 @@ async function activityList(db, users, me, q) {
 
 async function activityDetail(db, users, me, aid) {
   const a = await db.prepare('SELECT a.*, c.name company FROM activities a JOIN companies c ON c.id=a.company_id WHERE a.id=?').bind(aid).first();
-  if (!a) throw new HttpError(404, 'Jednání neexistuje.');
+  if (!a) throw new HttpError(404, 'Interakce neexistuje.');
   await mayOpen(db, users, me, a.company_id);
   return { activity: a, card: await companyCard(db, a.company_id) };
 }

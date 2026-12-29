@@ -3,9 +3,9 @@ import * as V from './views.js';
 import * as R from './recurrence.js';
 import './picker.js';
 import { monthEnd } from './perf.js';
-import { addVoice } from './voice.js';
+import { hint } from './voice.js';
 
-const MENU = [['den', 'Můj den'], ['firmy', 'Firmy'], ['prilezitosti', 'Příležitosti'], ['kalendar', 'Kalendář'], ['jednani', 'Jednání'], ['ukoly', 'Úkoly'], ['trh', 'Výkon'], ['sprava', 'Správa'], ['o-aplikaci', 'O aplikaci']];
+const MENU = [['den', 'Můj den'], ['firmy', 'Firmy'], ['prilezitosti', 'Příležitosti'], ['kalendar', 'Kalendář'], ['jednani', 'Interakce'], ['ukoly', 'Úkoly'], ['trh', 'Výkon'], ['sprava', 'Správa'], ['o-aplikaci', 'O aplikaci']];
 const VIEWS = { ...V, 'o-aplikaci': V.oAplikaci }, main = $('#main');
 let turn = 0, lastPath = '';
 const LISTS = ['firmy', 'prilezitosti'];
@@ -25,6 +25,8 @@ async function render() {
   if (r.path !== lastPath) { lastPath = r.path; if (r.page === 'firma' && r.args[1] && !V.tabOf(r.args[1])) $('#s-' + CSS.escape(r.args[1]), main)?.scrollIntoView(); document.title = `${$('h1', main)?.textContent ?? 'O aplikaci'} — nice2meet.you`; if (mine > 1 && document.activeElement !== $('#q')) main.focus({ preventScroll: true }); }
   // Uvnitř aplikace se vlastní menu původní stránky skryje, obsah zůstává beze změny.
   const f = $('iframe', main); f?.addEventListener('load', () => { const s = f.contentDocument.createElement('style'); s.textContent = 'aside.sidebar{display:none!important}main{margin-left:0!important}main .page{margin:0!important;padding-left:28px!important}@media(max-width:700px){main .page{padding-left:14px!important}}'; f.contentDocument.head.append(s); });
+  // Hledání patří jen k seznamům, zakládání firmy jen k seznamu všech firem.
+  $('#top').hidden = !LISTS.includes(r.path); $('#top .new').hidden = r.path !== 'firmy';
   if (document.activeElement !== $('#q')) $('#q').value = (LISTS.includes(r.path) && r.params.q) || '';
   $$('table[data-sort]', main).forEach(sortTable); segFill();
   const box = typing && $('.filters [name=q]', main); if (box) { box.value = text; box.focus({ preventScroll: true }); box.setSelectionRange(caret, caret); }
@@ -43,6 +45,31 @@ const chooseCompany = () => new Promise((done) => {
   load(''); $('input', d).addEventListener('input', (e) => load(e.target.value.trim()));
   ul.addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) { out = b.dataset.id; d.close(); } }); d.addEventListener('close', () => done(out));
 });
+/** Osoby a úkoly přímo ve formuláři interakce: přidat novou osobu, připojit otevřené úkoly firmy a založit nové. */
+const interPart = (c, id) => {
+  const open = c.tasks.filter((t) => t.status === 'otevreny'), row = () => h`<div class="newtask"><input type="text" maxlength="300" placeholder="Co je potřeba udělat" aria-label="Nový úkol"><input type="date" value="${addDays(S.meta.today, 7)}" aria-label="Termín"><button type="button" class="btn small" data-less aria-label="Odebrat úkol">×</button></div>`;
+  return {
+    html: h`<fieldset class="field wide tasklink"><legend>Úkoly</legend>${open.length > 0 && h`<div class="picks">${open.map((t) => h`<label><input type="checkbox" data-task="${t.id}" ${id && t.activity_id === id && 'checked'}><span>${t.title} <span class="muted">do ${date(t.due_date)}${t.activity_id && t.activity_id !== id && ', zatím u jiné interakce'}</span></span></label>`)}</div>`}<button type="button" class="btn small" data-more>+ Nový úkol</button></fieldset>`,
+    ready(d) {
+      const who = $('.picks', d), more = h`<div class="newpeople"></div><button type="button" class="btn small" data-person>+ Nová osoba</button>`; who.insertAdjacentHTML('afterend', String(more));
+      who.parentElement.addEventListener('click', (e) => { if (e.target.closest('[data-person]')) { $('.newpeople', d).insertAdjacentHTML('beforeend', String(h`<div class="newperson"><input type="text" placeholder="Jméno" aria-label="Jméno nové osoby"><input type="tel" placeholder="Telefon" aria-label="Telefon"><input type="text" inputmode="email" placeholder="E-mail" aria-label="E-mail"><button type="button" class="btn small" data-less aria-label="Odebrat osobu">×</button></div>`)); $$('.newperson input[type=text]', d).at(-2).focus(); } e.target.closest('[data-less]')?.closest('.newperson')?.remove(); });
+      $('.tasklink', d).addEventListener('click', (e) => { if (e.target.closest('[data-more]')) { e.target.closest('[data-more]').insertAdjacentHTML('beforebegin', String(row())); $$('.newtask input[type=text]', d).at(-1).focus(); } e.target.closest('[data-less]')?.closest('.newtask').remove(); });
+    },
+    // Nová osoba se uloží dřív než interakce, aby u ní rovnou byla jako účastník.
+    async before(d) {
+      for (const r of $$('.newperson', d)) {
+        const [name, telefon, email] = $$('input', r).map((i) => i.value.trim()); if (!name && !telefon && !email) continue; if (!name) throw new Error('Vyplňte jméno nové osoby.');
+        const pid = (await save('contacts', null, { company_id: c.company.id, name, telefon, email })).id; $('.picks', d).insertAdjacentHTML('beforeend', String(h`<label><input type="checkbox" name="contacts" value="${pid}" checked>${name}</label>`)); r.remove();
+      }
+    },
+    // Co se uložilo, se při opakovaném uložení po chybě neukládá znovu.
+    async save(aid, d) {
+      for (const box of $$('[data-task]', d)) { const t = open.find((o) => o.id === box.dataset.task), on = !!id && t.activity_id === id; if (box.checked === on || box.sent) continue; await save('tasks', t.id, { activity_id: box.checked ? aid : null, version: t.version }); box.sent = true; }
+      for (const r of $$('.newtask', d)) { const [title, due] = $$('input', r).map((i) => i.value.trim()); if (!title) continue; await save('tasks', null, { company_id: c.company.id, activity_id: aid, title, kind: 'slib', assignee_id: S.me, due_date: due || addDays(S.meta.today, 7) }); r.remove(); }
+    },
+  };
+};
+hint.words = () => { const c = V.store.card; return c && ['firma', 'jednani'].includes(route().page) ? [c.company.name, ...c.contacts.map((p) => p.name)].join(', ') : ''; };
 const forCompany = async (x) => { const id = x.company || (await chooseCompany()); return id ? { id, c: await card(id) } : null; };
 const lists = async () => { const f = V.store.facets ?? (await api('companies?scope=moje')); return { region: f.regions, industry: f.industries }; };
 
@@ -134,14 +161,26 @@ const ACTS = {
     if (gone && !(await ask('Odebrat segment?', `U ${plural(gone, 'firmy', 'firem', 'firem')} byl segment zvolený ručně, zůstane u nich neurčený.`, { button: 'Uložit' }))) return;
     try { await api('segments', { method: 'POST', body: { segments, before: S.meta.segments } }); await loadMeta(); toast('Segmenty jsou uložené.'); await render(); } catch (e) { err.textContent = e.message; err.hidden = false; }
   },
-  async contact(x) { const f = await forCompany(x); if (f) openForm('activities', { title: `Nová interakce: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'probehlo' }, init: { type: 'telefon', starts_at: nowLocal(), lead_id: S.me, department: S.meta.users.find((u) => u.id === S.me)?.role === 'podpora' ? 'zakaznicka' : 'obchod' }, ctx: f.c, files: true, after: (id) => { location.hash = '#/jednani/' + id; } }); },
-  async plan(x) { const f = await forCompany(x); if (f) openForm('activities', { title: `Naplánovat jednání: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'planovano' }, hide: ['reached', 'outcome', 'points_text', 'transcript', 'department'], init: { starts_at: addDays(S.meta.today, 1) + 'T10:00', lead_id: S.me }, ctx: f.c, after: render }); },
-  async record(x) { const a = find('activities', x.id); openForm('activities', { title: 'Zapsat průběh jednání', row: { ...a, status: 'probehlo', reached: 1 }, sure: false, hide: ['department'], ctx: V.store.card, files: true, after: render }); },
+  /** Jedna interakce pro všechno: co už proběhlo, i schůzka, která se teprve naplánuje. */
+  async contact(x) {
+    const f = await forCompany(x); if (!f) return; const part = interPart(f.c), base = part.ready; let plan = !!x.plan;
+    const START = { false: { starts_at: nowLocal(), type: 'telefon' }, true: { starts_at: addDays(S.meta.today, 1) + 'T10:00', type: 'osobni' } };
+    part.top = h`<div class="seg-switch wide" role="radiogroup" aria-label="Kdy">${[['', 'Už proběhla'], ['1', 'Naplánovat']].map(([k, text]) => h`<label><input type="radio" name="_plan" value="${k}" ${!!k === plan && 'checked'}><span>${text}</span></label>`)}</div>`;
+    part.ready = (d) => {
+      base(d); const el = $('form', d).elements;
+      const show = () => { for (const k of ['department', 'outcome', 'points_text', 'transcript']) { el[k].closest('.field').hidden = plan; } };
+      $('.seg-switch', d).addEventListener('change', (e) => { const was = START[plan]; plan = !!e.target.value; for (const k of ['starts_at', 'type']) if (el[k].value === was[k]) el[k].value = START[plan][k]; show(); }); show();
+    };
+    const people = part.before; part.before = async (d) => { await people(d); return plan ? { status: 'planovano', department: 'obchod', outcome: null, transcript: null, points_text: '' } : { status: 'probehlo' }; };
+    openForm('activities', { extra: part, title: `Nová interakce: ${f.c.company.name}`, fixed: { company_id: f.id, status: 'probehlo' }, init: { ...START[plan], lead_id: S.me, department: S.meta.users.find((u) => u.id === S.me)?.role === 'podpora' ? 'zakaznicka' : 'obchod' }, ctx: { ...f.c, reach: V.reach }, files: true, after: (id) => { if (plan) return render(); location.hash = '#/jednani/' + id; } });
+  },
+  plan: (x) => ACTS.contact({ ...x, plan: 1 }),
+  async record(x) { const a = find('activities', x.id); openForm('activities', { extra: interPart(V.store.card, a.id), title: 'Zapsat průběh', row: { ...a, status: 'probehlo' }, sure: false, hide: ['department'], ctx: { ...V.store.card, reach: V.reach }, files: true, after: render }); },
   async task(x) { const f = await forCompany(x); if (f) openForm('tasks', { title: `Nový úkol: ${f.c.company.name}`, fixed: { company_id: f.id, ...(alone() && { assignee_id: S.me }), ...(x.activity && { activity_id: x.activity }), ...(x.point && { point_id: x.point }) }, hide: ['status', 'result'], ctx: { activities: meetings(f.c) }, files: true, init: { title: x.title?.slice(0, 300), assignee_id: S.me, due_date: addDays(S.meta.today, 7) }, after: render }); },
   async 'task-edit'(x) { const t = find('tasks', x.id), c = V.store.card?.company.id === t.company_id ? V.store.card : await api('companies/' + t.company_id); openForm('tasks', { row: t, hide: alone() ? ['assignee_id'] : [], ctx: { activities: meetings(c, t.activity_id) }, files: true, after: render }); },
   async 'task-link'(x) {
     const open = V.store.card.tasks.filter((t) => t.activity_id !== x.activity && t.status === 'otevreny');
-    const d = modal(h`<form><h2>Připojit úkol k jednání</h2><label class="field">Otevřený úkol firmy<select name="task" required><option value="">–</option>${open.map((t) => h`<option value="${t.id}">${t.title} (do ${date(t.due_date)}${t.activity && `, dosud ${t.activity}`})</option>`)}</select></label><p class="err" role="alert" hidden></p><div class="foot"><button type="button" class="btn" data-close>Zrušit</button><button class="btn main">Připojit</button></div></form>`);
+    const d = modal(h`<form><h2>Připojit úkol k interakci</h2><label class="field">Otevřený úkol firmy<select name="task" required><option value="">–</option>${open.map((t) => h`<option value="${t.id}">${t.title} (do ${date(t.due_date)}${t.activity && `, dosud ${t.activity}`})</option>`)}</select></label><p class="err" role="alert" hidden></p><div class="foot"><button type="button" class="btn" data-close>Zrušit</button><button class="btn main">Připojit</button></div></form>`);
     submitting(d, async (f) => { const t = open.find((o) => o.id === f.task.value); await save('tasks', t.id, { activity_id: x.activity, version: t.version }); toast('Úkol je připojený.'); await render(); });
   },
   /** Úprava jedné hodnoty přímo na místě; před uložením se vždy potvrzuje. */
@@ -190,7 +229,7 @@ const ACTS = {
   },
   async 'contact-back'(x) { const c = find('contacts', x.id); if (!(await confirmChange([['Stav osoby', 'bývalý kontakt', 'současný kontakt']], c.name))) return; await save('contacts', c.id, { former: false, version: c.version }); toast('Uloženo.'); await render(); },
   async 'task-done'(x) { const t = find('tasks', x.id), result = await ask('Splněno', t.title, { button: 'Označit jako splněné', input: 'Výsledek (nepovinné)' }); if (result === null) return; await save('tasks', t.id, { status: 'splneny', result, version: t.version }); toast('Úkol je splněný.'); await render(); },
-  async note(x) { const f = await forCompany(x); if (f) { const d = openForm('notes', { title: `Poznámka: ${f.c.company.name}`, fixed: { company_id: f.id, activity_id: x.activity ?? null }, files: true, after: render }), t = $('[name=text]', d); t.rows = 7; addVoice(t, d); } },
+  async note(x) { const f = await forCompany(x); if (f) { const d = openForm('notes', { title: `Poznámka: ${f.c.company.name}`, fixed: { company_id: f.id, activity_id: x.activity ?? null }, files: true, after: render }), t = $('[name=text]', d); t.rows = 7; } },
   async point(x) { openForm('points', { fixed: { company_id: x.company, activity_id: x.activity }, after: render }); },
   async add(x) {
     const fixed = x.company ? { company_id: x.company } : {}, ctx = { ...V.store.card, documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva'), kinds: ['Výdejní místo / box', 'Na adresu', 'Zahraničí', 'Vratky', 'Nadrozměrné'].filter((k) => !V.store.card?.mix.some((m) => m.kind === k)), carrier: [...new Set(V.store.card?.observations.flatMap((o) => o.offers.map((f) => f.carrier)) ?? [])] };
@@ -275,11 +314,10 @@ main.addEventListener('change', async (e) => {
   const f = e.target.closest('.filters'); if (!f || e.target.name === 'q') return;
   const q = new URLSearchParams([...new FormData(f)].filter(([, v]) => v)), to = `#/${route().path || 'den'}?${q}`; if (location.hash === to) render(); else location.hash = to;
 });
-// Horní pole hledá rovnou v seznamu firem nebo příležitostí. Z jiné stránky přejde na firmy.
+// Horní pole hledá rovnou v seznamu firem nebo příležitostí.
 let st; $('#q').addEventListener('input', () => { clearTimeout(st); st = setTimeout(() => {
-  const r = route(), q = $('#q').value.trim(), here = LISTS.includes(r.path); if (!here && !q) return;
-  const p = new URLSearchParams(here ? r.params : {}); if (q) p.set('q', q); else p.delete('q');
-  const to = `#/${here ? r.path : 'firmy'}${p.size ? '?' + p : ''}`; if (here) { history.replaceState(null, '', to); render(); } else location.hash = to;
+  const r = route(), q = $('#q').value.trim(), p = new URLSearchParams(r.params); if (!LISTS.includes(r.path)) return;
+  if (q) p.set('q', q); else p.delete('q'); history.replaceState(null, '', `#/${r.path}${p.size ? '?' + p : ''}`); render();
 }, 200); });
 // Enter otevře firmu, pokud zbyla jediná.
 $('#search').addEventListener('submit', (e) => { e.preventDefault(); const c = V.store.companies; if (LISTS.includes(route().path) && c?.length === 1 && route().params.q === $('#q').value.trim()) { $('#q').blur(); location.hash = '#/firma/' + c[0].id; } });

@@ -11,5 +11,7 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "nice2meet-crm", "database_id": "112d9258-6a92-4680-a79b-fdfd9737c43a", "migrations_dir": "migrations" }
   ],
+  // Přepis řeči (Workers AI), v bezplatném tarifu zhruba 200 minut denně.
+  "ai": { "binding": "AI" },
   "observability": { "enabled": true }
 }

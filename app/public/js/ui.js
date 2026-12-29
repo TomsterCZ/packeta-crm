@@ -52,7 +52,7 @@ const foot = (text) => h`<p class="err" role="alert" hidden></p><div class="foot
 
 /** Okno s potvrzením; vrací text (nebo true), při zrušení null. */
 export const ask = (title, text, { button = 'Potvrdit', input, required } = {}) => new Promise((done) => {
-  const d = modal(h`<form><h2>${title}</h2><p>${text}</p>${input && h`<label class="field">${input}<textarea name="t" ${required && 'required'}></textarea></label>`}${foot(button)}</form>`);
+  const d = modal(h`<form><h2>${title}</h2><p>${text}</p>${input && h`<label class="field">${input}<textarea name="t" ${required && 'required'}></textarea>${MIC}</label>`}${foot(button)}</form>`);
   let out = null; d.addEventListener('close', () => done(out));
   $('form', d).addEventListener('submit', (e) => { e.preventDefault(); out = input ? e.target.t.value : true; d.close(); });
 });
@@ -89,13 +89,15 @@ document.addEventListener('change', (e) => {
 /** Nabízejí se tři role; manažer jen do své úrovně. */
 const mayGive = (k) => ['obchodnik', 'vedouci', 'spravce'].includes(k) && giveable(k), giveable = (k) => !S.meta.team || k !== 'spravce' && (k !== 'vedeni' || S.meta.users.find((u) => u.id === S.me)?.role === 'vedeni');
 
+/** Mikrofon v rohu většího textového pole; obsluhuje ho voice.js. */
+const MIC = h`<button type="button" class="mic" data-mic title="Nadiktovat" aria-label="Nadiktovat"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><i></i></button>`;
 export function control(name, f, v, ctx = {}) {
   const req = f.required && 'required', opt = (list) => h`<option value="">–</option>${list.map(([k, t]) => h`<option value="${k}" ${String(k) === String(v ?? '') && 'selected'}>${f.options === 'status' ? status(k) : t}</option>`)}`;
   if (f.type === 'bool') return h`<label class="field check"><input type="checkbox" name="${name}" ${v && 'checked'}>${f.label}</label>`;
-  if (f.type === 'contacts') return h`<div class="field wide">${f.label}<div class="picks">${ctx.contacts?.length ? ctx.contacts.filter((c) => !c.former || v?.includes(c.id)).map((c) => h`<label><input type="checkbox" name="contacts" value="${c.id}" ${v?.includes(c.id) && 'checked'}>${c.name}${c.do_not_contact ? ' (nepřeje si kontakt)' : ''}</label>`) : h`<span class="muted">Firma zatím nemá kontaktní osoby.</span>`}</div></div>`;
+  if (f.type === 'contacts') return h`<div class="field wide">${f.label}<div class="picks">${ctx.contacts?.length ? ctx.contacts.filter((c) => !c.former || v?.includes(c.id)).map((c) => h`<label><input type="checkbox" name="contacts" value="${c.id}" ${v?.includes(c.id) && 'checked'}><span>${c.name}${c.do_not_contact ? ' (nepřeje si kontakt)' : ''}${ctx.reach && h` <span class="small muted">${c.position}</span><span class="small line">${ctx.reach(c)}</span>`}</span></label>`) : h`<span class="muted">Firma zatím nemá kontaktní osoby.</span>`}</div></div>`;
   if (f.type === 'recurrence') return h`<div class="field wide"><span>${f.label}</span>${recBox(v, ctx.first_date ?? S.meta.today, name)}</div>`;
   let el;
-  if (f.type === 'textarea') el = h`<textarea name="${name}" rows="1" ${ctx.empty && h`placeholder="${ctx.empty}"`} ${req}>${v}</textarea>`;
+  if (f.type === 'textarea') el = h`<textarea name="${name}" rows="1" ${ctx.empty && h`placeholder="${ctx.empty}"`} ${req}>${v}</textarea>${MIC}`;
   else if (f.type === 'enum') el = h`<select name="${name}" ${f.options === 'status' && 'data-state'} ${req}>${opt(Object.entries(S.meta.enums[f.options]).filter(([k]) => f.options !== 'role' || k === v || mayGive(k)))}</select>`;
   else if (f.pick) el = h`<select name="${name}">${opt((ctx.picks ?? []).map((x) => [x, x]))}</select>`;
   else if (f.type === 'segment') el = h`<select name="${name}" ${req}>${opt(S.meta.segments.map((s) => [s.id, `${s.name} (${segmentRange(s.id)})`]))}</select>`;
@@ -141,23 +143,24 @@ export function diff(form, fields, old, next) {
 export const confirmChange = (rows, name) => ask('Potvrdit změnu', h`${name && h`<b>${name}</b>`}${rows.map(([l, a, b]) => h`<span class="chg"><span class="muted">${l}</span><span><s>${a}</s> → <b class="pre">${b}</b></span></span>`)}`, { button: 'Uložit změnu' });
 
 /** Formulář podle popisu ze serveru. only/hide omezí pole, fixed se odešle beze změny. */
-export function openForm(entity, { row, init = {}, fixed = {}, only, hide = [], ctx = {}, title, files, after, sure = true }) {
+export function openForm(entity, { row, init = {}, fixed = {}, only, hide = [], ctx = {}, title, files, after, extra, sure = true }) {
   const spec = S.meta.entities[entity], edit = !!row, vals = { ...init, ...row };
   const fields = Object.fromEntries(Object.entries(spec.fields).filter(([k, f]) => !f.hidden && !(k in fixed) && !hide.includes(k) && (!only || only.includes(k)) && !(edit && (f.fixed || f.createOnly))));
   const val = (k, f) => (k in vals ? (f.type === 'contacts' ? vals[k]?.map((c) => c.id ?? c) : vals[k]) : edit ? null : f.default);
-  const d = modal(h`<form><h2>${title ?? (edit ? 'Upravit: ' : 'Přidat: ') + spec.label.toLowerCase()}</h2><div class="fields">${Object.entries(fields).map(([k, f]) => control(k, f, val(k, f), { ...ctx, first_date: vals.first_date }))}
+  const d = modal(h`<form><h2>${title ?? (edit ? 'Upravit: ' : 'Přidat: ') + spec.label.toLowerCase()}</h2><div class="fields">${extra?.top}${Object.entries(fields).map(([k, f]) => control(k, f, val(k, f), { ...ctx, first_date: vals.first_date }))}${extra?.html}
     ${files && h`<label class="field wide">Přiložit soubory (nejvýš 8 MB každý)<input type="file" name="_files" multiple></label>`}</div>${foot('Uložit')}</form>`);
-  $$('.recbox', d).forEach(recDraw);
+  $$('.recbox', d).forEach(recDraw); extra?.ready(d);
   // Předvyplněné téma stačí začít přepisovat.
   if (!edit && fields.topic?.default) d.querySelector('[name=topic]').select();
   // Nová skutečnost aktuálního měsíce platí k dnešku, pokud uživatel nezvolí jiné datum.
   if (entity === 'monthly') $('[name=actual]', d).addEventListener('input', () => { if ((d.querySelector('[name=month]')?.value ?? row?.month ?? fixed.month) === S.meta.today.slice(0, 7)) $('[name=actual_date]', d).value = S.meta.today; });
   let id = row?.id; // při chybě nahrávání se záznam nezaloží podruhé
   submitting(d, async (form) => {
-    const body = { ...read(form, fields), ...fixed };
+    const more = await extra?.before?.(d), body = { ...read(form, fields), ...fixed, ...more };
     if (edit && sure) { const old = { ...row, contacts: row.contacts?.map((c) => c.id ?? c) }, rows = diff(form, fields, old, body); if (rows.length && !(await confirmChange(rows))) return false; }
     if (edit) body.version = row.version;
     if (edit || !id) id = (await save(entity, edit ? id : null, body)).id;
+    await extra?.save(id, d);
     const left = [...(form.elements._files?.files ?? [])];
     for (const f of left) if (!f.sent) { await upload(entity, id, f); f.sent = true; }
     toast('Uloženo.'); await after?.(id);

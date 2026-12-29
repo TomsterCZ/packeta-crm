@@ -1,5 +1,16 @@
 # Historie verzí
 
+## 0.15.0 – 29. 12. 2026
+
+- Interakce zahrnují vše: hovory, zprávy, jednání i jednotlivé termíny pravidelných schůzek. Stránka Jednání se jmenuje Interakce a ukazuje naplánované i proběhlé.
+- Ve formuláři interakce jde připojit otevřené úkoly firmy a rovnou založit nové.
+- Jedno tlačítko Nová interakce: přepínačem se zvolí, zda už proběhla, nebo se plánuje. U osob je vidět telefon a e-mail a novou osobu jde přidat rovnou ve formuláři.
+- Mikrofon je u všech větších textových polí. Konečný přepis dělá přesnější model, který zná jména firem a lidí a naše výrazy.
+- V historii jsou změny vidět rovnou, bez rozklikávání.
+- Zmizelo zaškrtávátko Spojení se podařilo. Co se nestalo, se nezapisuje.
+- Hledání je jen u seznamů firem a příležitostí, tlačítko Zadat novou firmu jen v seznamu firem.
+- Hezčí štítek stavu v záhlaví firmy.
+
 ## 0.14.10 – 29. 12. 2026
 
 - Oprava: detail jednání se od verze 0.14.6 neotevřel. Nově každou stránku před vydáním vykreslí test.
