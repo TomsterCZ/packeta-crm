@@ -1,5 +1,10 @@
 # Historie verzí
 
+## 0.18.1 – 30. 12. 2026
+
+- Štítky stavu jsou jen tak široké jako jejich text, kontakty v seznamech mají menší písmo.
+- Po vydání nové verze už prohlížeč nemíchá staré soubory s novými.
+
 ## 0.18.0 – 30. 12. 2026
 
 - Nová stránka Smlouvy: časová osa platnosti u všech zákazníků, co brzy končí, co skončilo, kde smlouva chybí a kde není přiložený soubor. Prodloužení jde zadat rovnou odtud.
