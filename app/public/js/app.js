@@ -26,7 +26,7 @@ async function render() {
   $$('table[data-sort]', main).forEach(sortTable);
   const box = typing && $('.filters [name=q]', main); if (box) { box.value = text; box.focus({ preventScroll: true }); box.setSelectionRange(caret, caret); }
 }
-const drawMenu = () => { $('#nav').innerHTML = String(h`${MENU.filter(([k]) => k !== 'sprava' || S.meta.admin).map(([k, t]) => h`<a href="#/${k}" data-k="${k}">${t}</a>`)}`); };
+const drawMenu = () => { $('#nav').innerHTML = String(h`${MENU.filter(([k]) => k !== 'sprava' || S.meta.manages).map(([k, t]) => h`<a href="#/${k}" data-k="${k}">${t}</a>`)}`); };
 async function loadMeta() { S.meta = await api('meta'); S.me = S.meta.me; $('#who').innerHTML = String(h`${S.meta.users.filter((u) => u.active).map((u) => h`<option value="${u.id}" ${u.id === S.me && 'selected'}>${u.name} – ${S.meta.enums.role[u.role]}</option>`)}`);  drawMenu(); }
 
 /** Vybere firmu, pokud akce nezačala na její kartě, a načte její kontakty a místa. */
@@ -153,6 +153,14 @@ const ACTS = {
     if (!(await ask('Smazat záznam?', 'Záznam zmizí z aplikace. Jeho původní obsah zůstane v historii změn, přiložené soubory se smažou.', { button: 'Smazat' }))) return;
     await api(`e/${x.entity}/${x.id}`, { method: 'DELETE' }); toast('Smazáno.'); await render();
   },
+  export() {
+    const rows = [...$$('tbody tr', main)].map((r) => V.store.companies.find((c) => r.querySelector(`a[href="#/firma/${c.id}"]`))).filter(Boolean); // v pořadí, jak je seznam seřazený
+    if (!rows.length) return toast('Seznam je prázdný.');
+    const page = Object.assign(document.createElement('div'), { id: 'print' }), title = document.title; page.innerHTML = String(V.firmyPdf(rows)); document.body.append(page); document.body.classList.add('printing');
+    document.title = `Firmy ${V.initials(S.me)} ${S.meta.today}`; // název souboru PDF
+    addEventListener('afterprint', () => { page.remove(); document.body.classList.remove('printing'); document.title = title; }, { once: true });
+    setTimeout(() => print(), 150);
+  },
   async 'contact-main'(x) {
     const all = V.store.card.contacts, c = all.find((p) => p.id === x.id), was = all.find((p) => p.is_main && !p.former);
     if (!(await confirmChange([['Preferovaný kontakt', was?.name ?? '–', c.name]], V.store.card.company.name))) return;
@@ -169,7 +177,7 @@ const ACTS = {
   async point(x) { openForm('points', { fixed: { company_id: x.company, activity_id: x.activity }, after: render }); },
   async add(x) {
     const fixed = x.company ? { company_id: x.company } : {}, ctx = { ...V.store.card, documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva'), kinds: ['Výdejní místo / box', 'Na adresu', 'Zahraničí', 'Vratky', 'Nadrozměrné'].filter((k) => !V.store.card?.mix.some((m) => m.kind === k)), carrier: [...new Set(V.store.card?.observations.flatMap((o) => o.offers.map((f) => f.carrier)) ?? [])] };
-    openForm(x.entity, { fixed, ctx, files: x.entity === 'documents', init: { year: +S.meta.today.slice(0, 4), month: S.meta.today.slice(0, 7), actual_date: S.meta.today, first_date: addDays(S.meta.today, 7), frequency: x.entity === 'pickups' ? 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR' : R.monthly(addDays(S.meta.today, 7))[0], valid_from: S.meta.today, lead_id: S.me, date_from: S.meta.today, site_id: ctx.sites?.length === 1 ? ctx.sites[0].id : null, name: x.entity === 'eshops' ? ctx.company?.name : null, url: x.entity === 'eshops' ? ctx.company?.web : null }, after: refresh });
+    openForm(x.entity, { fixed, ctx, files: x.entity === 'documents', init: { year: +S.meta.today.slice(0, 4), month: S.meta.today.slice(0, 7), actual_date: S.meta.today, first_date: addDays(S.meta.today, 7), frequency: x.entity === 'pickups' ? 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR' : R.monthly(addDays(S.meta.today, 7))[0], valid_from: S.meta.today, lead_id: S.me, manager_id: S.meta.team ? S.me : null, date_from: S.meta.today, site_id: ctx.sites?.length === 1 ? ctx.sites[0].id : null, name: x.entity === 'eshops' ? ctx.company?.name : null, url: x.entity === 'eshops' ? ctx.company?.web : null }, after: refresh });
   },
   async edit(x) {
     const row = find(x.entity, x.id), ctx = { ...V.store.card, ...(x.entity === 'companies' ? await lists() : {}), documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva' && d.id !== x.id) };

@@ -170,7 +170,23 @@ test('seznam úkolů: hledání bez diakritiky, termín a zadavatel', async () =
   assert.deepEqual(await list('q=zlutoucky'), [a.id]); assert.deepEqual(await list('q=' + (await ok('companies/' + id)).company.ico), [a.id, b.id]); assert.deepEqual(await list('due=po'), [a.id]); assert.deepEqual(await list('due=tyden'), [b.id]); assert.deepEqual(await list('by=kral'), []); assert.equal((await list('by=novakova')).length, 2);
 });
 
-test('Správa je jen pro správce', async () => {
-  for (const me of ['novakova', 'kral', 'dostalova']) { assert.equal((await call('admin', { me })).status, 403); assert.equal((await call('e/users', { me, body: { name: 'X', role: 'spravce' } })).status, 403); assert.equal((await ok('meta', { me })).admin, false); }
-  assert.equal((await ok('meta', { me: 'riha' })).admin, true);
+test('Správa: správce všechny, vedoucí jen své lidi a jejich podřízené', async () => {
+  const users = (await ok('meta')).users, post = (me, body) => call('e/users', { me, body }), patch = (me, id, body) => call('e/users/' + id, { me, method: 'PATCH', body }), boss = (id) => users.find((u) => u.id === id).manager_id;
+  assert.equal(boss('novakova'), 'kral'); assert.equal(boss('kral'), 'dvorakova'); const other = users.find((u) => u.role === 'obchodnik' && u.manager_id !== 'kral').id;
+  // obchodník nic
+  assert.equal((await call('admin', { me: 'novakova' })).status, 403); assert.equal((await post('novakova', { name: 'X', role: 'obchodnik', manager_id: 'novakova' })).status, 403); assert.equal((await ok('meta', { me: 'novakova' })).manages, false);
+  // vedoucí svého člověka ano, cizího, sebe ani nadřízeného ne
+  assert.equal((await patch('kral', 'novakova', { phone: '1' })).status, 200);
+  for (const id of [other, 'dvorakova', 'dostalova', 'kral', 'riha']) assert.equal((await patch('kral', id, { phone: '1' })).status, 403, id);
+  assert.equal((await patch('kral', 'novakova', { manager_id: 'dvorakova' })).status, 403); assert.equal((await patch('kral', 'novakova', { manager_id: null })).status, 403);
+  for (const role of ['vedeni', 'spravce']) { assert.equal((await patch('kral', 'novakova', { role })).status, 403); assert.equal((await post('kral', { name: 'X', role, manager_id: 'kral' })).status, 403); }
+  // vedení i podřízené svých podřízených
+  assert.equal((await patch('dvorakova', 'novakova', { phone: '2' })).status, 200); assert.equal((await patch('dvorakova', other, { phone: '2' })).status, 200); assert.equal((await post('dvorakova', { name: 'X', role: 'spravce', manager_id: 'dvorakova' })).status, 403);
+  // nový člověk jen do vlastního týmu, zástup jen pro své
+  assert.equal((await post('kral', { name: 'Nový', role: 'obchodnik' })).status, 403); assert.equal((await post('kral', { name: 'Nový', role: 'obchodnik', manager_id: 'dvorakova' })).status, 403); assert.equal((await post('kral', { name: 'Nový', role: 'obchodnik', manager_id: 'kral' })).status, 201);
+  const cover = (me, user_id) => call('e/covers', { me, body: { user_id, cover_id: 'kral', date_from: '2020-01-01', date_to: '2020-01-02' } });
+  assert.equal((await cover('kral', other)).status, 403); const c = await cover('kral', 'novakova'); assert.equal(c.status, 201); assert.equal((await call('e/covers/' + c.data.id, { me: 'vesela', method: 'DELETE' })).status, 403); assert.equal((await call('e/covers/' + c.data.id, { me: 'kral', method: 'DELETE' })).status, 200);
+  // přehled správy ukazuje vedoucímu jen jeho lidi
+  const load = (await ok('admin', { me: 'kral' })).load.map((l) => l.owner_id); assert.ok(load.includes('novakova') && !load.includes(other) && !load.includes(null));
+  assert.equal((await ok('meta', { me: 'kral' })).admin, false); assert.equal((await ok('meta', { me: 'riha' })).admin, true);
 });

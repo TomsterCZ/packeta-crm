@@ -1,5 +1,14 @@
 # Historie verzí
 
+## 0.13.0 – 29. 12. 2026
+
+- Export seznamu firem do PDF s logem, stavy a základními údaji (co je právě vyfiltrované a seřazené).
+- Vedoucí má ve Firmách a Příležitostech filtr Obchodník a úzký sloupec OZ s iniciálami. Obchodníkům se nic nemění.
+- Vedoucí a vedení mají Správu omezenou na své lidi a jejich podřízené: mohou je upravit, přidat a nastavit jim zástup. Nikomu nedají vyšší roli, než mají sami.
+- Pod seznamem uživatelů je struktura týmu. Kliknutím na člověka ho upravíte.
+- Uživatel už nemá region.
+- Dokud v aplikaci není správce, zastupuje ho vedení. Obchodníci Správu nevidí.
+
 ## 0.12.0 – 29. 12. 2026
 
 - Košíky ukazují skutečné dopravce na českém trhu (Zásilkovna, Balíkovna, PPL, DPD, GLS, AlzaBox, Česká pošta, osobní odběr) a vypadají jako volba dopravy v e-shopu. Ceny, pořadí a zastoupení jsou u ukázkových firem smyšlené.

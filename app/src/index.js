@@ -43,12 +43,18 @@ async function api(req, db, url) {
   const me = users.find((u) => u.id === wanted && u.active) ?? users.find((u) => u.role === 'obchodnik' && u.active) ?? users[0];
   if (!me) throw new HttpError(503, 'V databázi zatím nejsou žádní uživatelé.');
 
-  // Správa patří jen správcům. Dokud žádný není, je otevřená, aby šel první správce vůbec založit.
-  const admins = me.role === 'spravce' || !users.some((u) => u.role === 'spravce' && u.active);
-  if (!admins && (r === 'admin' || (r === 'e' && ['users', 'covers'].includes(a)))) throw new HttpError(403, 'Správa je jen pro správce.');
+  // Správce spravuje všechny. Vedoucí a vedení jen své lidi a jejich podřízené.
+  // Dokud správce není, zastoupí ho vedení, a než vznikne i to, je správa otevřená, aby šla aplikace vůbec nastavit.
+  const has = (role) => users.some((u) => u.role === role && u.active);
+  const admins = me.role === 'spravce' || (!has('spravce') && (me.role === 'vedeni' || !has('vedeni')));
+  const team = admins ? null : ['vedouci', 'vedeni'].includes(me.role) ? below(users, me.id) : new Set(), manages = admins || ['vedouci', 'vedeni'].includes(me.role);
+  if (r === 'admin' || (r === 'e' && ['users', 'covers'].includes(a))) {
+    if (!manages) throw new HttpError(403, 'Správa je jen pro vedoucí a správce.');
+    if (team && r === 'e') await mayManage(db, req, me, users, team, a, b);
+  }
 
   if (m === 'GET') {
-    if (r === 'meta') return json({ entities: ENTITIES, enums: ENUMS, users, admin: admins, me: me.id, today: today() });
+    if (r === 'meta') return json({ entities: ENTITIES, enums: ENUMS, users, admin: admins, manages, team: team && [...team], me: me.id, today: today() });
     if (r === 'companies' && a) { await mayOpen(db, users, me, a); return json(await companyCard(db, a)); }
     if (r === 'companies') return json(await companyList(db, users, me, q));
     if (r === 'dashboard') return json(await dashboard(db, users, me, q));
@@ -59,7 +65,7 @@ async function api(req, db, url) {
     if (r === 'market') return json(await market(db, users, me, q));
     if (r === 'notifications') return json(await notifications(db, me));
     if (r === 'search') return json(await search(db, users, me, q));
-    if (r === 'admin') return json(await admin(db));
+    if (r === 'admin') return json(await admin(db, me, team));
     if (r === 'ares') return json(await ares(db, a, q.get('znovu')));
     if (r === 'files' && a) return getFile(db, a);
   }
@@ -75,6 +81,28 @@ async function api(req, db, url) {
     if (r === 'notifications' && a === 'read') { await db.prepare('UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL').bind(utc(), me.id).run(); return json({ ok: true }); }
   }
   throw new HttpError(404, 'Adresa neexistuje.');
+}
+
+/* ---------- správa lidí ---------- */
+/** Všichni podřízení včetně podřízených jejich podřízených, bez samotného nadřízeného. */
+function below(users, id) {
+  const out = new Set([id]);
+  for (let size = 0; size !== out.size;) { size = out.size; users.forEach((u) => out.has(u.manager_id) && out.add(u.id)); }
+  out.delete(id); return out;
+}
+const RANK = { obchodnik: 0, podpora: 0, vedouci: 1, vedeni: 2, spravce: 3 };
+/** Vedoucí mění jen lidi pod sebou, nikoho nepřesune mimo svůj tým a nikomu nedá vyšší roli, než má sám. */
+async function mayManage(db, req, me, users, team, entity, id) {
+  const deny = (t) => { throw new HttpError(403, t); }, body = req.method === 'DELETE' ? {} : await readJson(req.clone()), mine = (x) => x === me.id || team.has(x);
+  if (entity === 'covers') {
+    const old = id && await db.prepare('SELECT user_id FROM covers WHERE id=?').bind(id).first();
+    if ((old && !mine(old.user_id)) || ('user_id' in body && !mine(body.user_id))) deny('Zástup můžete nastavit jen sobě a svým lidem.');
+    return;
+  }
+  const old = id && users.find((u) => u.id === id);
+  if (id && !team.has(id)) deny('Upravit můžete jen své lidi a jejich podřízené.');
+  if ((!id || 'manager_id' in body) && !mine(body.manager_id)) deny('Nadřízený musíte být vy nebo někdo z vašeho týmu.');
+  if (Math.max(RANK[old?.role] ?? 0, RANK[body.role] ?? 0) > RANK[me.role]) deny('Vyšší roli, než máte vy, může nastavit jen správce.');
 }
 
 /* ---------- rozsah: moje firmy / můj tým / všechny ---------- */
@@ -342,13 +370,15 @@ async function search(db, users, me, q) {
   return { companies, contacts };
 }
 
-async function admin(db) {
+async function admin(db, me, team) {
+  // Vedoucí vidí jen to, co se týká jeho lidí.
+  const T = team && JSON.stringify([me.id, ...team]), only = (sql) => (team ? sql : ''), run = (sql) => all(team ? db.prepare(sql).bind(T) : db.prepare(sql));
   const [covers, audit, handovers, load, unassigned] = await Promise.all([
-    all(db.prepare('SELECT * FROM covers ORDER BY date_from DESC')),
-    all(db.prepare('SELECT a.*, c.name company FROM audit a LEFT JOIN companies c ON c.id=a.company_id ORDER BY a.id DESC LIMIT 150')),
-    all(db.prepare('SELECT h.*, c.name company FROM handovers h JOIN companies c ON c.id=h.company_id ORDER BY h.created_at DESC LIMIT 50')),
-    all(db.prepare('SELECT owner_id, COUNT(*) n, group_concat(id) ids FROM companies WHERE archived=0 GROUP BY owner_id')),
-    all(db.prepare('SELECT id, name, region, size_month FROM companies WHERE archived=0 AND owner_id IS NULL ORDER BY size_month DESC')),
+    run(`SELECT * FROM covers ${only('WHERE user_id IN (SELECT value FROM json_each(?1))')} ORDER BY date_from DESC`),
+    run(`SELECT a.*, c.name company FROM audit a LEFT JOIN companies c ON c.id=a.company_id ${only('WHERE a.user_id IN (SELECT value FROM json_each(?1))')} ORDER BY a.id DESC LIMIT 150`),
+    run(`SELECT h.*, c.name company FROM handovers h JOIN companies c ON c.id=h.company_id ${only('WHERE h.from_id IN (SELECT value FROM json_each(?1)) OR h.to_id IN (SELECT value FROM json_each(?1))')} ORDER BY h.created_at DESC LIMIT 50`),
+    run(`SELECT owner_id, COUNT(*) n, group_concat(id) ids FROM companies WHERE archived=0 ${only('AND owner_id IN (SELECT value FROM json_each(?1))')} GROUP BY owner_id`),
+    team ? [] : all(db.prepare('SELECT id, name, region, size_month FROM companies WHERE archived=0 AND owner_id IS NULL ORDER BY size_month DESC')),
   ]);
   audit.forEach((x) => (x.changes = JSON.parse(x.changes)));
   return { covers, audit, handovers, load, unassigned };

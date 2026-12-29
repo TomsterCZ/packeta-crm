@@ -26,11 +26,11 @@ const company = { company_id: ref('Firma', 'companies', { ...R, fixed: true, hid
 
 export const ENTITIES = {
   users: { label: 'Uživatel', fields: {
-    name: t('Jméno', R), role: en('Role', 'role', R), manager_id: user('Nadřízený'), region: t('Region'),
+    name: t('Jméno', R), role: en('Role', 'role', R), manager_id: user('Nadřízený', { own: true }),
     email: t('E-mail'), phone: t('Telefon'), active: bool('Aktivní', { default: 1 }),
   } },
   covers: { label: 'Zástup', canDelete: true, fields: {
-    user_id: user('Kdo chybí', R), cover_id: user('Kdo zastupuje', R), date_from: date('Od', R), date_to: date('Do', R), note: t('Poznámka'),
+    user_id: user('Kdo chybí', { ...R, own: true }), cover_id: user('Kdo zastupuje', R), date_from: date('Od', R), date_to: date('Do', R), note: t('Poznámka'),
   } },
   companies: { label: 'Firma', fields: {
     ico: t('IČO', { ...R, fixed: true }), name: t('Název firmy', R), dic: t('DIČ'),
