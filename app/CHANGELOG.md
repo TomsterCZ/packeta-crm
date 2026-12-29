@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.14.3 – 29. 12. 2026
+
+- Karta firmy a načítání z rejstříku už neukazují právní formu, datum vzniku, základní kapitál a spisovou značku. Najdete je přes odkaz do obchodního rejstříku.
+
 ## 0.14.2 – 29. 12. 2026
 
 - Uživatelé se píšou příjmením napřed a řadí se podle něj.

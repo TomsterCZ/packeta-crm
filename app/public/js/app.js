@@ -218,7 +218,7 @@ const ACTS = {
 };
 
 const isRep = () => S.meta.users.find((u) => u.id === S.me)?.role === 'obchodnik';
-const REGISTER = ['name', 'dic', 'address', 'region', 'legal_form', 'founded', 'capital', 'file_number'];
+const REGISTER = ['name', 'dic', 'address', 'region'];
 /** Nová firma: po osmé číslici IČO se načte rejstřík. Doplněné údaje jde před uložením změnit. */
 async function companyForm() {
   const fixed = isRep() ? { owner_id: S.me } : {}, ctx = await lists(); let people = [];
@@ -231,17 +231,16 @@ async function companyForm() {
   say('Zadejte IČO. Ověříme, zda firmu už nemáme, a načteme údaje z obchodního rejstříku.'); f.ico.closest('.field').after(box); f.ico.inputMode = 'numeric'; let asked = '';
   const look = async () => {
     const ico = f.ico.value.replace(/\s/g, ''); if (ico === asked) return; asked = ico; people = [];
-    for (const k of ['legal_form', 'founded', 'capital', 'file_number']) delete fixed[k];
     // Údaje načtené pro předchozí IČO nesmí zůstat u jiné firmy.
     for (const [k, v] of Object.entries(filled)) { if (f[k].value === v) f[k].value = ''; delete filled[k]; }
     if (!/^\d{8}$/.test(ico)) return say(ico ? 'IČO musí mít 8 číslic.' : 'Zadejte IČO.'); f.ico.value = ico; say('Načítám z rejstříku…');
     let r; try { r = await api('ares/' + ico); } catch (e) { return asked === ico && say(e.message); } if (asked !== ico) return;
     if (r.existing) return say(h`<b class="late">Tuto firmu už máme:</b> <a href="#/firma/${r.existing.id}" data-close>${r.existing.name}</a> (${r.existing.owner ?? 'bez obchodníka'}).`);
     if (!r.found) { if (r.found === null) asked = ''; return say(r.found === false ? 'Toto IČO v rejstříku není. Údaje můžete vyplnit ručně.' : 'Rejstřík teď neodpovídá. Údaje vyplňte ručně, později je načtete na kartě firmy.'); }
-    for (const k of REGISTER) { if (r[k] == null) continue; if (!f[k]) fixed[k] = r[k]; else if (!f[k].value) filled[k] = f[k].value = r[k]; }
+    for (const k of REGISTER) { if (r[k] == null) continue; if (!f[k].value) filled[k] = f[k].value = r[k]; }
     people = r.people;
     say(h`<b>Načteno z rejstříku</b> · ${V.justice(ico)}${r.ended && h`<div class="late"><b>Firma zanikla ${date(r.ended)}.</b></div>`}${r.insolvency && h`<div class="late"><b>Firma má záznam v insolvenčním rejstříku.</b></div>`}
-      <div>${[r.legal_form, r.founded && `vznik ${date(r.founded)}`, r.capital != null && `základní kapitál ${r.capital.toLocaleString('cs-CZ')} Kč`, r.file_number].filter(Boolean).join(' · ')}</div>${r.partial && h`<div>Zápis v obchodním rejstříku se nepodařilo načíst, chybí kapitál a zástupci.</div>`}
+      ${r.partial && h`<div>Zápis v obchodním rejstříku se nepodařilo načíst, chybí zástupci.</div>`}
       ${people.length > 0 && h`<div class="people"><b>Přidat jako kontaktní osoby:</b>${people.map((p, i) => h`<label><input type="checkbox" name="_person" value="${i}">${p.name} <span class="muted">${p.position}</span></label>`)}</div>`}`);
   };
   f.ico.addEventListener('input', () => { if (f.ico.value.replace(/\s/g, '').length === 8) look(); }); f.ico.addEventListener('change', look);
