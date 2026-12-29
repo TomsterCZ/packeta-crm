@@ -1,4 +1,4 @@
-import { h, $, $$, S, api, save, diff, confirmChange, label, person, date, when, toast, modal, ask, openForm, submitting, upload, nowLocal, addDays, plural, stamp, control, read } from './ui.js';
+import { h, $, $$, S, api, save, diff, confirmChange, label, person, date, when, toast, modal, ask, openForm, submitting, upload, nowLocal, addDays, plural, stamp, control, read, recurrenceDialog } from './ui.js';
 import * as V from './views.js';
 import * as R from './recurrence.js';
 import { monthEnd } from './perf.js';
@@ -170,6 +170,11 @@ const ACTS = {
     addEventListener('afterprint', () => { page.remove(); document.body.classList.remove('printing'); document.title = title; }, { once: true });
     setTimeout(() => print(), 150);
   },
+  async recurrence(x) {
+    const row = find(x.entity, x.id), v = await recurrenceDialog(row.frequency, row.first_date); if (!v || v === row.frequency) return;
+    if (!(await confirmChange([['Opakování', R.text(row.frequency, row.first_date), R.text(v, row.first_date)]], row.topic ?? V.store.card.company.name))) return;
+    await save(x.entity, x.id, { frequency: v, version: row.version }); toast('Uloženo.'); await render();
+  },
   async 'contact-main'(x) {
     const all = V.store.card.contacts, c = all.find((p) => p.id === x.id), was = all.find((p) => p.is_main && !p.former);
     if (!(await confirmChange([['Kontakt v seznamu firem', was?.name ?? '–', c.name]], V.store.card.company.name))) return;
@@ -186,7 +191,7 @@ const ACTS = {
   async point(x) { openForm('points', { fixed: { company_id: x.company, activity_id: x.activity }, after: render }); },
   async add(x) {
     const fixed = x.company ? { company_id: x.company } : {}, ctx = { ...V.store.card, documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva'), kinds: ['Výdejní místo / box', 'Na adresu', 'Zahraničí', 'Vratky', 'Nadrozměrné'].filter((k) => !V.store.card?.mix.some((m) => m.kind === k)), carrier: [...new Set(V.store.card?.observations.flatMap((o) => o.offers.map((f) => f.carrier)) ?? [])] };
-    openForm(x.entity, { fixed, ctx, files: x.entity === 'documents', init: { year: +S.meta.today.slice(0, 4), month: S.meta.today.slice(0, 7), actual_date: S.meta.today, first_date: addDays(S.meta.today, 7), frequency: x.entity === 'pickups' ? 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR' : R.monthly(addDays(S.meta.today, 7))[0], valid_from: S.meta.today, lead_id: S.me, manager_id: S.meta.team ? S.me : null, date_from: S.meta.today, site_id: ctx.sites?.length === 1 ? ctx.sites[0].id : null, name: x.entity === 'eshops' ? ctx.company?.name : null, url: x.entity === 'eshops' ? ctx.company?.web : null }, after: refresh });
+    openForm(x.entity, { fixed, ctx, files: x.entity === 'documents', init: { year: +S.meta.today.slice(0, 4), month: S.meta.today.slice(0, 7), actual_date: S.meta.today, first_date: addDays(S.meta.today, 7), frequency: x.entity === 'pickups' ? 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR' : R.weekly(addDays(S.meta.today, 7)), valid_from: S.meta.today, lead_id: S.me, manager_id: S.meta.team ? S.me : null, date_from: S.meta.today, site_id: ctx.sites?.length === 1 ? ctx.sites[0].id : null, name: x.entity === 'eshops' ? ctx.company?.name : null, url: x.entity === 'eshops' ? ctx.company?.web : null }, after: refresh });
   },
   async edit(x) {
     const row = find(x.entity, x.id), ctx = { ...V.store.card, ...(x.entity === 'companies' ? await lists() : {}), documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva' && d.id !== x.id) };

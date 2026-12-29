@@ -58,33 +58,32 @@ export const ask = (title, text, { button = 'Potvrdit', input, required } = {}) 
 });
 
 /* ---------- opakování ---------- */
-const recOptions = (v, first) => h`${[...new Set([...R.presets(first), ...(v ? [v] : [])])].map((r) => h`<option value="${r}" ${r === v && 'selected'}>${R.text(r, first)}</option>`)}<option value="custom">Vlastní…</option>`;
-/** Okno „Vlastní opakování“; vrací pravidlo, při zrušení null. */
+const DAY_NAMES = ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'], UNITS = { DAILY: ['dni', 'dnech'], WEEKLY: ['týdnu', 'týdnech'], MONTHLY: ['měsíci', 'měsících'], YEARLY: ['roce', 'letech'] };
+/** Opakování jako v kalendáři Google: po kolika týdnech a ve kterých dnech. Hotové pravidlo je ve skrytém poli. */
+const recInner = (rule, first, name) => {
+  const r = R.parse(rule) ?? R.parse(R.weekly(first)), days = r.days ?? R.parse(R.weekly(first)).days, month = [...new Set([...(r.freq === 'MONTHLY' ? [R.build({ ...r, n: 1 })] : []), ...R.monthly(first)])];
+  return h`<input type="hidden" name="${name}" value="${R.build({ ...r, days })}"><div class="rec-row"><span>Opakovat po</span><input type="number" data-r="n" min="1" max="99" value="${r.n}" required aria-label="Počet"><select data-r="freq" aria-label="Jednotka">${Object.keys(UNITS).map((k) => h`<option value="${k}" ${k === r.freq && 'selected'}></option>`)}</select></div>
+    <fieldset data-for="WEEKLY"><legend>Ve dnech</legend><div class="rec-days">${R.DAYS.map((k, i) => h`<label title="${DAY_NAMES[i]}"><input type="checkbox" data-r="day" value="${k}" ${days.includes(k) && 'checked'} aria-label="${DAY_NAMES[i]}"><span>${['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'][i]}</span></label>`)}</div></fieldset>
+    <label class="field" data-for="MONTHLY">Kdy v měsíci<select data-r="month">${month.map((m) => h`<option value="${m}">${R.text(m).replace('Každý měsíc ', '')}</option>`)}</select></label>
+    <p class="rec-sum" aria-live="polite"></p>`; };
+const recBox = (rule, first, name) => h`<div class="recbox" data-first="${first}" data-name="${name}">${recInner(rule, first, name)}</div>`;
+function recDraw(box) {
+  const part = (k) => $(`[data-r=${k}]`, box), num = part('n'), n = Math.trunc(+num.value), freq = part('freq').value, days = $$('[data-r=day]:checked', box).map((x) => x.value), first = box.dataset.first;
+  const err = !(n >= 1 && n <= 99) ? 'Zadejte číslo od 1 do 99.' : freq === 'WEEKLY' && !days.length ? 'Vyberte aspoň jeden den.' : '', v = err ? '' : R.build(freq === 'MONTHLY' ? { ...R.parse(part('month').value), n } : { freq, n, days });
+  [...part('freq').options].forEach((o) => (o.text = UNITS[o.value][n === 1 ? 0 : 1])); $$('[data-for]', box).forEach((x) => (x.hidden = x.dataset.for !== freq));
+  num.setCustomValidity(err); $('input[type=hidden]', box).value = v; const from = first > S.meta.today ? first : S.meta.today;
+  $('.rec-sum', box).innerHTML = String(v ? h`<b>${R.text(v, first)}</b><br><span class="muted">Nejbližší termíny: ${R.occurrences(v, first, addDays(from, freq === 'YEARLY' ? 366 * 3 * n : freq === 'MONTHLY' ? 100 * n : 28 * n)).filter((x) => x >= S.meta.today).slice(0, 3).map(date).join(', ')}</span>` : h`<span class="late">${err}</span>`);
+}
+/** Úprava opakování u uloženého záznamu; vrací pravidlo, při zrušení null. */
 export const recurrenceDialog = (rule, first) => new Promise((done) => {
-  const r = R.parse(rule) ?? R.parse(R.weekly(first)), names = ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'], days = r.days ?? R.parse(R.weekly(first)).days, month = [...new Set([...(r.freq === 'MONTHLY' ? [R.build({ ...r, n: 1 })] : []), ...R.monthly(first)])];
-  const d = modal(h`<form class="rec-form"><h2>Vlastní opakování</h2><div class="rec-row"><span>Opakovat po</span><input type="number" name="n" min="1" max="99" value="${r.n}" required aria-label="Počet"><select name="freq" aria-label="Jednotka">${['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].map((k) => h`<option value="${k}" ${k === r.freq && 'selected'}></option>`)}</select></div>
-    <fieldset data-for="WEEKLY"><legend>Ve dnech</legend><div class="rec-days">${R.DAYS.map((k, i) => h`<label title="${names[i]}"><input type="checkbox" name="days" value="${k}" ${days.includes(k) && 'checked'} aria-label="${names[i]}"><span>${['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'][i]}</span></label>`)}</div></fieldset>
-    <label class="field" data-for="MONTHLY">Kdy v měsíci<select name="month">${month.map((m) => h`<option value="${m}">${R.text(m).replace('Každý měsíc ', '')}</option>`)}</select></label>
-    <p class="rec-sum" aria-live="polite"></p><p class="err" role="alert" hidden></p><div class="foot"><button type="button" class="btn" data-close>Zrušit</button><button class="btn main">Hotovo</button></div></form>`);
-  const f = $('form', d); let out = null;
-  const value = () => { const n = Math.trunc(+f.n.value), days = $$('[name=days]:checked', f).map((x) => x.value); if (!(n >= 1 && n <= 99) || (f.freq.value === 'WEEKLY' && !days.length)) return null; return R.build(f.freq.value === 'MONTHLY' ? { ...R.parse(f.month.value), n } : { freq: f.freq.value, n, days }); };
-  const draw = () => {
-    const n = +f.n.value, unit = { DAILY: ['dni', 'dnech'], WEEKLY: ['týdnu', 'týdnech'], MONTHLY: ['měsíci', 'měsících'], YEARLY: ['roce', 'letech'] }; [...f.freq.options].forEach((o) => (o.text = unit[o.value][n === 1 ? 0 : 1]));
-    $$('[data-for]', f).forEach((x) => (x.hidden = x.dataset.for !== f.freq.value)); const v = value();
-    $('.rec-sum', f).innerHTML = String(v ? h`<b>${R.text(v, first)}</b><br><span class="muted">Nejbližší termíny: ${R.occurrences(v, first, addDays(first > S.meta.today ? first : S.meta.today, v.includes('YEARLY') || v.includes('MONTHLY') ? 366 * 3 * Math.max(1, n) : 7 * 4 * Math.max(1, n))).filter((x) => x >= S.meta.today).slice(0, 3).map(date).join(', ')}</span>` : h`<span class="late">${f.freq.value === 'WEEKLY' && n >= 1 && n <= 99 ? 'Vyberte aspoň jeden den.' : 'Zadejte číslo od 1 do 99.'}</span>`); $('.btn.main', f).disabled = !v;
-  };
-  f.addEventListener('input', draw); f.addEventListener('submit', (e) => { e.preventDefault(); out = value(); if (out) d.close(); }); d.addEventListener('close', () => done(out)); draw();
+  const d = modal(h`<form class="rec-form"><h2>Opakování</h2>${recBox(rule, first, 'rule')}<div class="foot"><button type="button" class="btn" data-close>Zrušit</button><button class="btn main">Hotovo</button></div></form>`), f = $('form', d); let out = null; recDraw($('.recbox', d));
+  f.addEventListener('submit', (e) => { e.preventDefault(); out = f.elements.rule.value || null; if (out) d.close(); }); d.addEventListener('close', () => done(out));
 });
-// „Vlastní…“ otevře okno a teprve jeho výsledek je změna; nový první termín posune i nabídku.
-document.addEventListener('focusin', (e) => { if (e.target.matches?.('[data-rec]')) e.target.dataset.prev = e.target.value; });
-document.addEventListener('change', async (e) => {
-  const s = e.target;
-  if (s.matches?.('[data-rec]')) {
-    if (s.value !== 'custom') { if (!s.closest('[data-live]')) s.dataset.prev = s.value; return; }
-    e.stopPropagation(); const prev = s.dataset.prev ?? [...s.options].find((o) => o.defaultSelected)?.value ?? s.options[0].value; s.value = prev;
-    const v = await recurrenceDialog(prev, s.dataset.first); if (!v || v === prev) return;
-    s.innerHTML = String(recOptions(v, s.dataset.first)); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true }));
-  } else if (s.name === 'first_date' && s.form && s.value) { const rec = $('[data-rec]', s.form); if (rec) { const v = R.rebase(rec.value, rec.dataset.first, s.value); rec.dataset.first = s.value; rec.innerHTML = String(recOptions(v, s.value)); rec.value = v; rec.dataset.prev = v; } }
+document.addEventListener('input', (e) => { const box = e.target.closest?.('.recbox'); if (box) recDraw(box); });
+// Nový první termín posune i den v pravidle.
+document.addEventListener('change', (e) => {
+  const s = e.target, box = s.name === 'first_date' && s.value && s.form && $('.recbox', s.form); if (!box) return;
+  const { first, name } = box.dataset, v = R.rebase($('input[type=hidden]', box).value, first, s.value); box.dataset.first = s.value; box.innerHTML = String(recInner(v, s.value, name)); recDraw(box);
 }, true);
 
 /** Nabízejí se tři role; manažer jen do své úrovně. */
@@ -94,9 +93,9 @@ export function control(name, f, v, ctx = {}) {
   const req = f.required && 'required', opt = (list) => h`<option value="">–</option>${list.map(([k, t]) => h`<option value="${k}" ${String(k) === String(v ?? '') && 'selected'}>${f.options === 'status' ? status(k) : t}</option>`)}`;
   if (f.type === 'bool') return h`<label class="field check"><input type="checkbox" name="${name}" ${v && 'checked'}>${f.label}</label>`;
   if (f.type === 'contacts') return h`<div class="field wide">${f.label}<div class="picks">${ctx.contacts?.length ? ctx.contacts.filter((c) => !c.former || v?.includes(c.id)).map((c) => h`<label><input type="checkbox" name="contacts" value="${c.id}" ${v?.includes(c.id) && 'checked'}>${c.name}${c.do_not_contact ? ' (nepřeje si kontakt)' : ''}</label>`) : h`<span class="muted">Firma zatím nemá kontaktní osoby.</span>`}</div></div>`;
+  if (f.type === 'recurrence') return h`<div class="field wide"><span>${f.label}</span>${recBox(v, ctx.first_date ?? S.meta.today, name)}</div>`;
   let el;
   if (f.type === 'textarea') el = h`<textarea name="${name}" rows="1" ${ctx.empty && h`placeholder="${ctx.empty}"`} ${req}>${v}</textarea>`;
-  else if (f.type === 'recurrence') el = h`<select name="${name}" data-rec data-first="${ctx.first_date ?? S.meta.today}" ${req}>${recOptions(v, ctx.first_date ?? S.meta.today)}</select>`;
   else if (f.type === 'enum') el = h`<select name="${name}" ${f.options === 'status' && 'data-state'} ${req}>${opt(Object.entries(S.meta.enums[f.options]).filter(([k]) => f.options !== 'role' || k === v || mayGive(k)))}</select>`;
   else if (f.pick) el = h`<select name="${name}">${opt((ctx.picks ?? []).map((x) => [x, x]))}</select>`;
   else if (f.type === 'segment') el = h`<select name="${name}" ${req}>${opt(S.meta.segments.map((s) => [s.id, `${s.name} (${segmentRange(s.id)})`]))}</select>`;
@@ -148,6 +147,7 @@ export function openForm(entity, { row, init = {}, fixed = {}, only, hide = [], 
   const val = (k, f) => (k in vals ? (f.type === 'contacts' ? vals[k]?.map((c) => c.id ?? c) : vals[k]) : edit ? null : f.default);
   const d = modal(h`<form><h2>${title ?? (edit ? 'Upravit: ' : 'Přidat: ') + spec.label.toLowerCase()}</h2><div class="fields">${Object.entries(fields).map(([k, f]) => control(k, f, val(k, f), { ...ctx, first_date: vals.first_date }))}
     ${files && h`<label class="field wide">Přiložit soubory (nejvýš 8 MB každý)<input type="file" name="_files" multiple></label>`}</div>${foot('Uložit')}</form>`);
+  $$('.recbox', d).forEach(recDraw);
   // Nová skutečnost aktuálního měsíce platí k dnešku, pokud uživatel nezvolí jiné datum.
   if (entity === 'monthly') $('[name=actual]', d).addEventListener('input', () => { if ((d.querySelector('[name=month]')?.value ?? row?.month ?? fixed.month) === S.meta.today.slice(0, 7)) $('[name=actual_date]', d).value = S.meta.today; });
   let id = row?.id; // při chybě nahrávání se záznam nezaloží podruhé

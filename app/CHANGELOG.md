@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.14.7 – 29. 12. 2026
+
+- Opakování pravidelných schůzek a svozů se zadává rovnou ve formuláři jako v kalendáři Google: po kolika týdnech a ve kterých dnech. U uložené schůzky nebo svozu se otevře kliknutím.
+
 ## 0.14.6 – 29. 12. 2026
 
 - U každé kontaktní osoby jde vybrat nejlepší spojení (telefon, WhatsApp, e-mail). Ukazuje se první a zvýrazněné.

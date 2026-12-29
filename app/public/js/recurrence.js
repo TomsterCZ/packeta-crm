@@ -40,7 +40,6 @@ const nthOf = (d) => Math.ceil(ymd(d)[2] / 7), isLast = (d) => { const [y, m, x]
 /** Měsíční možnosti odvozené z data: 29. den / čtvrté úterý / poslední úterý. */
 export const monthly = (d, n = 1) => { const wd = DAYS[dow(d)], r = { freq: 'MONTHLY', n }; return [...(nthOf(d) < 5 ? [{ ...r, nth: nthOf(d), wd }] : []), ...(isLast(d) ? [{ ...r, nth: -1, wd }] : []), { ...r, day: ymd(d)[2] }].map(build); };
 export const weekly = (d, n = 1) => build({ freq: 'WEEKLY', n, days: [DAYS[dow(d)]] });
-export const presets = (d) => ['FREQ=DAILY;INTERVAL=1', 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR', weekly(d), weekly(d, 2), ...monthly(d), monthly(d, 3)[0], 'FREQ=YEARLY;INTERVAL=1'];
 
 /** Po změně prvního termínu se posune i den v pravidle, pokud z původního termínu vycházel. */
 export function rebase(rule, from, to) {
