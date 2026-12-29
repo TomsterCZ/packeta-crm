@@ -2,6 +2,7 @@
 export const ENUMS = {
   role: { obchodnik: 'Obchodní zástupce', vedouci: 'Vedoucí týmu', vedeni: 'Vedení obchodu', podpora: 'Zákaznická a technická podpora', spravce: 'Správce' },
   status: { potencialni: 'Potenciální', jednani: 'V jednání', zakaznik: 'Zákazník', byvaly: 'Bývalý zákazník', odmitnuto: 'Odmítnuto' },
+  vehicle: { osobni: 'Osobní auto', dodavka: 'Dodávka do 3,5 t', nakladni75: 'Nákladní do 7,5 t', nakladni12: 'Nákladní do 12 t', kamion: 'Kamion' },
   service_level: { zakladni: 'Základní', standardni: 'Standardní', klicova: 'Klíčová péče' },
   rating: { 1: '1 – nízké', 2: '2', 3: '3 – střední', 4: '4', 5: '5 – nejvyšší' },
   decision_role: { rozhoduje: 'Rozhoduje', vyjednava: 'Vyjednává', posuzuje: 'Posuzuje', pouziva: 'Používá službu' },
@@ -51,7 +52,7 @@ export const ENTITIES = {
     name: t('Název', R), kind: en('Druh', 'site_kind', { ...R, default: 'sklad' }), address: t('Adresa'), note: area('Poznámka'),
   } },
   pickups: { label: 'Svoz', canDelete: true, fields: { ...company,
-    site_id: ref('Místo svozu', 'sites', R), frequency: t('Četnost (např. po–pá)', R), time_from: time('Čas od'), time_to: time('Čas do'), note: area('Sjednané podmínky'),
+    site_id: ref('Místo svozu', 'sites', R), first_date: date('První svoz', R), frequency: f('recurrence')('Opakování', R), vehicle: en('Velikost auta', 'vehicle'), time_from: time('Čas od'), time_to: time('Čas do'), note: area('Sjednané podmínky'),
   } },
   monthly: { label: 'Zásilky za měsíc', canDelete: true, fields: { ...company,
     month: f('month')('Měsíc', { ...R, fixed: true }), target: int('Cíl (zásilek za měsíc)'), actual: int('Skutečnost (zásilek od začátku měsíce)'),

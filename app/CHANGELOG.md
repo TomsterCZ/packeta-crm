@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.7.0 – 29. 12. 2026
+
+- Svozy: stejné opakování jako u pravidelných schůzek, první svoz a velikost auta. Dosavadní četnosti jsou převedené.
+
 ## 0.6.0 – 29. 12. 2026
 
 - Pravidelné schůzky: chytré opakování po dnech, týdnech (s výběrem dnů), měsících (třeba poslední úterý) a letech, s náhledem nejbližších termínů. Pravidlo je uložené ve standardu RRULE.

@@ -66,7 +66,7 @@ async function commitLive(box, el) {
   try {
     if (f.required && body[k] === '') { undo(); return toast(`${f.label}: pole nemůže být prázdné.`); }
     const today = S.meta.today; if (entity === 'monthly' && k === 'actual' && body.actual && row.month === today.slice(0, 7) && row.actual_date !== today) { body.actual_date = today; rows.push(['Skutečnost je ke dni', date(row.actual_date) || '–', date(today)]); }
-    if (entity === 'agreements' && k === 'first_date') { const v = R.rebase(row.frequency, row.first_date, body.first_date); if (v !== row.frequency) { body.frequency = v; rows.push(['Opakování', R.text(row.frequency), R.text(v)]); } }
+    if (k === 'first_date') { const v = R.rebase(row.frequency, row.first_date, body.first_date); if (v !== row.frequency) { body.frequency = v; rows.push(['Opakování', R.text(row.frequency), R.text(v)]); } }
     if (!(await confirmChange(rows, (k !== 'name' && row.name) || (k !== 'title' && row.title) || null))) return undo();
     if (id === 'new') await save(entity, null, { company_id: row.company_id, month: row.month, target: row.target, ...body }); else await save(entity, id, { ...body, version: row.version });
     toast('Uloženo.'); await render(); $(`[data-live=${entity}][data-id="${id}"][data-k=${k}] :is(input,select,textarea)`, main)?.focus({ preventScroll: true });
@@ -148,7 +148,7 @@ const ACTS = {
   async point(x) { openForm('points', { fixed: { company_id: x.company, activity_id: x.activity }, after: render }); },
   async add(x) {
     const fixed = x.company ? { company_id: x.company } : {}, ctx = { ...V.store.card, documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva'), carrier: [...new Set(V.store.card?.observations.flatMap((o) => o.offers.map((f) => f.carrier)) ?? [])] };
-    openForm(x.entity, { fixed, ctx, files: x.entity === 'documents', init: { year: +S.meta.today.slice(0, 4), month: S.meta.today.slice(0, 7), actual_date: S.meta.today, first_date: addDays(S.meta.today, 7), frequency: R.monthly(addDays(S.meta.today, 7))[0], valid_from: S.meta.today, lead_id: S.me, date_from: S.meta.today, site_id: ctx.sites?.length === 1 ? ctx.sites[0].id : null, name: x.entity === 'eshops' ? ctx.company?.name : null, url: x.entity === 'eshops' ? ctx.company?.web : null }, after: refresh });
+    openForm(x.entity, { fixed, ctx, files: x.entity === 'documents', init: { year: +S.meta.today.slice(0, 4), month: S.meta.today.slice(0, 7), actual_date: S.meta.today, first_date: addDays(S.meta.today, 7), frequency: x.entity === 'pickups' ? 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR' : R.monthly(addDays(S.meta.today, 7))[0], valid_from: S.meta.today, lead_id: S.me, date_from: S.meta.today, site_id: ctx.sites?.length === 1 ? ctx.sites[0].id : null, name: x.entity === 'eshops' ? ctx.company?.name : null, url: x.entity === 'eshops' ? ctx.company?.web : null }, after: refresh });
   },
   async edit(x) {
     const row = find(x.entity, x.id), ctx = { ...V.store.card, ...(x.entity === 'companies' ? await lists() : {}), documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva' && d.id !== x.id) };

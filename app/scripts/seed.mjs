@@ -62,7 +62,7 @@ names.forEach(([name, industry, owner, status], i) => {
     people.push(pid);
   }
   const site = put('sites', { id: key('m'), company_id: cid, name: 'Hlavní sklad', kind: 'sklad', address: `Skladová ${int(1, 40)}, ${region}` }, by, since);
-  if (status === 'zakaznik') put('pickups', { id: key('v'), company_id: cid, site_id: site, frequency: pick(['po–pá', 'po, st, pá', 'denně včetně soboty']), time_from: '15:00', time_to: pick(['16:00', '17:30']) }, by, since);
+  if (status === 'zakaznik') put('pickups', { id: key('v'), company_id: cid, site_id: site, first_date: since.slice(0, 10), frequency: 'FREQ=WEEKLY;INTERVAL=1;BYDAY=' + pick(['MO,TU,WE,TH,FR', 'MO,WE,FR', 'MO,TU,WE,TH,FR,SA']), vehicle: pick(['dodavka', 'nakladni75', 'nakladni12']), time_from: '15:00', time_to: pick(['16:00', '17:30']) }, by, since);
   const now = owner ? int(15, 70) / 100 : 0;
   for (const [y, k] of [[year - 1, 0.85], [year, 1]]) if (owner || y === year) put('yearly', { id: key('r'), company_id: cid, year: y, turnover: Math.round(total * k * 900), total_parcels: Math.round(total * k), total_source: chance(0.5) ? 'zakaznik' : 'odhad', our_parcels: status === 'zakaznik' ? Math.round(total * k * now) : 0, avg_value: int(300, 2500), avg_weight: int(5, 90) / 10, avg_dimensions: pick(['30 × 20 × 15 cm', '40 × 30 × 20 cm', '25 × 18 × 8 cm']) }, by, since);
   const rival = pick(rivals);

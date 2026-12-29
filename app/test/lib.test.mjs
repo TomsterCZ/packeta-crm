@@ -19,6 +19,7 @@ test('opakování: dny v týdnu, n-tý a poslední den, denně, ročně', () => 
 test('opakování: ověření, popis a posun podle prvního termínu', () => {
   for (const bad of ['', 'tyden', 'FREQ=WEEKLY;INTERVAL=1', 'FREQ=WEEKLY;INTERVAL=0;BYDAY=MO', 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,MO', 'FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=32', 'FREQ=MONTHLY;INTERVAL=1;BYDAY=5TU', 'FREQ=DAILY;INTERVAL=1;BYDAY=MO']) assert.equal(parse(bad), null, bad);
   assert.equal(text('FREQ=WEEKLY;INTERVAL=2;BYDAY=WE,FR'), 'Každé 2 týdny ve středu a pátek'); assert.equal(text('FREQ=MONTHLY;INTERVAL=1;BYDAY=-1TU'), 'Každý měsíc poslední úterý'); assert.equal(text('FREQ=MONTHLY;INTERVAL=5;BYDAY=2WE'), 'Každých 5 měsíců druhou středu');
+  assert.equal(text('FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR,SA'), 'Každý týden v pondělí až sobotu');
   assert.deepEqual(monthly('2026-12-29').map((r) => text(r)), ['Každý měsíc poslední úterý', 'Každý měsíc 29. den']);
   assert.equal(rebase('FREQ=WEEKLY;INTERVAL=2;BYDAY=TU', '2026-12-29', '2027-01-01'), 'FREQ=WEEKLY;INTERVAL=2;BYDAY=FR'); assert.equal(rebase('FREQ=WEEKLY;INTERVAL=1;BYDAY=TU,FR', '2026-12-29', '2027-01-04'), 'FREQ=WEEKLY;INTERVAL=1;BYDAY=TU,FR');
 });

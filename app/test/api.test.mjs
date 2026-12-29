@@ -146,3 +146,9 @@ test('server pustí čtení i zápis z nice2meet.you, z cizích webů ne', async
   const p = await f(web, { method: 'OPTIONS' }); assert.equal(p.status, 204); assert.match(p.headers.get('access-control-allow-headers'), /x-user-id/);
   assert.equal((await f('https://cizi.example')).headers.get('access-control-allow-origin'), null);
 });
+
+test('svoz má opakování a velikost auta', async () => {
+  const id = await firm(), site = await ok('e/sites', { body: { company_id: id, name: 'Sklad', kind: Object.keys((await ok('meta')).enums.site_kind)[0], address: 'Brno' } }), body = { company_id: id, site_id: site.id, first_date: today(), frequency: 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE', vehicle: 'dodavka' };
+  await ok('e/pickups', { body }); const p = (await ok('companies/' + id)).pickups[0]; assert.equal(p.vehicle, 'dodavka'); assert.equal(p.frequency, body.frequency);
+  assert.equal((await call('e/pickups', { body: { ...body, frequency: 'po–pá' } })).status, 400); assert.equal((await call('e/pickups', { body: { ...body, vehicle: 'raketa' } })).status, 400);
+});

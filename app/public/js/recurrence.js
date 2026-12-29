@@ -54,9 +54,9 @@ export function text(rule, first) {
   const r = parse(rule); if (!r) return { tyden: 'Každý týden', ctrnact: 'Jednou za 14 dní', mesic: 'Každý měsíc', ctvrtleti: 'Každé čtvrtletí' }[rule] ?? rule ?? '';
   if (r.freq === 'DAILY') return every(r.n, 'Každý den', 'dny', 'dní');
   if (r.freq === 'WEEKLY') {
-    const k = DAYS.map((_, i) => i).filter((i) => r.days.includes(DAYS[i])), work = k.join() === '0,1,2,3,4', names = k.map((i) => ON[i]);
+    const k = DAYS.map((_, i) => i).filter((i) => r.days.includes(DAYS[i])), work = k.join() === '0,1,2,3,4', run = k.length > 3 && k.at(-1) - k[0] === k.length - 1, names = k.map((i) => ON[i]);
     if (work && r.n === 1) return 'Každý pracovní den';
-    return `${every(r.n, 'Každý týden', 'týdny', 'týdnů')} ${work ? 'v pracovní dny' : `${[2, 3].includes(k[0]) ? 've' : 'v'} ${names.length > 1 ? names.slice(0, -1).join(', ') + ' a ' + names.at(-1) : names[0]}`}`;
+    return `${every(r.n, 'Každý týden', 'týdny', 'týdnů')} ${work ? 'v pracovní dny' : `${[2, 3].includes(k[0]) ? 've' : 'v'} ${run ? `${names[0]} až ${names.at(-1)}` : names.length > 1 ? names.slice(0, -1).join(', ') + ' a ' + names.at(-1) : names[0]}`}`;
   }
   if (r.freq === 'MONTHLY') { const i = DAYS.indexOf(r.wd); return `${every(r.n, 'Každý měsíc', 'měsíce', 'měsíců')} ${r.day ? `${r.day}. den` : `${ORD[r.nth]['nfm'.indexOf(GENDER[i])]} ${ON[i]}`}`; }
   return every(r.n, 'Každý rok', 'roky', 'let') + (first ? ` ${ymd(first)[2]}. ${ymd(first)[1] + 1}.` : '');

@@ -68,7 +68,7 @@ export const recurrenceDialog = (rule, first) => new Promise((done) => {
   const draw = () => {
     const n = +f.n.value, unit = { DAILY: ['dni', 'dnech'], WEEKLY: ['týdnu', 'týdnech'], MONTHLY: ['měsíci', 'měsících'], YEARLY: ['roce', 'letech'] }; [...f.freq.options].forEach((o) => (o.text = unit[o.value][n === 1 ? 0 : 1]));
     $$('[data-for]', f).forEach((x) => (x.hidden = x.dataset.for !== f.freq.value)); const v = value();
-    $('.rec-sum', f).innerHTML = String(v ? h`<b>${R.text(v, first)}</b><br><span class="muted">Nejbližší termíny: ${R.occurrences(v, first, addDays(first, v.includes('YEARLY') || v.includes('MONTHLY') ? 366 * 3 * Math.max(1, n) : 7 * 4 * Math.max(1, n))).slice(0, 3).map(date).join(', ')}</span>` : h`<span class="late">${f.freq.value === 'WEEKLY' && n >= 1 && n <= 99 ? 'Vyberte aspoň jeden den.' : 'Zadejte číslo od 1 do 99.'}</span>`); $('.btn.main', f).disabled = !v;
+    $('.rec-sum', f).innerHTML = String(v ? h`<b>${R.text(v, first)}</b><br><span class="muted">Nejbližší termíny: ${R.occurrences(v, first, addDays(first > S.meta.today ? first : S.meta.today, v.includes('YEARLY') || v.includes('MONTHLY') ? 366 * 3 * Math.max(1, n) : 7 * 4 * Math.max(1, n))).filter((x) => x >= S.meta.today).slice(0, 3).map(date).join(', ')}</span>` : h`<span class="late">${f.freq.value === 'WEEKLY' && n >= 1 && n <= 99 ? 'Vyberte aspoň jeden den.' : 'Zadejte číslo od 1 do 99.'}</span>`); $('.btn.main', f).disabled = !v;
   };
   f.addEventListener('input', draw); f.addEventListener('submit', (e) => { e.preventDefault(); out = value(); if (out) d.close(); }); d.addEventListener('close', () => done(out)); draw();
 });
