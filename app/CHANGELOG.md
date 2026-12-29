@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.11.1 – 29. 12. 2026
+
+- Tabulka úkolů se vejde na šířku i při zobrazení všech stavů.
+
 ## 0.11.0 – 29. 12. 2026
 
 - Úkoly jsou tabulka jako seznam firem: firma se stavem, kontakt, druh, termín, zbývající dny, jednání a kdo úkol zadal. Jde řadit, hledat při psaní a filtrovat podle stavu, druhu, termínu a zadavatele.
