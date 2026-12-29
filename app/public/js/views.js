@@ -80,7 +80,7 @@ const completion = (d, to) => { const all = d.gaps.reduce((n, g) => n + g.all, 0
 function funnel(d, to) {
   const by = Object.fromEntries(d.statuses.map((x) => [x.key, x])), sum = (keys, k) => keys.reduce((n, x) => n + by[x][k], 0), A = ['potencialni', 'jednani', 'zakaznik'];
   const steps = [['Aktivní firmy', sum(A, 'count'), sum(A, 'size')], ['Jednáme, nebo už vozíme', sum(A.slice(1), 'count'), sum(A.slice(1), 'size')], ['Zákazníci', by.zakaznik.count, by.zakaznik.size], ['Zákazníci s faktem tento měsíc', d.sending, null]], top = steps[0][1];
-  return h`<section class="card"><h2>Struktura zákazníků</h2>${top ? h`<ol class="funnel">${steps.map(([name, n, size], i) => h`<li><span class="fn">${name}${size > 0 && h`<small>posílají asi ${num(size)} zásilek/m</small>`}</span><span class="fbar"><i class="f${i}" style="width:${Math.max(n ? 3 : 0, (n / top) * 100).toFixed(1)}%"></i></span><b>${num(n)}</b><span class="muted">${i > 0 && pct(n / top)}</span></li>`)}</ol>` : none('Zatím žádné firmy.')}
+  return h`<section class="card"><h2>Struktura zákazníků</h2>${top ? h`<ol class="funnel">${steps.map(([name, n, size], i) => h`<li><span class="fn">${name}${size > 0 && h`<small>${num(size)} zásilek/m</small>`}</span><span class="fbar"><i class="f${i}" style="width:${Math.max(n ? 3 : 0, (n / top) * 100).toFixed(1)}%"></i></span><b>${num(n)}</b><span class="muted">${i > 0 && pct(n / top)}</span></li>`)}</ol>` : none('Zatím žádné firmy.')}
   <div class="fstates">${d.statuses.map((x) => h`<a href="${to({ status: x.key })}">${status(x.key)} <b>${num(x.count)}</b></a>`)}</div></section>`;
 }
 /** Cíl a fakt za všechny firmy v jednom pruhu; svislá čára ukazuje, kde bychom dnes měli být. */

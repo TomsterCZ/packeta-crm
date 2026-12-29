@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.19.2 – 30. 12. 2026
+
+- Struktura zákazníků ukazuje u stupňů jen počet zásilek za měsíc, bez slov navíc.
+
 ## 0.19.1 – 30. 12. 2026
 
 - Trychtýř na Přehledu se jmenuje Struktura zákazníků.
