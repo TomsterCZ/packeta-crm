@@ -71,7 +71,7 @@ export const ENTITIES = {
     offer: area('Co zákazníkovi nabízí a za kolik'), potential: area('Co dalšího by mu mohl nabídnout'),
   } },
   agreements: { label: 'Pravidelná schůzka', canDelete: true, fields: { ...company,
-    topic: t('Téma', R), type: en('Forma', 'activity_type', { ...R, default: 'osobni' }), lead_id: user('Kdo jedná', R),
+    topic: t('Téma', { ...R, default: 'Pravidelná schůzka' }), type: en('Forma', 'activity_type', { ...R, default: 'osobni' }), lead_id: user('Kdo jedná', R),
     first_date: date('První termín', R), frequency: f('recurrence')('Opakování', R), time: time('Čas', { ...R, default: '10:00' }),
     place: t('Místo'), contacts: f('contacts')('S kým'),
   } },

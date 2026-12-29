@@ -29,7 +29,7 @@ before(async () => {
 after(() => { try { process.kill(-server.pid); } catch {} rmSync(dir, { recursive: true, force: true }); });
 
 test('všechny přehledy se načtou pro každou roli', async () => {
-  for (const me of ['novakova', 'kral', 'dvorakova', 'dostalova', 'riha']) for (const p of ['meta', 'dashboard', 'companies', 'companies?group=prilezitosti&silent=30', 'activities', `activities?from=${today()}&to=${addDays(today(), 30)}`, 'tasks?status=vse', 'eshops', 'market', 'notifications', ...(me === 'riha' ? ['admin'] : []), 'search?q=lipa']) await ok(p, { me });
+  for (const me of ['novakova', 'kral', 'dvorakova', 'dostalova', 'riha']) for (const p of ['meta', 'dashboard', 'companies', 'companies?group=prilezitosti&silent=30', 'activities', `activities?from=${today()}&to=${addDays(today(), 30)}`, 'tasks?status=vse', 'eshops', 'market', 'notifications', ...(me === 'riha' ? ['admin'] : []), 'companies?q=lipa']) await ok(p, { me });
 });
 test('IČO: druhá firma nevznikne a odkáže na existující (IV.5)', async () => {
   const id = await firm({ ico: '97000001' }), r = await call('e/companies', { body: { ico: '97000001', name: 'Jiný název', status: 'potencialni' } });
@@ -42,7 +42,7 @@ test('rozsah: obchodník své, vedoucí tým, ředitelka celou strukturu (III.1)
   assert.ok(!(await own('mala')).has('benes')); assert.deepEqual([...(await own('kral'))].sort(), ['novakova', 'svoboda', 'urban']);
   assert.ok((await own('dvorakova')).has('benes')); assert.deepEqual([...(await own('mala', 'vse'))], ['mala'], 'obchodník cizí firmy nezobrazí');
   const other = (await ok('companies?owner=benes', { me: 'kral' })).companies.length === 0 && (await ok('companies?scope=vse&owner=benes', { me: 'kral' })).companies[0];
-  assert.equal((await call('companies/' + other.id, { me: 'mala' })).status, 403); assert.equal((await ok('search?q=' + encodeURIComponent(other.name), { me: 'mala' })).companies.length, 0);
+  assert.equal((await call('companies/' + other.id, { me: 'mala' })).status, 403); assert.equal((await ok('companies?q=' + encodeURIComponent(other.name), { me: 'mala' })).companies.length, 0);
   assert.ok((await own('novakova')).has('svoboda'), 'zástup vidí firmy zastupovaného');
 });
 test('poslední kontakt: nezastižení a starší zápis ho neposunou', async () => {
@@ -132,7 +132,7 @@ test('osoba má nejlepší spojení a telefony jsou po třech číslicích', asy
 test('seznam a hledání ukazují kontakt s telefonem, seznam jde filtrovat podle osoby', async () => {
   const id = await firm(); await ok('e/contacts', { body: { company_id: id, name: 'Božena Testovací', telefon: '+420 601 222 333', is_main: true } });
   for (const q of ['bozena', '601 222', '601222333']) { const r = (await ok('companies?q=' + encodeURIComponent(q))).companies; assert.deepEqual(r.map((c) => c.id), [id], q); assert.equal(r[0].contact.phone, '+420 601 222 333'); }
-  assert.equal((await ok('search?q=bozena')).contacts[0].phone, '+420 601 222 333');
+  assert.equal((await ok('companies?q=bozena')).companies[0].contact.phone, '+420 601 222 333');
 });
 test('historie změn a ochrana proti tichému přepsání (III.8)', async () => {
   const id = await firm(), p = (b) => call('e/companies/' + id, { method: 'PATCH', me: 'kral', body: b });
@@ -143,7 +143,7 @@ test('záznam nejde navázat na jinou firmu', async () => {
   const [a, b] = [await firm(), await firm()], j = await activity(a), c = await ok('e/contacts', { body: { company_id: a, name: 'Jan Test', telefon: '+420 600 111 222, 600 333 444' } });
   assert.equal((await call('e/notes', { body: { company_id: b, activity_id: j.id, text: 'x' } })).status, 400);
   assert.equal((await call('e/activities', { body: { company_id: b, type: 'telefon', status: 'probehlo', starts_at: now(), topic: 'T', lead_id: 'novakova', contacts: [c.id] } })).status, 400);
-  assert.ok((await ok('search?q=' + encodeURIComponent('600 333 444'))).contacts.some((x) => x.id === c.id));
+  assert.ok((await ok('companies?q=' + encodeURIComponent('600 333 444'))).companies.some((x) => x.id === a));
 });
 test('soubor se vrátí beze změny a vždy jako stažení, velký se odmítne', async () => {
   const id = await firm(), bytes = crypto.getRandomValues(new Uint8Array(65536)), big = new Uint8Array(2_000_000).map((_, i) => bytes[i % 65536] ^ (i >> 16));

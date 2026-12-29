@@ -64,7 +64,6 @@ async function api(req, db, url) {
     if (r === 'eshops') return json(await eshopList(db, users, me, q));
     if (r === 'market') return json(await market(db, users, me, q));
     if (r === 'notifications') return json(await notifications(db, me));
-    if (r === 'search') return json(await search(db, users, me, q));
     if (r === 'admin') return json(await admin(db, me, team));
     if (r === 'ares') return json(await ares(db, a, q.get('znovu')));
     if (r === 'files' && a) return getFile(db, a);
@@ -170,7 +169,7 @@ const PHONE = "COALESCE(CASE WHEN p.preferred LIKE 'Telefon: %' THEN substr(p.pr
 async function companyList(db, users, me, q) {
   const { scope, ids } = await owners(db, users, me, q), where = ['c.archived=?'], args = [today(), today(), q.get('archived') ? 1 : 0];
   if (ids) { where.push(`c.owner_id ${inList}`); args.push(JSON.stringify(ids)); }
-  if (q.get('q')) for (const w of fold(q.get('q')).split(/\s+/).filter(Boolean).slice(0, 6)) { where.push('(instr(c.search, ?)>0 OR EXISTS (SELECT 1 FROM contacts p WHERE p.company_id=c.id AND instr(p.search, ?)>0))'); args.push(w, w); }
+  if (q.get('q')) for (const w of fold(q.get('q')).split(/\s+/).filter(Boolean).slice(0, 6)) { where.push('(instr(c.search, ?)>0 OR EXISTS (SELECT 1 FROM contacts p WHERE p.company_id=c.id AND instr(p.search, ?)>0) OR EXISTS (SELECT 1 FROM eshops e WHERE e.company_id=c.id AND instr(lower(e.name||\' \'||ifnull(e.url,\'\')), ?)>0))'); args.push(w, w, w); }
   for (const k of ['status', 'region', 'industry', 'service_level']) if (q.get(k)) { where.push(`c.${k}=?`); args.push(q.get(k)); }
   if (q.get('segment') === 'nevime') where.push(`${SEGMENT} IS NULL`); else if (q.get('segment')) { where.push(`${SEGMENT}=?`); args.push(q.get('segment')); }
   if (q.get('owner') === 'nikdo') where.push('c.owner_id IS NULL'); else if (q.get('owner')) { where.push('c.owner_id=?'); args.push(q.get('owner')); }
@@ -390,18 +389,6 @@ async function notifications(db, me) {
   // Po splnění nebo předání úkolu se jeho upozornění už neukazuje.
   const rows = await all(db.prepare("SELECT n.* FROM notifications n LEFT JOIN tasks t ON t.id=n.task_id WHERE n.user_id=? AND (n.task_id IS NULL OR (t.status='otevreny' AND t.assignee_id=n.user_id)) ORDER BY n.created_at DESC LIMIT 60").bind(me.id));
   return { notifications: rows, unread: rows.filter((n) => !n.read_at).length };
-}
-
-async function search(db, users, me, q) {
-  const text = q.get('q') ?? '', { ids } = await owners(db, users, me, new URLSearchParams(me.role === 'obchodnik' ? '' : 'scope=vse')), mine = ids ? `c.owner_id ${inList} AND` : '', own = ids ? [JSON.stringify(ids)] : [];
-  const words = fold(text).split(/\s+/).filter(Boolean).slice(0, 6);
-  if (!words.length || fold(text).trim().length < 2) return { companies: [], contacts: [] };
-  const cond = (col) => words.map(() => `instr(${col}, ?)>0`).join(' AND '), glued = fold(text).replace(/\s/g, '');
-  const [companies, contacts] = await Promise.all([
-    all(db.prepare(`SELECT c.id, c.name, c.ico, c.status, p.name contact, ${PHONE} phone FROM companies c LEFT JOIN contacts p ON p.id=(SELECT id FROM contacts x WHERE x.company_id=c.id AND x.former=0 ORDER BY x.is_main DESC, x.name LIMIT 1) WHERE ${mine} ((${cond('c.search')}) OR EXISTS (SELECT 1 FROM eshops e WHERE e.company_id=c.id AND instr(lower(e.name||' '||ifnull(e.url,'')), ?)>0)) ORDER BY c.name LIMIT 8`).bind(...own, ...words, words.join(' '))),
-    all(db.prepare(`SELECT p.id, p.name, p.position, p.company_id, c.name company, ${PHONE} phone FROM contacts p JOIN companies c ON c.id=p.company_id WHERE ${mine} ((${cond('p.search')}) OR instr(p.search, ?)>0) ORDER BY p.former, p.name LIMIT 8`).bind(...own, ...words, glued)),
-  ]);
-  return { companies, contacts };
 }
 
 async function admin(db, me, team) {

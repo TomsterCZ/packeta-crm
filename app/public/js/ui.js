@@ -148,6 +148,8 @@ export function openForm(entity, { row, init = {}, fixed = {}, only, hide = [], 
   const d = modal(h`<form><h2>${title ?? (edit ? 'Upravit: ' : 'Přidat: ') + spec.label.toLowerCase()}</h2><div class="fields">${Object.entries(fields).map(([k, f]) => control(k, f, val(k, f), { ...ctx, first_date: vals.first_date }))}
     ${files && h`<label class="field wide">Přiložit soubory (nejvýš 8 MB každý)<input type="file" name="_files" multiple></label>`}</div>${foot('Uložit')}</form>`);
   $$('.recbox', d).forEach(recDraw);
+  // Předvyplněné téma stačí začít přepisovat.
+  if (!edit && fields.topic?.default) d.querySelector('[name=topic]').select();
   // Nová skutečnost aktuálního měsíce platí k dnešku, pokud uživatel nezvolí jiné datum.
   if (entity === 'monthly') $('[name=actual]', d).addEventListener('input', () => { if ((d.querySelector('[name=month]')?.value ?? row?.month ?? fixed.month) === S.meta.today.slice(0, 7)) $('[name=actual_date]', d).value = S.meta.today; });
   let id = row?.id; // při chybě nahrávání se záznam nezaloží podruhé

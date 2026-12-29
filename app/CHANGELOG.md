@@ -1,5 +1,11 @@
 # Historie verzí
 
+## 0.14.8 – 29. 12. 2026
+
+- Pravidelná schůzka má předvyplněné téma, které jde přepsat.
+- Horní pole hledá při psaní rovnou v seznamu firem, bez našeptávače. Menší pole nad seznamem už není potřeba.
+- Seznam firem a PDF už nemají sloupec Zásilky/m - celkem. Údaj zůstává na kartě firmy a po kliknutí na segment.
+
 ## 0.14.7 – 29. 12. 2026
 
 - Opakování pravidelných schůzek a svozů se zadává rovnou ve formuláři jako v kalendáři Google: po kolika týdnech a ve kterých dnech. U uložené schůzky nebo svozu se otevře kliknutím.

@@ -12,8 +12,8 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 #nav a:last-child{margin-top:12px;border-top:1px solid #3d3736;padding-top:14px}
 .who{margin-top:auto;padding:16px 18px 0;font-size:12px;color:#c9beb2;display:block}.who select{width:100%;margin-top:4px;background:#383331;color:#fff8ef;border:1px solid #5c5350;padding:6px;border-radius:4px;font-size:13px}
 #shell{margin-left:var(--side)}#top{display:flex;gap:12px;align-items:center;padding:12px 28px;border-bottom:1px solid var(--line);background:var(--card)}
-#search{position:relative;flex:1;max-width:560px}#hits{position:absolute;top:100%;left:0;right:0;background:var(--card);border:1px solid var(--line);box-shadow:0 9px 30px #24160826;z-index:9;border-radius:0 0 6px 6px}
-#hits a{display:block;padding:8px 12px;color:var(--ink)}#hits a:hover,#hits a:focus{background:var(--pale);text-decoration:none}
+#search{position:relative;flex:1;max-width:560px}
+
 main{padding:22px 28px 60px;max-width:1440px}main:focus{outline:0}main.full{padding:0;max-width:none}main.full iframe{display:block;border:0;width:100%;height:calc(100vh - 62px)}
 h1{font-size:27px;letter-spacing:-.6px;line-height:1.15;margin:0}h2{font-size:17px;margin:0 0 8px}h3{font-size:15px;margin:14px 0 4px}p{margin:0 0 8px}
 .head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:16px}.head .acts{margin-left:auto}.acts{display:flex;flex-wrap:wrap;gap:8px}

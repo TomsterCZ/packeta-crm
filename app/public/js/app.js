@@ -7,6 +7,7 @@ import { addVoice } from './voice.js';
 const MENU = [['den', 'Můj den'], ['firmy', 'Firmy'], ['prilezitosti', 'Příležitosti'], ['kalendar', 'Kalendář'], ['jednani', 'Jednání'], ['ukoly', 'Úkoly'], ['trh', 'Výkon'], ['sprava', 'Správa'], ['o-aplikaci', 'O aplikaci']];
 const VIEWS = { ...V, 'o-aplikaci': V.oAplikaci }, main = $('#main');
 let turn = 0, lastPath = '';
+const LISTS = ['firmy', 'prilezitosti'];
 
 const route = () => { const [path, q] = location.hash.replace(/^#\/?/, '').split('?'); const [page = 'den', ...args] = path.split('/'); return { page: page || 'den', args, params: Object.fromEntries(new URLSearchParams(q)), path }; };
 async function render() {
@@ -20,9 +21,10 @@ async function render() {
   const typing = document.activeElement?.matches?.('.filters [name=q]') ? document.activeElement : null, text = typing?.value, caret = typing?.selectionStart;
   const opened = r.path === lastPath ? $$('details', main).map((d) => [(d.dataset.key ?? d.querySelector('summary').textContent.replace(/\d+/g, '')), d.open]) : [];
   showTip(null); const y = r.path === lastPath ? scrollY : 0; main.className = r.page === 'o-aplikaci' ? 'full' : ''; main.innerHTML = String(out); $$('details', main).forEach((d) => { const i = opened.findIndex(([t]) => t === (d.dataset.key ?? d.querySelector('summary').textContent.replace(/\d+/g, ''))); if (i >= 0) d.open = opened.splice(i, 1)[0][1]; }); $$('.live textarea', main).forEach(grow); scrollTo(0, y);
-  if (r.path !== lastPath) { lastPath = r.path; if (r.page === 'firma' && r.args[1] && !V.tabOf(r.args[1])) $('#s-' + CSS.escape(r.args[1]), main)?.scrollIntoView(); document.title = `${$('h1', main)?.textContent ?? 'O aplikaci'} — nice2meet.you`; if (mine > 1) main.focus({ preventScroll: true }); }
+  if (r.path !== lastPath) { lastPath = r.path; if (r.page === 'firma' && r.args[1] && !V.tabOf(r.args[1])) $('#s-' + CSS.escape(r.args[1]), main)?.scrollIntoView(); document.title = `${$('h1', main)?.textContent ?? 'O aplikaci'} — nice2meet.you`; if (mine > 1 && document.activeElement !== $('#q')) main.focus({ preventScroll: true }); }
   // Uvnitř aplikace se vlastní menu původní stránky skryje, obsah zůstává beze změny.
   const f = $('iframe', main); f?.addEventListener('load', () => { const s = f.contentDocument.createElement('style'); s.textContent = 'aside.sidebar{display:none!important}main{margin-left:0!important}main .page{margin:0!important;padding-left:28px!important}@media(max-width:700px){main .page{padding-left:14px!important}}'; f.contentDocument.head.append(s); });
+  if (document.activeElement !== $('#q')) $('#q').value = (LISTS.includes(r.path) && r.params.q) || '';
   $$('table[data-sort]', main).forEach(sortTable); segFill();
   const box = typing && $('.filters [name=q]', main); if (box) { box.value = text; box.focus({ preventScroll: true }); box.setSelectionRange(caret, caret); }
 }
@@ -272,12 +274,14 @@ main.addEventListener('change', async (e) => {
   const f = e.target.closest('.filters'); if (!f || e.target.name === 'q') return;
   const q = new URLSearchParams([...new FormData(f)].filter(([, v]) => v)), to = `#/${route().path || 'den'}?${q}`; if (location.hash === to) render(); else location.hash = to;
 });
-let st; $('#q').addEventListener('input', (e) => { clearTimeout(st); st = setTimeout(async () => {
-  const q = e.target.value.trim(), box = $('#hits'); if (q.length < 2) return (box.hidden = true);
-  try { const r = await api('search?q=' + encodeURIComponent(q)); if (e.target.value.trim() !== q) return; box.innerHTML = String(h`${r.companies.map((c) => h`<a href="#/firma/${c.id}"><b>${c.name}</b> <span class="muted small">${c.ico}${c.contact && ` · ${c.contact}`}${c.phone && ` · ${c.phone}`}</span></a>`)}${r.contacts.map((c) => h`<a href="#/firma/${c.company_id}/kontakty">${c.name} <span class="muted small">${[c.phone, c.position, c.company].filter(Boolean).join(' · ')}</span></a>`)}${!r.companies.length && !r.contacts.length && h`<a class="muted" href="#/firmy">Nic nenalezeno. Zobrazit firmy</a>`}`); box.hidden = false; } catch (x) { toast(x.message); }
+// Horní pole hledá rovnou v seznamu firem nebo příležitostí. Z jiné stránky přejde na firmy.
+let st; $('#q').addEventListener('input', () => { clearTimeout(st); st = setTimeout(() => {
+  const r = route(), q = $('#q').value.trim(), here = LISTS.includes(r.path); if (!here && !q) return;
+  const p = new URLSearchParams(here ? r.params : {}); if (q) p.set('q', q); else p.delete('q');
+  const to = `#/${here ? r.path : 'firmy'}${p.size ? '?' + p : ''}`; if (here) { history.replaceState(null, '', to); render(); } else location.hash = to;
 }, 200); });
-$('#search').addEventListener('submit', (e) => { e.preventDefault(); $('#hits a')?.click(); });
-document.addEventListener('click', (e) => { if (!e.target.closest('#search') || e.target.closest('#hits a')) $('#hits').hidden = true; });
+// Enter otevře firmu, pokud zbyla jediná.
+$('#search').addEventListener('submit', (e) => { e.preventDefault(); const c = V.store.companies; if (LISTS.includes(route().path) && c?.length === 1 && route().params.q === $('#q').value.trim()) { $('#q').blur(); location.hash = '#/firma/' + c[0].id; } });
 $('#burger').addEventListener('click', (e) => e.currentTarget.setAttribute('aria-expanded', String($('#side').classList.toggle('open'))));
 $('#who').addEventListener('change', (e) => { S.me = e.target.value; localStorage.setItem('crm-kdo', S.me); toast(`Pracujete jako ${person(S.me)}.`); render(); });
 addEventListener('hashchange', render);
