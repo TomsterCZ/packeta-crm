@@ -157,7 +157,9 @@ const ACTS = {
     const c = V.store.card?.company.id === x.company && route().page === 'firma' ? { ...V.store.card.company, perf: V.store.card.perf } : V.store.companies.find((r) => r.id === x.company), p = c.perf, [y, m] = p.month.split('-');
     openForm('monthly', { title: `${c.name}: objem za ${+m}/${y}`, row: p.row, fixed: p.row ? {} : { company_id: c.id, month: p.month }, init: { target: p.target, actual_date: S.meta.today }, after: render });
   },
-  async size(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: všechny zásilky/m (odhad)`, row: c, only: ['size_month', 'size_certainty', ...(c.size_month == null ? ['segment_id', 'segment_guess'] : [])], after: render }); },
+  async size(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: všechny zásilky/m (odhad)`, row: c, only: ['size_month', 'size_certainty'], after: render }); },
+  /** Segment plyne z našich zásilek, proto se u zákazníka mění číslo, ne segment. */
+  segment(x) { const c = V.store.companies.find((r) => r.id === x.company); if (c.ours != null) return ACTS.month(x); openForm('companies', { title: `${c.name}: segment`, row: c, only: ['segment_id', 'segment_guess'], after: render }); },
   password(x) {
     const make = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint32Array(16)); return [...r].map((n, i) => (i && i % 4 === 0 ? '-' : '') + A[n % A.length]).join(''); };
     const d = modal(h`<form autocomplete="off"><h2>Heslo: ${person(x.id)}</h2><div class="fields"><label class="field wide"><span>Nové heslo <em>*</em></span><input name="password" minlength="10" maxlength="200" required autocomplete="off" spellcheck="false" autocapitalize="off"></label></div><p class="small muted">Aspoň 10 znaků. Po uložení už heslo nejde zobrazit, jen nastavit nové. <button type="button" class="btn small gen">Vymyslet heslo</button></p><p class="err" role="alert" hidden></p><div class="foot"><button type="button" class="btn" data-close>Zrušit</button><button class="btn main">Uložit</button></div></form>`);

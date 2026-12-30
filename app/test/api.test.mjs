@@ -191,15 +191,17 @@ test('seznam úkolů: hledání bez diakritiky, termín a zadavatel', async () =
   assert.deepEqual(await list('q=zlutoucky'), [a.id]); assert.deepEqual(await list('q=' + (await ok('companies/' + id)).company.ico), [a.id, b.id]); assert.deepEqual(await list('due=po'), [a.id]); assert.deepEqual(await list('due=tyden'), [b.id]); assert.deepEqual(await list('by=kral'), []); assert.equal((await list('by=novakova')).length, 2);
 });
 
-test('segmenty: podle počtu zásilek, ručně jen když ho neznáme, rozsahy vždy úplné', async () => {
+test('segmenty: podle našich zásilek, ručně jen když nic nevozíme, rozsahy vždy úplné', async () => {
   const seg = async (id) => (await ok('companies/' + id)).company.segment, set = (segments, me = 'riha', before) => call('segments', { me, body: { segments, before } });
-  for (const [size_month, want] of [[0, 'mikro'], [299, 'mikro'], [300, 'mala'], [999, 'mala'], [1000, 'stredni'], [9999, 'stredni'], [10000, 'velka'], [99999, 'velka'], [100000, 'nejvetsi']]) assert.equal(await seg(await firm({ size_month })), want, String(size_month));
+  const month = today().slice(0, 7), ours = async (target, id) => { id ??= await firm(); await ok('e/monthly', { body: { company_id: id, month, target } }); return id; }, row = async (id) => (await ok('companies/' + id)).monthly[0].id;
+  for (const [size_month, want] of [[1, 'mikro'], [299, 'mikro'], [300, 'mala'], [999, 'mala'], [1000, 'stredni'], [9999, 'stredni'], [10000, 'velka'], [99999, 'velka'], [100000, 'nejvetsi']]) assert.equal(await seg(await ours(size_month)), want, String(size_month)); assert.equal(await seg(await firm({ size_month: 500000 })), null);
+  const half = await firm(); await ok('e/monthly', { body: { company_id: half, month: '2026-11', actual: 9000, actual_date: '2026-11-15' } }); assert.equal(await seg(half), 'velka'); /* půl měsíce se přepočte na celý */
   const id = await firm(), patch = (body) => call('e/companies/' + id, { method: 'PATCH', body }); assert.equal(await seg(id), null);
   assert.equal((await patch({ segment_id: 'velka' })).status, 200); assert.equal(await seg(id), 'velka'); assert.equal((await patch({ segment_id: 'neni' })).status, 400);
   const guess = async () => (await ok('companies?segment=velka')).companies.find((c) => c.id === id)?.segment_guess;
-  await patch({ segment_guess: true }); assert.equal(await guess(), 1); await patch({ segment_id: 'mala' }); await patch({ segment_id: 'velka' }); assert.equal(await guess(), 0); await patch({ segment_id: 'velka', segment_guess: true }); await patch({ size_month: 20000 }); assert.equal(await guess(), 0); await patch({ size_month: null, segment_guess: false });
+  await patch({ segment_guess: true }); assert.equal(await guess(), 1); await patch({ segment_id: 'mala' }); await patch({ segment_id: 'velka' }); assert.equal(await guess(), 0); await patch({ segment_id: 'velka', segment_guess: true }); await ours(20000, id); assert.equal(await guess(), 0); await call('e/monthly/' + (await row(id)), { method: 'DELETE' }); await patch({ segment_guess: false });
   const list = async (s) => (await ok('companies?segment=' + s)).companies.map((c) => c.id); assert.ok((await list('velka')).includes(id)); assert.ok(!(await list('nevime')).includes(id));
-  await patch({ size_month: 500 }); assert.equal(await seg(id), 'mala'); await patch({ size_month: null }); assert.equal(await seg(id), 'velka');
+  await ours(500, id); assert.equal(await seg(id), 'mala'); await call('e/monthly/' + (await row(id)), { method: 'DELETE' }); assert.equal(await seg(id), 'velka');
   const all = (await ok('meta')).segments, cut = all.filter((s) => s.id !== 'velka');
   for (const me of ['novakova', 'kral', 'dvorakova']) assert.equal((await set(all, me)).status, 403);
   for (const bad of [[], [{ name: 'A', min: 5 }], [{ name: 'A', min: 0 }, { name: 'B', min: 0 }], [{ name: 'A', min: 0 }, { name: 'B', min: 50 }, { name: 'C', min: 20 }], [{ name: 'A', min: 0 }, { name: 'a', min: 5 }], [{ name: '', min: 0 }], [{ name: 'A', min: 0 }, { name: 'B', min: '' }]]) assert.equal((await set(bad)).status, 400, JSON.stringify(bad));

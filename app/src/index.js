@@ -193,9 +193,12 @@ async function saveSegments(db, me, body) {
 }
 
 /* ---------- firmy ---------- */
-/** Segment podle počtu zásilek; když ho neznáme, platí ručně zvolený. */
-const SEGMENT = 'CASE WHEN c.size_month IS NULL THEN c.segment_id ELSE (SELECT s.id FROM segments s WHERE s.min<=c.size_month ORDER BY s.min DESC LIMIT 1) END';
-const LIST = `SELECT ${SEGMENT} segment, c.segment_id, (CASE WHEN c.size_month IS NULL THEN c.segment_id IS NOT NULL AND c.segment_guess ELSE ifnull(c.size_certainty,'')='30' END) segment_guess, c.size_certainty, c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.service_level, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
+/** Naše zásilky za měsíc, stejně jako u našeho podílu: poslední měsíc s faktem přepočtený na celý, bez faktu cíl. */
+const OURS = `COALESCE(NULLIF((SELECT ROUND(m.actual*1.0*strftime('%d', m.month||'-01', '+1 month', '-1 day')/MAX(1, strftime('%d', ifnull(m.actual_date, date(m.month||'-01', '+1 month', '-1 day'))))) FROM monthly m WHERE m.company_id=c.id AND m.actual IS NOT NULL AND m.month BETWEEN strftime('%Y-%m', 'now', '-12 months') AND strftime('%Y-%m', 'now') ORDER BY m.month DESC LIMIT 1), 0),
+  (SELECT NULLIF(m.target, 0) FROM monthly m WHERE m.company_id=c.id AND m.target IS NOT NULL AND m.month<=strftime('%Y-%m', 'now') ORDER BY m.month DESC LIMIT 1))`;
+/** Segment podle našich zásilek; dokud pro firmu nic nevozíme, platí ručně zvolený. */
+const SEGMENT = `(CASE WHEN ${OURS} IS NULL THEN c.segment_id ELSE (SELECT s.id FROM segments s WHERE s.min<=${OURS} ORDER BY s.min DESC LIMIT 1) END)`;
+const LIST = `SELECT ${SEGMENT} segment, c.segment_id, ${OURS} ours, (${OURS} IS NULL AND c.segment_id IS NOT NULL AND c.segment_guess) segment_guess, c.size_certainty, c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.service_level, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
   (SELECT MAX(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='probehlo' AND x.reached=1) last_contact,
   (SELECT MIN(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='planovano' AND x.starts_at>=?) next_meeting,
   (SELECT MIN(due_date) FROM tasks x WHERE x.company_id=c.id AND x.status='otevreny') next_task,
@@ -245,7 +248,7 @@ async function withContacts(db, table, col, rows) {
 }
 
 async function companyCard(db, cid) {
-  const c = await db.prepare(`SELECT c.*, ${SEGMENT} segment FROM companies c WHERE c.id=?`).bind(cid).first();
+  const c = await db.prepare(`SELECT c.*, ${SEGMENT} segment, ${OURS} ours FROM companies c WHERE c.id=?`).bind(cid).first();
   if (!c) throw new HttpError(404, 'Firma neexistuje.');
   delete c.search;
   const by = (table, order) => db.prepare(`SELECT * FROM ${table} WHERE company_id=? ORDER BY ${order}`).bind(cid);
@@ -482,7 +485,7 @@ async function admin(db, me, team) {
     run(`SELECT user_id, set_at FROM passwords ${only('WHERE user_id IN (SELECT value FROM json_each(?1))')}`),
   ]);
   audit.forEach((x) => (x.changes = JSON.parse(x.changes)));
-  const segments = team ? null : await all(db.prepare(`SELECT ${SEGMENT} id, COUNT(*) n, SUM(c.size_month IS NULL) manual FROM companies c WHERE c.archived=0 GROUP BY 1`));
+  const segments = team ? null : await all(db.prepare(`SELECT ${SEGMENT} id, COUNT(*) n, SUM(${OURS} IS NULL) manual FROM companies c WHERE c.archived=0 GROUP BY 1`));
   return { covers, audit, handovers, load, unassigned, passwords, segments };
 }
 

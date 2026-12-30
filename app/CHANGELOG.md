@@ -1,5 +1,10 @@
 # Historie verzí
 
+## 0.23.0 – 30. 12. 2026
+
+- Segment se počítá z našich zásilek, ne z odhadu za celou firmu. Dokud pro firmu nic nevozíme, jde vybrat ručně.
+- Graf zásilek po měsících má dvě křivky, fakt a cíl. Výhled rozjetého měsíce je tečkovaně.
+
 ## 0.22.2 – 30. 12. 2026
 
 - Při potvrzení změny je připravené tlačítko Uložit změnu, takže stačí znovu stisknout Enter. U mazání zůstává Zrušit.
