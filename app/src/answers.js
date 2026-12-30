@@ -3,12 +3,12 @@ import { ENUMS } from './schema.js';
 import { today, addDays, fold } from './lib.js';
 import { contractState } from '../public/js/contracts.js';
 
-const num = (n) => (n == null ? '–' : Math.round(n).toLocaleString('cs-CZ')), pct = (v) => (v == null ? '–' : Math.round(v * 100) + ' %'), date = (d) => (d ? d.slice(0, 10).split('-').reverse().map(Number).join('. ') : '–');
+const num = (n) => (n == null ? '–' : Math.round(n).toLocaleString('cs-CZ')), pct = (v) => (v == null ? '–' : Math.round(v * 100) + ' %'), pc = (v) => (v == null ? 'není zadaná' : `${v.toLocaleString('cs-CZ')} %`), date = (d) => (d ? d.slice(0, 10).split('-').reverse().map(Number).join('. ') : '–');
 const when = (d) => `${date(d)} ${d.slice(11, 16)}`.trim(), few = (n, a, b, c) => `${num(n)} ${n === 1 ? a : n > 1 && n < 5 ? b : c}`, L = (k, v) => ENUMS[k][v] ?? v;
 const STATE = { plati: (s) => (s.end ? `platí do ${date(s.end)}` : 'platí na dobu neurčitou'), konci: (s) => `končí ${date(s.end)}`, skoncila: (s) => `skončila ${date(s.end)}`, budouci: (s) => `začne ${date(s.end)}`, chybi: () => 'chybí' };
 const MAX = 12;
 /** Na co se jde ptát u jedné firmy a co napříč firmami. */
-export const ABOUT = ['souhrn', 'kontakt', 'smlouva', 'zasilky', 'kosik'], ACROSS = ['firmy', 'ukoly', 'schuzky', 'interakce', 'smlouvy', 'bez_kontaktu', 'plneni'];
+export const ABOUT = ['souhrn', 'sleva', 'kontakt', 'smlouva', 'zasilky', 'kosik'], ACROSS = ['firmy', 'ukoly', 'schuzky', 'interakce', 'smlouvy', 'bez_kontaktu', 'plneni'];
 
 /** Odpověď o jedné firmě z její karty. */
 export function aboutFirm(ask, d, users) {
@@ -18,19 +18,20 @@ export function aboutFirm(ask, d, users) {
   if (ask.what === 'plneni') ask.what = 'zasilky'; if (ask.what === 'kontakt') d.contacts.filter((p) => !p.former).slice(0, MAX).forEach((p) => add(p.name, [p.position, p.telefon, p.email, p.do_not_contact && 'nekontaktovat'].filter(Boolean).join(' · ') || 'bez telefonu i e-mailu'));
   else if (ask.what === 'smlouva') { add('Stav', STATE[st.state](st), '#/smlouvy'); const doc = d.documents.find((x) => x.id === st.current); if (doc) { add('Název', doc.title); add('Platnost', `${date(doc.valid_from)} až ${doc.valid_to ? date(doc.valid_to) : 'neurčito'}`); add('Podmínky', doc.terms); } }
   else if (ask.what === 'zasilky') { add('Vozíme za měsíc', d.perf.actual == null ? 'fakt chybí' : `${num(d.perf.actual)}${d.perf.as_of ? ` k ${date(d.perf.as_of)}` : ''}`, base + '/objem'); add('Cíl', num(d.perf.target)); add('Plnění MTD', pct(d.perf.value)); add('Minulý měsíc', d.last.value == null ? null : `${pct(d.last.value)}, ${num(d.last.actual)} z ${num(d.last.target)}`); add('Všechny zásilky (odhad)', num(c.size_month)); add('Náš podíl', pct(d.market.value)); }
+  else if (ask.what === 'sleva') { add('Sleva', pc(c.discount)); add('Vozíme za měsíc', num(c.ours)); add('Smlouva', STATE[st.state](st)); }
   else if (ask.what === 'kosik') { const seen = new Set(); for (const o of d.observations) { if (seen.has(o.eshop_id)) continue; seen.add(o.eshop_id); o.offers.forEach((x) => add(`${x.position}. ${x.carrier}`, [x.method, x.price == null ? null : x.price === 0 ? 'zdarma' : `${num(x.price)} ${x.currency === 'CZK' ? 'Kč' : x.currency}`].filter(Boolean).join(' · '), base)); add('Zjištěno', date(o.observed_at)); } }
   else if (ask.what === 'ukoly') open.filter((t) => inTime(t.due_date) && (!ask.late || t.due_date < day)).slice(0, MAX).forEach(task);
   else if (ask.what === 'schuzky') d.activities.filter((a) => a.status === 'planovano' && a.starts_at.slice(0, 10) >= day && inTime(a.starts_at.slice(0, 10))).reverse().slice(0, MAX).forEach(act);
   else if (ask.what === 'interakce') past.filter((a) => inTime(a.starts_at.slice(0, 10))).slice(0, 5).forEach(act);
   else {
-    add('Stav', L('status', c.status)); add('Obchodník', who(c.owner_id) ?? 'nikdo'); const p = d.contacts.find((x) => !x.former); if (p) add('Kontakt', [p.name, p.telefon].filter(Boolean).join(' · '));
+    add('Stav', L('status', c.status)); if (c.discount != null) add('Sleva', pc(c.discount)); add('Obchodník', who(c.owner_id) ?? 'nikdo'); const p = d.contacts.find((x) => !x.former); if (p) add('Kontakt', [p.name, p.telefon].filter(Boolean).join(' · '));
     add('Vozíme / cíl', `${num(d.perf.actual)} / ${num(d.perf.target)}${d.perf.value == null ? '' : `, plnění ${pct(d.perf.value)}`}`, base + '/objem'); add('Celkem (odhad)', `${num(c.size_month)}${d.market.value == null ? '' : `, náš podíl ${pct(d.market.value)}`}`); add('Smlouva', STATE[st.state](st));
     if (last) add('Naposledy', `${date(last.starts_at)} ${last.topic}${last.outcome ? ': ' + last.outcome : ''}`, '#/jednani/' + last.id); if (next) add('Příště', `${when(next.starts_at)} ${next.topic}`, '#/jednani/' + next.id); open.slice(0, 3).forEach((t) => add('Úkol', `${t.title}, do ${date(t.due_date)}`)); add('Důležité', c.important);
   }
-  return { type: 'odpoved', what: ask.what, company: { id: c.id, name: c.name }, title: { kontakt: 'Kontakty', smlouva: 'Smlouva', zasilky: 'Zásilky za měsíc', kosik: 'Doprava v košíku', ukoly: 'Otevřené úkoly', schuzky: 'Naplánovaná jednání', interakce: 'Poslední interakce' }[ask.what] ?? 'Souhrn', rows, empty: rows.length ? null : 'Nic takového u firmy není.' };
+  return { type: 'odpoved', what: ask.what, company: { id: c.id, name: c.name }, title: { kontakt: 'Kontakty', smlouva: 'Smlouva', sleva: 'Sleva', zasilky: 'Zásilky za měsíc', kosik: 'Doprava v košíku', ukoly: 'Otevřené úkoly', schuzky: 'Naplánovaná jednání', interakce: 'Poslední interakce' }[ask.what] ?? 'Souhrn', rows, empty: rows.length ? null : 'Nic takového u firmy není.' };
 }
 
-const SORT = { nase: (c) => c.ours, celkem: (c) => c.size_month, podil: (c) => c.market.value, plneni: (c) => c.perf.value };
+const SORT = { nase: (c) => c.ours, celkem: (c) => c.size_month, podil: (c) => c.market.value, plneni: (c) => c.perf.value, sleva: (c) => c.discount };
 /** Odpověď napříč firmami. load má stejné funkce, jaké plní stránky aplikace, takže čísla sedí s nimi. */
 export async function acrossFirms(ask, load, users, segments) {
   const day = today(), rows = [], owner = ask.owner, q = (o) => new URLSearchParams(Object.fromEntries(Object.entries({ ...(owner && { owner: owner.id, scope: 'vse' }), ...o }).filter(([, v]) => v))), n = ask.limit ?? MAX, firm = (c) => ({ id: c.id, name: c.name }), by = owner ? `, ${owner.name}` : '', span = ask.from || ask.to ? ` ${ask.from === ask.to ? date(ask.from) : `${ask.from ? 'od ' + date(ask.from) + ' ' : ''}${ask.to ? 'do ' + date(ask.to) : ''}`.trim()}` : '';
@@ -41,9 +42,9 @@ export async function acrossFirms(ask, load, users, segments) {
   const same = (a, b) => fold(a).includes(fold(b)), seg = ask.segment && segments.find((s) => fold(s.name) === fold(ask.segment)), want = ask.what === 'plneni' || ask.what === 'bez_kontaktu' ? 'zakaznik' : ask.status;
   let c = (await load.companies(q({ status: want, segment: seg?.id }))).companies.filter((x) => (!ask.region || same(x.region, ask.region)) && (!ask.industry || same(x.industry, ask.industry)));
   if (ask.what === 'bez_kontaktu') { const days = ask.days ?? 30, limit = addDays(day, -days); c = c.filter((x) => !x.last_contact || x.last_contact.slice(0, 10) < limit).sort((a, b) => (a.last_contact ?? '').localeCompare(b.last_contact ?? '')); c.forEach((x) => rows.push({ firm: firm(x), v: x.last_contact ? `naposledy ${date(x.last_contact)}` : 'zatím žádný kontakt' })); return done(`Zákazníci bez kontaktu přes ${days} dní: ${num(c.length)}`, c.length, '#/firmy'); }
-  const key = ask.what === 'plneni' ? 'plneni' : ask.sort ?? 'nase', val = SORT[key], worst = ask.worst ?? ask.what === 'plneni', all = c.length; if (ask.what === 'plneni') c = c.filter((x) => x.perf.value != null);
+  const key = ask.what === 'plneni' ? 'plneni' : ask.sort ?? 'nase', val = SORT[key], worst = ask.worst ?? ask.what === 'plneni', all = c.length; if (ask.what === 'plneni') c = c.filter((x) => x.perf.value != null); if (key === 'sleva') c = c.filter((x) => x.discount != null);
   c.sort((a, b) => (val(a) == null) - (val(b) == null) || (worst ? 1 : -1) * ((val(a) ?? 0) - (val(b) ?? 0)) || a.name.localeCompare(b.name, 'cs'));
-  c.forEach((x) => rows.push({ firm: firm(x), v: { nase: `vozíme ${num(x.ours ?? 0)}/m`, celkem: `celkem ${num(x.size_month)}/m (odhad)`, podil: `náš podíl ${pct(x.market.value)}`, plneni: `${pct(x.perf.value)} plánu, fakt ${num(x.perf.actual)}, cíl ${num(x.perf.target)}` }[key] }));
+  c.forEach((x) => rows.push({ firm: firm(x), v: { nase: `vozíme ${num(x.ours ?? 0)}/m`, celkem: `celkem ${num(x.size_month)}/m (odhad)`, podil: `náš podíl ${pct(x.market.value)}`, plneni: `${pct(x.perf.value)} plánu, fakt ${num(x.perf.actual)}, cíl ${num(x.perf.target)}`, sleva: `sleva ${pc(x.discount)}, vozíme ${num(x.ours ?? 0)}/m` }[key] }));
   const what = [want && L('status', want), ask.industry, ask.region, seg?.name].filter(Boolean).join(', '), sum = (f) => c.reduce((s, x) => s + (f(x) ?? 0), 0);
   return done(ask.what === 'plneni' ? `Plnění MTD od ${worst ? 'nejhoršího' : 'nejlepšího'}` : `${few(all, 'firma', 'firmy', 'firem')}${what && ` (${what})`}`, c.length, '#/firmy', ask.what === 'plneni' ? null : `Dohromady vozíme ${num(sum((x) => x.ours))} za měsíc, všechny zásilky ${num(sum((x) => x.size_month))} (odhad).`);
 }

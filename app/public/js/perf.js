@@ -32,6 +32,12 @@ export function monthTotal(list, day) {
   const s = sumPerf(list), month = day.slice(0, 7), pace = s.target ? Math.round((s.target * Number(day.slice(8, 10))) / daysIn(month)) : null;
   return { ...s, month, pace, forecast: list.reduce((n, p) => n + (p.forecast ?? p.actual ?? 0), 0), with_target: list.filter((p) => p.target > 0).length };
 }
+/** Obvyklá sleva podle velikosti: přímka proložená slevami proti řádu zásilek. Pod pět firem ji počítat nemá smysl. */
+export function usualDiscount(rows) {
+  const p = rows.filter((r) => r.ours > 0).map((r) => [Math.log10(r.ours), r.discount]), n = p.length; if (n < 5) return null;
+  const mx = p.reduce((s, [x]) => s + x, 0) / n, my = p.reduce((s, [, y]) => s + y, 0) / n, sxx = p.reduce((s, [x]) => s + (x - mx) ** 2, 0); if (sxx < 0.01) return null;
+  const k = p.reduce((s, [x, y]) => s + (x - mx) * (y - my), 0) / sxx; return (ours) => Math.max(0, Math.min(100, my + k * (Math.log10(ours) - mx)));
+}
 /** Ziskovost: druhy zásilek mají podíl na objemu, cenu a náklad. Počty vycházejí z objemu, takže vždy sedí na Zásilky/m. */
 export function profitOf(mix, volume) {
   const rows = mix.map((r) => { const count = ((volume ?? 0) * r.share) / 100, full = r.price != null && r.cost != null; return { ...r, count, revenue: full ? count * r.price : null, costs: full ? count * r.cost : null, profit: full ? count * (r.price - r.cost) : null }; });

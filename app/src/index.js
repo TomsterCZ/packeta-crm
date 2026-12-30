@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { ENTITIES, ENUMS } from './schema.js';
-import { HttpError, bad, id, utc, now, today, addDays, fold, share, compareOffers } from './lib.js';
+import { aiLimit, HttpError, bad, id, utc, now, today, addDays, fold, share, compareOffers } from './lib.js';
 import { currentPerf, lastPerf, monthPerf, sumPerf, monthTotal, marketShare, sumShare } from '../public/js/perf.js';
 import { contractState } from '../public/js/contracts.js';
 import { register } from './register.js';
@@ -136,7 +136,7 @@ async function setPassword(db, me, uid, body) {
 /* ---------- rozsah: moje firmy / můj tým / všechny ---------- */
 /** Firmy, se kterými smí uživatel pracovat. */
 async function myFirms(db, users, me) {
-  const { ids } = await owners(db, users, me, new URLSearchParams(me.role === 'obchodnik' ? '' : 'scope=vse')), st = db.prepare(`SELECT id, ico, name, status, size_month FROM companies c WHERE archived=0 ${ids ? `AND c.owner_id ${inList}` : ''} ORDER BY name`);
+  const { ids } = await owners(db, users, me, new URLSearchParams(me.role === 'obchodnik' ? '' : 'scope=vse')), st = db.prepare(`SELECT id, ico, name, status, size_month, discount FROM companies c WHERE archived=0 ${ids ? `AND c.owner_id ${inList}` : ''} ORDER BY name`);
   return all(ids ? st.bind(JSON.stringify(ids)) : st);
 }
 /** Firmy i se vším, podle čeho se dají poznat: e-shopy, osoby a naučené přezdívky. */
@@ -176,7 +176,7 @@ async function transcribe(env, { audio, hint }) {
   if (typeof audio !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(audio.slice(0, 200))) bad('Nahrávka je prázdná.'); if (audio.length > 4e6) bad('Nahrávka je příliš dlouhá. Diktujte nejvýš 5 minut najednou.');
   if (!env.AI) throw new HttpError(503, 'Přepis řeči teď není dostupný.');
   try { const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio, language: 'cs', task: 'transcribe', vad_filter: true, initial_prompt: `Zápis z jednání obchodníka Zásilkovny. ${WORDS}${hint ? ', ' + String(hint).slice(0, 600) : ''}.` }); return (r.text ?? '').trim(); }
-  catch (e) { console.error(e); throw new HttpError(503, 'Přepis řeči teď není dostupný, zkuste to za chvíli.'); }
+  catch (e) { console.error(e); throw aiLimit(e) || new HttpError(503, 'Přepis řeči teď není dostupný, zkuste to za chvíli.'); }
 }
 
 async function owners(db, users, me, q) {
@@ -226,7 +226,7 @@ const OURS = `COALESCE(NULLIF((SELECT ROUND(m.actual*1.0*strftime('%d', m.month|
   (SELECT NULLIF(m.target, 0) FROM monthly m WHERE m.company_id=c.id AND m.target IS NOT NULL AND m.month<=strftime('%Y-%m', 'now') ORDER BY m.month DESC LIMIT 1))`;
 /** Segment podle našich zásilek; dokud pro firmu nic nevozíme, platí ručně zvolený. */
 const SEGMENT = `(CASE WHEN ${OURS} IS NULL THEN c.segment_id ELSE (SELECT s.id FROM segments s WHERE s.min<=${OURS} ORDER BY s.min DESC LIMIT 1) END)`;
-const LIST = `SELECT ${SEGMENT} segment, c.segment_id, ${OURS} ours, (${OURS} IS NULL AND c.segment_id IS NOT NULL AND c.segment_guess) segment_guess, c.size_certainty, c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.service_level, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
+const LIST = `SELECT ${SEGMENT} segment, c.segment_id, ${OURS} ours, (${OURS} IS NULL AND c.segment_id IS NOT NULL AND c.segment_guess) segment_guess, c.size_certainty, c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.discount, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
   (SELECT MAX(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='probehlo' AND x.reached=1) last_contact,
   (SELECT MIN(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='planovano' AND x.starts_at>=?) next_meeting,
   (SELECT MIN(due_date) FROM tasks x WHERE x.company_id=c.id AND x.status='otevreny') next_task,
@@ -248,7 +248,7 @@ async function companyList(db, users, me, q) {
   const { scope, ids } = await owners(db, users, me, q), where = ['c.archived=?'], args = [today(), today(), q.get('archived') ? 1 : 0];
   if (ids) { where.push(`c.owner_id ${inList}`); args.push(JSON.stringify(ids)); }
   if (q.get('q')) for (const w of fold(q.get('q')).split(/\s+/).filter(Boolean).slice(0, 6)) { where.push('(instr(c.search, ?)>0 OR EXISTS (SELECT 1 FROM contacts p WHERE p.company_id=c.id AND instr(p.search, ?)>0) OR EXISTS (SELECT 1 FROM eshops e WHERE e.company_id=c.id AND instr(lower(e.name||\' \'||ifnull(e.url,\'\')), ?)>0))'); args.push(w, w, w); }
-  for (const k of ['status', 'region', 'industry', 'service_level']) if (q.get(k)) { where.push(`c.${k}=?`); args.push(q.get(k)); }
+  for (const k of ['status', 'region', 'industry']) if (q.get(k)) { where.push(`c.${k}=?`); args.push(q.get(k)); }
   if (q.get('segment') === 'nevime') where.push(`${SEGMENT} IS NULL`); else if (q.get('segment')) { where.push(`${SEGMENT}=?`); args.push(q.get('segment')); }
   if (q.get('owner') === 'nikdo') where.push('c.owner_id IS NULL'); else if (q.get('owner')) { where.push('c.owner_id=?'); args.push(q.get('owner')); }
   if (q.get('group') === 'prilezitosti') where.push("c.status<>'zakaznik'");
@@ -361,11 +361,16 @@ async function taskList(db, users, me, q) {
   return { scope, tasks: withFiles(tasks) };
 }
 
+/** Slevy zákazníků proti našim zásilkám za měsíc. Průměr vážený zásilkami říká, kolik slevy doopravdy rozdáváme. */
+function discountsOf(companies) {
+  const all = companies.filter(served), rows = all.filter((c) => c.discount != null).map((c) => ({ id: c.id, name: c.name, owner_id: c.owner_id, discount: c.discount, ours: c.ours })), sized = rows.filter((r) => r.ours > 0), volume = sized.reduce((n, r) => n + r.ours, 0);
+  return { rows, missing: all.length - rows.length, average: rows.length ? rows.reduce((n, r) => n + r.discount, 0) / rows.length : null, weighted: volume ? sized.reduce((n, r) => n + r.discount * r.ours, 0) / volume : null };
+}
 /** Čísla pro grafy na Přehledu: za celý tým i za jednoho člověka. */
 function figures(companies, day) {
   const gaps = Object.entries(GAPS).map(([key, [who, has]]) => { const some = companies.filter(who); return { key, all: some.length, done: some.filter(has).length }; });
   const statuses = Object.keys(ENUMS.status).map((k) => { const rows = companies.filter((c) => c.status === k); return { key: k, count: rows.length, size: rows.reduce((n, c) => n + (c.size_month ?? 0), 0) }; });
-  return { gaps, statuses, month: monthTotal(companies.map((c) => c.perf), day), last: sumPerf(companies.map((c) => c.last)) };
+  return { gaps, statuses, month: monthTotal(companies.map((c) => c.perf), day), last: sumPerf(companies.map((c) => c.last)), discounts: discountsOf(companies) };
 }
 /** Totéž po lidech. Firmy patří obchodníkovi, úkoly řešiteli a schůzky tomu, kdo je vede, takže součet lidí dá čísla týmu. */
 function byPerson(users, ids, day, { companies, tasks, meetings, unrecorded, silent }) {

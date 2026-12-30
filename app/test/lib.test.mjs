@@ -105,3 +105,16 @@ test('minulý měsíc: i přes přelom roku a jen z uložených čísel', async 
   const { lastPerf } = await import('../public/js/perf.js'), rows = [{ month: '2026-12', target: 200, actual: 150, actual_date: '2026-12-31' }, { month: '2027-01', target: 100, actual: 5, actual_date: '2027-01-02' }];
   assert.deepEqual([lastPerf(rows, '2027-01-02').month, lastPerf(rows, '2027-01-02').value], ['2026-12', 0.75]); assert.equal(lastPerf(rows, '2027-03-31').month, '2027-02'); assert.equal(lastPerf(rows, '2027-03-31').value, null);
 });
+
+test('obvyklá sleva roste s velikostí a bez dost údajů se nepočítá', async () => {
+  const { usualDiscount } = await import('../public/js/perf.js'), rows = [[100, 10], [1000, 20], [10000, 30], [100000, 40], [1000000, 50]].map(([ours, discount]) => ({ ours, discount })), f = usualDiscount([...rows, { ours: null, discount: 99 }]);
+  assert.equal(Math.round(f(10000)), 30); assert.equal(Math.round(f(1e9)), 80); assert.equal(f(1e-9) >= 0, true); assert.equal(usualDiscount(rows.slice(0, 4)), null); assert.equal(usualDiscount(rows.map((r) => ({ ...r, ours: 500 }))), null);
+});
+test('asistent: slevu bere jen v rozsahu 0 až 100 %', async () => {
+  const { normalize } = await import('../src/assistant.js'), one = (hodnota) => normalize({ akce: [{ typ: 'sleva', firma: 1, hodnota }] }, [{ id: 'a', name: 'Knihobot', ico: '1' }]).actions[0]?.value;
+  assert.deepEqual([one(20), one('35 %'), one('12,5'), one(0), one(101), one(null), one('hodně')], [20, 35, 12.5, 0, undefined, undefined, undefined]);
+});
+
+test('vyčerpaný denní limit AI má vlastní zprávu', async () => {
+  const { aiLimit } = await import('../src/lib.js'); assert.match(aiLimit(new Error('AiError: 4006: you have used up your daily free allocation of 10,000 neurons')).message, /limit/); assert.equal(aiLimit(new Error('timeout')), false);
+});

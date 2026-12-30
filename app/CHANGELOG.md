@@ -1,5 +1,11 @@
 # Historie verzí
 
+## 0.25.0 – 30. 12. 2026
+
+- Nový údaj Sleva v procentech: zvýrazněná na kartě firmy, v seznamu firem i v exportu PDF. Asistent ji umí nastavit i vyhledat.
+- Na Přehledu je graf slev podle našich zásilek za měsíc: ukáže, kdo má na svou velikost slevu vyšší nebo nižší než ostatní. Klepnutím se rozpadne po lidech.
+- Zmizela Úroveň obsluhy. Počet úkolů u hlavních čísel firmy také, úkoly jsou vedle na kartě.
+
 ## 0.24.2 – 30. 12. 2026
 
 - Soubory u firmy a u interakce mají nadpis Přílohy.

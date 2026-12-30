@@ -2,7 +2,7 @@
 // Nic se neuloží samo, každou akci potvrdí uživatel tlačítkem.
 import { h, $, $$, S, api, save, label, date, when, toast, addDays, nowLocal, MIC } from './ui.js';
 
-const NAMES = { ukol: 'Nový úkol', interakce: 'Interakce', schuzka: 'Naplánovat', poznamka: 'Poznámka', kontakt: 'Nová osoba', stav: 'Změna stavu', zasilky: 'Všechny zásilky/m (odhad)', objem: 'Naše zásilky/m', otevrit: 'Otevřít firmu' };
+const NAMES = { ukol: 'Nový úkol', interakce: 'Interakce', schuzka: 'Naplánovat', poznamka: 'Poznámka', kontakt: 'Nová osoba', stav: 'Změna stavu', zasilky: 'Všechny zásilky/m (odhad)', objem: 'Naše zásilky/m', sleva: 'Sleva', otevrit: 'Otevřít firmu' };
 const EXAMPLES = ['Co mám tento týden za schůzky?', 'Připrav mě na schůzku s Knihobotem', 'Knihobot: poslat ceník do pátku', 'Volal jsem s paní Novákovou z Albatrosu, chtějí svoz až po šesté. Slíbil jsem nabídku do úterý.', 'Naplánuj schůzku v Luxoru ve čtvrtek v deset'];
 const num = (n) => Number(n).toLocaleString('cs-CZ');
 let log = [], items = [], ctx, box, busy = false, seq = 0;
@@ -18,6 +18,7 @@ const lines = (a) => ({
   stav: () => [['Stav', `${a.company ? label('status', a.company.status) + ' → ' : ''}${label('status', a.value)}`]],
   zasilky: () => [['Celkem', `${a.company?.size_month ? num(a.company.size_month) + ' → ' : ''}${num(a.value)}`], a.certainty && ['Jistota', `${a.certainty} %`]],
   objem: () => [a.target != null && ['Cíl', num(a.target)], a.actual != null && ['Fakt', `${num(a.actual)} ke dni ${date(S.meta.today)}`]],
+  sleva: () => [['Sleva', `${a.company?.discount != null ? num(a.company.discount) + ' % → ' : ''}${num(a.value)} %`]],
   otevrit: () => [], odpoved: () => [],
 })[a.type]().filter(Boolean);
 const who = (a) => (a.contact ? a.contact.name : `${a.person} (není v kontaktech)`);
@@ -32,8 +33,8 @@ async function store(a) {
   if (a.type === 'kontakt') return save('contacts', null, { ...base, name: a.name, position: a.position, telefon: a.phone, email: a.email });
   if (a.type === 'objem') { const { perf } = await api('companies/' + c), v = { ...(a.target != null && { target: a.target }), ...(a.actual != null && { actual: a.actual, actual_date: S.meta.today }) }; return perf.row ? save('monthly', perf.row.id, { ...v, version: perf.row.version }) : save('monthly', null, { ...base, month: perf.month, ...v }); }
   // Verze se bere čerstvá, ať změna nepřepíše nic, co mezitím uložil někdo jiný.
-  const now = (await api('companies/' + c)).company, k = a.type === 'stav' ? 'status' : 'size_month', was = a.type === 'stav' ? a.company.status : a.company.size_month;
-  if (now[k] !== was) { a.company = { ...a.company, [k]: now[k] }; throw new Error('Údaj mezitím někdo změnil. Zkontrolujte ho a uložte znovu.'); }
+  const now = (await api('companies/' + c)).company, k = { stav: 'status', zasilky: 'size_month', sleva: 'discount' }[a.type], was = a.company[k] ?? null;
+  if ((now[k] ?? null) !== was) { a.company = { ...a.company, [k]: now[k] }; throw new Error('Údaj mezitím někdo změnil. Zkontrolujte ho a uložte znovu.'); }
   return save('companies', c, { [k]: a.value, ...(k === 'size_month' && { size_certainty: a.certainty }), version: now.version });
 }
 function edit(a) {
@@ -50,7 +51,7 @@ const reply = (a) => h`<div class="prop"><div class="prop-h"><b>${a.title}</b>${
   ${a.company ? h`<dl>${a.rows.map((r) => h`<dt>${link(r.href, r.k)}</dt><dd>${r.v}</dd>`)}</dl>` : h`<ul class="found">${a.rows.map((r) => h`<li>${link('#/firma/' + r.firm.id, r.firm.name)}<div class="small">${link(r.href, r.v)}</div></li>`)}</ul>`}${a.foot && a.rows.length > 0 && h`<p class="small muted">${a.foot}</p>`}${a.more > 0 && h`<p class="small"><a href="${a.href}">a ${num(a.more)} dalších</a></p>`}</div>`;
 const item = (a) => a.type === 'odpoved' ? reply(a) : h`<div class="prop ${a.saved && 'done'}" data-n="${a.n}"><div class="prop-h"><b>${NAMES[a.type]}</b>${a.company ? h`<a href="#/firma/${a.company.id}">${a.company.name}</a>` : h`<button type="button" class="btn small" data-do="pick">Vybrat firmu</button>`}</div>
   ${lines(a).length > 0 && h`<dl>${lines(a).map(([k, v]) => h`<dt>${k}</dt><dd>${v}</dd>`)}</dl>`}<p class="err" role="alert" ${!a.error && 'hidden'}>${a.error}</p>
-  ${a.saved ? h`<p class="ok">✓ Uloženo</p>` : a.company && h`<div class="acts">${a.type === 'otevrit' ? h`<a class="btn small main" href="#/firma/${a.company.id}">Otevřít</a>` : h`${ready(a) && h`<button type="button" class="btn small main" data-do="save">Uložit</button>`}${!['stav', 'zasilky', 'objem'].includes(a.type) && h`<button type="button" class="btn small ${!ready(a) && 'main'}" data-do="edit">${ready(a) ? 'Upravit' : 'Doplnit a uložit'}</button>`}<button type="button" class="btn small" data-do="pick">Jiná firma</button><button type="button" class="btn small" data-do="drop">Zahodit</button>`}</div>`}</div>`;
+  ${a.saved ? h`<p class="ok">✓ Uloženo</p>` : a.company && h`<div class="acts">${a.type === 'otevrit' ? h`<a class="btn small main" href="#/firma/${a.company.id}">Otevřít</a>` : h`${ready(a) && h`<button type="button" class="btn small main" data-do="save">Uložit</button>`}${!['stav', 'zasilky', 'objem', 'sleva'].includes(a.type) && h`<button type="button" class="btn small ${!ready(a) && 'main'}" data-do="edit">${ready(a) ? 'Upravit' : 'Doplnit a uložit'}</button>`}<button type="button" class="btn small" data-do="pick">Jiná firma</button><button type="button" class="btn small" data-do="drop">Zahodit</button>`}</div>`}</div>`;
 function draw() {
   const body = $('.chat', box);
   body.innerHTML = String(h`${!log.length && h`<p class="muted">Napište nebo nadiktujte, co se má udělat nebo co chcete vědět. Nic se neuloží bez vašeho potvrzení.</p>${EXAMPLES.map((t) => h`<button type="button" class="example" data-say="${t}">${t}</button>`)}`}${log.map((m) => {
@@ -91,7 +92,7 @@ export function init(c) {
     if (t.closest('[data-all]')) { const b = t.closest('[data-all]'); b.disabled = true; const all = items.filter((x) => x.turn === +b.dataset.all && !x.dropped && !x.saved && ready(x)); for (const x of all.sort((p, q) => (q.type === 'interakce') - (p.type === 'interakce'))) await keep(x); draw(); return ctx.refresh(); }
     if (!a || !act) return;
     if (act === 'drop') { a.dropped = true; return draw(); }
-    if (act === 'pick') { const id = await ctx.pick(); if (!id) return; const c = (await api('companies/' + id)).company; a.company = { id: c.id, name: c.name, status: c.status, size_month: c.size_month }; a.contact = null; if (a.said) api('aliases', { body: { said: a.said, company: c.id } }).then((r) => r.learned && toast(`Příště „${a.said}“ poznám.`)).catch(() => {}); return draw(); }
+    if (act === 'pick') { const id = await ctx.pick(); if (!id) return; const c = (await api('companies/' + id)).company; a.company = { id: c.id, name: c.name, status: c.status, size_month: c.size_month, discount: c.discount }; a.contact = null; if (a.said) api('aliases', { body: { said: a.said, company: c.id } }).then((r) => r.learned && toast(`Příště „${a.said}“ poznám.`)).catch(() => {}); return draw(); }
     if (act === 'edit') return edit(a);
     t.disabled = true; await keep(a); draw(); if (a.saved) ctx.refresh();
   });

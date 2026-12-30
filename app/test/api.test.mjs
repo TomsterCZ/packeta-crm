@@ -331,3 +331,9 @@ test('seznam firem nese poslední proběhlou interakci', async () => {
   await activity(id, { starts_at: addDays(today(), -9) + 'T10:00', topic: 'Starší' }); const a = await activity(id, { starts_at: addDays(today(), -2) + 'T10:00', topic: 'Novější', outcome: 'Domluveno', contacts: [p.id] }); await activity(id, { starts_at: addDays(today(), 3) + 'T10:00', topic: 'Budoucí', status: 'planovano' });
   const c = await row(); assert.deepEqual([c.recent.id, c.recent.topic, c.recent.outcome, c.recent.people, c.recent.starts_at], [a.id, 'Novější', 'Domluveno', 'Pan Poslední', c.last_contact]);
 });
+
+test('sleva: jen 0 až 100 %, v seznamu i na Přehledu a součet lidí sedí s týmem', async () => {
+  const id = await firm({ status: 'zakaznik' }), patch = (discount) => call('e/companies/' + id, { method: 'PATCH', body: { discount } }); for (const bad of [-1, 101, 'abc']) assert.equal((await patch(bad)).status, 400, String(bad));
+  assert.equal((await patch('32,5')).status, 200); assert.equal((await ok('companies')).companies.find((c) => c.id === id).discount, 32.5);
+  const d = await ok('dashboard', { me: 'riha' }); assert.ok(d.discounts.rows.some((r) => r.id === id)); assert.equal(d.people.reduce((n, x) => n + x.discounts.rows.length, 0), d.discounts.rows.length); assert.ok(d.discounts.average > 0 && d.discounts.average <= 60);
+});

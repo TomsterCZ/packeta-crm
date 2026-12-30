@@ -1,4 +1,6 @@
 export class HttpError extends Error { constructor(status, message, extra) { super(message); this.status = status; this.extra = extra; } }
+/** Vyčerpaný denní limit Workers AI (chyba 4006) se obnoví o půlnoci UTC; zkoušet to znovu za chvíli nemá smysl. */
+export const aiLimit = (e) => /\b4006\b|daily free allocation/.test(String(e?.message ?? e)) && new HttpError(503, 'Dnešní limit umělé inteligence je vyčerpaný. Obnoví se v noci.');
 export const bad = (m, extra) => { throw new HttpError(400, m, extra); };
 export const id = () => crypto.randomUUID().replaceAll('-', '').slice(0, 16);
 export const utc = () => new Date().toISOString();
