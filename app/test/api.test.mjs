@@ -254,6 +254,15 @@ test('doplnění údajů: obecná linka není osoba, počty sedí se seznamem', 
   await firm({ region: 'Zkušební kraj', status: 'jednani' }); const f = await ok('dashboard?' + new URLSearchParams({ region: 'Zkušební kraj' })); assert.deepEqual(f.statuses.filter((x) => x.count).map((x) => [x.key, x.count]), [['jednani', 1]]); assert.deepEqual([f.tasks.length, f.meetings.length, f.silent.length], [0, 0, 1]);
 });
 
+test('přehled po lidech: jen pro nadřízené a součet lidí sedí s týmem', async () => {
+  assert.equal((await ok('dashboard')).people, null); const sum = (rows, f) => rows.reduce((n, x) => n + f(x), 0);
+  for (const me of ['kral', 'riha']) for (const f of ['', '?status=zakaznik']) { const d = await ok('dashboard' + f, { me }), P = d.people, late = d.tasks.filter((t) => t.due_date < d.today).length; assert.ok(P.length > 1, me);
+    d.statuses.forEach((s, i) => assert.equal(sum(P, (x) => x.statuses[i].count), s.count, s.key)); d.gaps.forEach((g, i) => assert.deepEqual([sum(P, (x) => x.gaps[i].done), sum(P, (x) => x.gaps[i].all)], [g.done, g.all], g.key));
+    assert.deepEqual([sum(P, (x) => x.month.actual), sum(P, (x) => x.month.target)], [d.month.actual, d.month.target]);
+    assert.deepEqual(['late', 'next', 'meetings', 'unrecorded', 'silent'].map((k) => sum(P, (x) => x.work[k])), [late, d.tasks.length - late, d.meetings.length, d.unrecorded.length, d.silent.length]);
+    const x = P.find((y) => y.id && y.companies), one = await ok(`dashboard?owner=${x.id}${f.replace('?', '&')}`, { me }); assert.equal(one.people, null); assert.deepEqual([one.gaps, one.month, one.tasks.length, one.meetings.length], [x.gaps, x.month, x.work.late + x.work.next, x.work.meetings]); }
+});
+
 test('asistent odmítne prázdný a příliš dlouhý text', async () => {
   for (const text of [undefined, '  ', 'a'.repeat(2001)]) assert.equal((await call('assistant', { body: { text } })).status, 400);
 });
@@ -270,7 +279,7 @@ test('každá stránka se vykreslí pro každou roli', async () => {
     const plan = (await ok('companies/' + id)).activities.find((x) => x.status === 'planovano'), rich = (await ok('companies?scope=vse&status=zakaznik', { me: 'riha' })).companies[0].id;
     for (const me of ['novakova', 'kral', 'riha']) {
       U.S.me = me; U.S.meta = await U.api('meta');
-      const pages = [['den', {}], ['firmy', {}], ['prilezitosti', {}], ['kalendar', {}], ['jednani', {}], ['jednani', { status: 'planovano' }], ['jednani', {}, a.id], ['jednani', {}, plan.id], ['ukoly', {}], ['smlouvy', {}], ['smlouvy', { stav: 'plati' }], ['kosiky', {}], ['trh', {}], ...(me === 'novakova' ? [] : [['sprava', {}]])];
+      const pages = [['den', {}], ...['doplneni', 'struktura', 'mesic', 'prace'].flatMap((v) => [['tym', {}, v], ['tym', { rad: 'nejlepsi', co: 'late', status: 'zakaznik' }, v]]), ['firmy', {}], ['prilezitosti', {}], ['kalendar', {}], ['jednani', {}], ['jednani', { status: 'planovano' }], ['jednani', {}, a.id], ['jednani', {}, plan.id], ['ukoly', {}], ['smlouvy', {}], ['smlouvy', { stav: 'plati' }], ['kosiky', {}], ['trh', {}], ...(me === 'novakova' ? [] : [['sprava', {}]])];
       for (const firma of me === 'riha' ? [id, rich] : [id]) for (const tab of ['', 'objem', 'interakce', 'dokumenty', 'mista', 'eshopy', 'poznamky', 'historie']) pages.push(['firma', {}, firma, tab]);
       for (const [name, ...args] of pages) { const html = String(await V[name](...args).catch((e) => assert.fail(`${me} ${name} ${args.slice(1)}: ${e.stack}`))); assert.ok(html.length > 50); assert.doesNotMatch(html, /undefined|NaN|\[object/, `${me} ${name} ${args.slice(1)}`); }
       assert.ok(String(V.firmyPdf(V.store.companies)).length > 50);

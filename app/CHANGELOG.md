@@ -1,5 +1,13 @@
 # Historie verzí
 
+## 0.20.0 – 30. 12. 2026
+
+- Nadřízený má na Přehledu místo jednotlivých úkolů a schůzek jejich počty za celý tým. Seznamy vidí, když vybere jednoho obchodníka.
+- Klepnutím na graf se nadřízenému otevře stejný graf po lidech, od nejhoršího. Pořadí jde otočit a řadit podle kteréhokoli sloupce.
+- Přehled s vybraným obchodníkem ukazuje úkoly, které řeší, a schůzky, které vede.
+- Struktura zákazníků ukazuje stavy firem podle životního cyklu, každá firma je v ní jen jednou.
+- Dlouho bez kontaktu a Vyžaduje pozornost mají u každé firmy odpovědného obchodníka.
+
 ## 0.19.6 – 30. 12. 2026
 
 - Lze zadat i zahraniční firmu: místo IČO má zkratku státu a číslo z tamního rejstříku, např. IE723548.

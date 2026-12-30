@@ -300,29 +300,43 @@ async function taskList(db, users, me, q) {
   return { scope, tasks: withFiles(tasks) };
 }
 
+/** Čísla pro grafy na Přehledu: za celý tým i za jednoho člověka. */
+function figures(companies, day) {
+  const gaps = Object.entries(GAPS).map(([key, [who, has]]) => { const some = companies.filter(who); return { key, all: some.length, done: some.filter(has).length }; });
+  const statuses = Object.keys(ENUMS.status).map((k) => { const rows = companies.filter((c) => c.status === k); return { key: k, count: rows.length, size: rows.reduce((n, c) => n + (c.size_month ?? 0), 0) }; });
+  return { gaps, statuses, month: monthTotal(companies.map((c) => c.perf), day) };
+}
+/** Totéž po lidech. Firmy patří obchodníkovi, úkoly řešiteli a schůzky tomu, kdo je vede, takže součet lidí dá čísla týmu. */
+function byPerson(users, ids, day, { companies, tasks, meetings, unrecorded, silent }) {
+  const [firms, quiet] = [companies, silent].map((x) => Map.groupBy(x, (c) => c.owner_id ?? '')), work = Map.groupBy(tasks, (t) => t.assignee_id ?? ''), [plan, open] = [meetings, unrecorded].map((x) => Map.groupBy(x, (a) => a.lead_id ?? ''));
+  const reps = users.filter((u) => u.active && u.role === 'obchodnik' && (!ids || ids.includes(u.id))).map((u) => u.id), n = (map, id) => map.get(id)?.length ?? 0;
+  return [...new Set([...reps, ...[firms, work, plan, open].flatMap((m) => [...m.keys()])])].map((id) => { const mine = work.get(id) ?? [], late = mine.filter((t) => t.due_date < day).length;
+    return { id, companies: n(firms, id), ...figures(firms.get(id) ?? [], day), work: { late, next: mine.length - late, meetings: n(plan, id), unrecorded: n(open, id), silent: n(quiet, id) } }; });
+}
 async function dashboard(db, users, me, q) {
   await topUp(db);
   // Obchodník vidí své, manažer své lidi, admin všechno. Úkoly a schůzky na dva týdny dopředu.
   const { scope, ids } = await owners(db, users, me, q), day = today(), week = addDays(day, 15);
   const own = (col) => (ids ? `${col} ${inList}` : '1=1'), arg = ids ? [JSON.stringify(ids)] : [];
-  const picked = ['status', 'segment', 'region', 'industry', 'owner'].filter((k) => q.get(k)), list = new URLSearchParams({ scope }); picked.forEach((k) => list.set(k, q.get(k)));
+  const owner = q.get('owner'), belongs = (id) => !owner || (id ?? 'nikdo') === owner, picked = ['status', 'segment', 'region', 'industry'].filter((k) => q.get(k)), list = new URLSearchParams({ scope }); picked.forEach((k) => list.set(k, q.get(k)));
   let [{ companies, regions, industries }, tasks, meetings, unrecorded, docs] = await Promise.all([
     companyList(db, users, me, list),
-    all(db.prepare(`${TASK} WHERE c.archived=0 AND t.status='otevreny' AND t.due_date<? AND ${own('t.assignee_id')} ORDER BY t.due_date LIMIT 300`).bind(week, ...arg)),
-    all(db.prepare(`${ACT} WHERE c.archived=0 AND a.status='planovano' AND a.starts_at>=? AND a.starts_at<? AND ${own('a.lead_id')} ORDER BY a.starts_at LIMIT 200`).bind(now(), week, ...arg)),
-    all(db.prepare(`${ACT} WHERE c.archived=0 AND a.status='planovano' AND a.starts_at<? AND ${own('a.lead_id')} ORDER BY a.starts_at LIMIT 100`).bind(now(), ...arg)),
-    all(db.prepare(`SELECT d.id, d.company_id, d.title, d.kind, d.valid_to, c.name company FROM documents d JOIN companies c ON c.id=d.company_id WHERE c.archived=0 AND d.valid_to>=? AND d.valid_to<=? AND ${own('c.owner_id')} ORDER BY d.valid_to LIMIT 100`).bind(day, addDays(day, 60), ...arg)),
+    all(db.prepare(`${TASK} WHERE c.archived=0 AND t.status='otevreny' AND t.due_date<? AND ${own('t.assignee_id')} ORDER BY t.due_date LIMIT 1000`).bind(week, ...arg)),
+    all(db.prepare(`${ACT} WHERE c.archived=0 AND a.status='planovano' AND a.starts_at>=? AND a.starts_at<? AND ${own('a.lead_id')} ORDER BY a.starts_at LIMIT 1000`).bind(now(), week, ...arg)),
+    all(db.prepare(`${ACT} WHERE c.archived=0 AND a.status='planovano' AND a.starts_at<? AND ${own('a.lead_id')} ORDER BY a.starts_at LIMIT 1000`).bind(now(), ...arg)),
+    all(db.prepare(`SELECT d.id, d.company_id, d.title, d.kind, d.valid_to, c.owner_id, c.name company FROM documents d JOIN companies c ON c.id=d.company_id WHERE c.archived=0 AND d.valid_to>=? AND d.valid_to<=? AND ${own('c.owner_id')} ORDER BY d.valid_to LIMIT 100`).bind(day, addDays(day, 60), ...arg)),
   ]);
-  // Filtr firem platí i pro úkoly, schůzky a dokumenty.
+  // Filtr firem platí i pro úkoly, schůzky a dokumenty. Vybraný obchodník: jeho firmy, úkoly, které řeší, a schůzky, které vede.
   if (picked.length) { const ids = new Set(companies.map((c) => c.id)), keep = (r) => ids.has(r.company_id); [tasks, meetings, unrecorded, docs] = [tasks, meetings, unrecorded, docs].map((x) => x.filter(keep)); }
+  if (owner) { companies = companies.filter((c) => belongs(c.owner_id)); tasks = tasks.filter((t) => belongs(t.assignee_id)); [meetings, unrecorded] = [meetings, unrecorded].map((x) => x.filter((a) => belongs(a.lead_id))); const ids = new Set(companies.map((c) => c.id)); docs = docs.filter((x) => ids.has(x.company_id)); }
   await withContract(db, companies); const limit = addDays(day, -60);
   const silent = companies.filter((c) => !['odmitnuto', 'byvaly'].includes(c.status) && !c.next_meeting && !c.next_task && (!c.last_contact || c.last_contact.slice(0, 10) < limit))
     .sort((x, y) => (x.last_contact ?? '').localeCompare(y.last_contact ?? ''));
   const returning = companies.filter((c) => c.return_date && c.return_date <= addDays(day, 7) && c.status !== 'zakaznik');
   withFiles(tasks); await withContacts(db, 'activity_contacts', 'activity_id', meetings);
-  const gaps = Object.entries(GAPS).map(([key, [who, has]]) => { const some = companies.filter(who); return { key, all: some.length, done: some.filter(has).length }; });
-  const statuses = Object.keys(ENUMS.status).map((k) => { const rows = companies.filter((c) => c.status === k); return { key: k, count: rows.length, size: rows.reduce((n, c) => n + (c.size_month ?? 0), 0) }; });
-  return { scope, today: day, regions, industries, tasks, meetings, unrecorded, docs, silent, returning, gaps, month: monthTotal(companies.map((c) => c.perf), day), statuses, sending: companies.filter((c) => c.status === 'zakaznik' && c.perf.actual > 0).length };
+  // Nadřízený vidí souhrn za tým a každé číslo umí rozpadnout na lidi. S vybraným obchodníkem se dívá na jednoho člověka.
+  const lead = me.role !== 'obchodnik' && !owner && (!ids || users.some((u) => u.active && u.manager_id === me.id));
+  return { scope, today: day, regions, industries, tasks, meetings, unrecorded, docs, silent, returning, ...figures(companies, day), people: lead ? byPerson(users, ids, day, { companies, tasks, meetings, unrecorded, silent }) : null };
 }
 
 /* ---------- košíky e-shopů ---------- */

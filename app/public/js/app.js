@@ -15,8 +15,8 @@ const route = () => { const [path, q] = location.hash.replace(/^#\/?/, '').split
 async function render() {
   // Starší odkazy na kapitoly původního webu (např. #cast-2) dál fungují.
   const old = location.hash.match(/^#((?:cast|kapitola|krok)-\d+|about)$/); if (old) return location.replace('#/o-aplikaci/' + old[1]);
-  const r = route(), mine = ++turn, view = VIEWS[r.page], known = ['firma', 'kosiky'].includes(r.page) || MENU.some(([k]) => k === r.page);
-  $$('#nav a').forEach((a) => (a.dataset.k === (r.page === 'firma' ? 'firmy' : r.page) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  const r = route(), mine = ++turn, view = VIEWS[r.page], known = ['firma', 'kosiky', 'tym'].includes(r.page) || MENU.some(([k]) => k === r.page);
+  $$('#nav a').forEach((a) => (a.dataset.k === ({ firma: 'firmy', tym: 'den' }[r.page] ?? r.page) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   $('#side').classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false');
   let out; try { out = known ? await view(r.params, ...r.args) : h`<h1>Stránka neexistuje</h1><p><a href="#/den">Přejít na Přehled</a></p>`; } catch (e) { out = h`<div class="card"><h1>Nepodařilo se načíst</h1><p>${e.message}</p><button class="btn" data-act="reload">Zkusit znovu</button></div>`; }
   if (mine !== turn) return;
