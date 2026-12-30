@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.24.1 – 30. 12. 2026
+
+- Na kartě firmy už u čísel není svislá čára.
+
 ## 0.24.0 – 30. 12. 2026
 
 - Asistent odpovídá na otázky: souhrn firmy před schůzkou, kontakty, smlouvy, zásilky, košík, úkoly, schůzky, kdo neplní plán a další. Údaje bere vždy z databáze.
