@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.24.2 – 30. 12. 2026
+
+- Soubory u firmy a u interakce mají nadpis Přílohy.
+
 ## 0.24.1 – 30. 12. 2026
 
 - Na kartě firmy už u čísel není svislá čára.
