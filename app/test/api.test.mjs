@@ -310,3 +310,24 @@ test('každá stránka se vykreslí pro každou roli', async () => {
     }
   } finally { globalThis.fetch = real; for (const k of ['localStorage', 'location', 'document']) delete globalThis[k]; }
 });
+
+test('asistent se učí přezdívky jen u svých firem a skutečný název nepřeučí', async () => {
+  const a = await firm({ name: 'Zelená Želva s.r.o.' }), b = await firm({ name: 'Modrý Mamut s.r.o.' }), other = await firm({ name: 'Cizí Cibule', owner_id: 'riha' }, 'riha'), learn = (said, company) => call('aliases', { body: { said, company } });
+  assert.equal((await learn('pancíř', a)).data.learned, true); assert.equal((await learn('Pancíř', b)).data.learned, true);
+  for (const said of ['Zelená Želva', 'firma', '', null]) assert.equal((await learn(said, b)).data.learned, false, String(said)); assert.equal((await learn('cibulka', other)).status, 404);
+});
+
+test('odpovědi asistenta sedí se stránkami a nepřekročí práva', async () => {
+  const { acrossFirms, aboutFirm } = await import('../src/answers.js'), segments = (await ok('meta')).segments;
+  for (const me of ['novakova', 'kral', 'riha']) { const users = (await ok('meta', { me })).users, get = (p) => (q) => ok(`${p}?${q}`, { me }), load = { tasks: get('tasks'), activities: get('activities'), contracts: get('contracts'), companies: get('companies') };
+    const c = (await ok('companies', { me })).companies, all = await acrossFirms({ what: 'firmy' }, load, users, segments); assert.match(all.title, new RegExp(`^${c.length}\\D`)); assert.equal(all.rows.length + all.more, c.length);
+    const t = (await ok('tasks', { me })).tasks, r = await acrossFirms({ what: 'ukoly', late: true }, load, users, segments); assert.equal(r.rows.length + r.more, t.filter((x) => x.due_date < today()).length);
+    for (const what of ['schuzky', 'interakce', 'smlouvy', 'bez_kontaktu', 'plneni']) { const x = await acrossFirms({ what, from: null, to: null }, load, users, segments); assert.ok(x.title && !/undefined|null|NaN/.test([x.title, x.foot ?? '', ...x.rows.map((r) => r.v + r.firm.name)].join()), what); }
+    for (const what of ['souhrn', 'kontakt', 'smlouva', 'zasilky', 'kosik', 'ukoly', 'schuzky', 'interakce']) assert.ok(!/undefined|NaN|"null/.test(JSON.stringify(aboutFirm({ what }, await ok('companies/' + c[0].id, { me }), users))), what); }
+});
+
+test('seznam firem nese poslední proběhlou interakci', async () => {
+  const id = await firm(), p = await ok('e/contacts', { body: { company_id: id, name: 'Pan Poslední' } }), row = async () => (await ok('companies')).companies.find((c) => c.id === id); assert.equal((await row()).recent, null);
+  await activity(id, { starts_at: addDays(today(), -9) + 'T10:00', topic: 'Starší' }); const a = await activity(id, { starts_at: addDays(today(), -2) + 'T10:00', topic: 'Novější', outcome: 'Domluveno', contacts: [p.id] }); await activity(id, { starts_at: addDays(today(), 3) + 'T10:00', topic: 'Budoucí', status: 'planovano' });
+  const c = await row(); assert.deepEqual([c.recent.id, c.recent.topic, c.recent.outcome, c.recent.people, c.recent.starts_at], [a.id, 'Novější', 'Domluveno', 'Pan Poslední', c.last_contact]);
+});

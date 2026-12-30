@@ -1,5 +1,13 @@
 # Historie verzí
 
+## 0.24.0 – 30. 12. 2026
+
+- Asistent odpovídá na otázky: souhrn firmy před schůzkou, kontakty, smlouvy, zásilky, košík, úkoly, schůzky, kdo neplní plán a další. Údaje bere vždy z databáze.
+- Asistent pozná firmu ve skloňování, z překlepu i špatně přepsanou z hlasu, podle e-shopu nebo jména kontaktu. Když mu firmu opravíte tlačítkem Jiná firma, příště ji pozná.
+- Vedle Plnění MTD je i plnění za minulý měsíc: na Přehledu, po lidech, v seznamu firem a na kartě firmy.
+- Výběr firmy ukazuje celý seznam.
+- Kontakt před ukáže po najetí poslední interakci, klepnutím se otevře celá.
+
 ## 0.23.0 – 30. 12. 2026
 
 - Segment se počítá z našich zásilek, ne z odhadu za celou firmu. Dokud pro firmu nic nevozíme, jde vybrat ručně.

@@ -11,6 +11,8 @@ export function perf(month, target, actual, asOf) {
 }
 export const monthPerf = (rows, month) => { const row = rows.find((r) => r.month === month) ?? null; return { ...perf(month, targetFor(rows, month), row?.actual ?? null, row?.actual_date), row }; };
 export const currentPerf = (rows, day) => monthPerf(rows, day.slice(0, 7));
+/** Plnění za minulý celý měsíc. */
+export const lastPerf = (rows, day) => monthPerf(rows, new Date(Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 2, 1)).toISOString().slice(0, 7));
 export const yearPerf = (rows, year) => Array.from({ length: 12 }, (_, i) => monthPerf(rows, `${year}-${String(i + 1).padStart(2, '0')}`));
 /** Odhad našeho podílu: kolik za měsíc vozíme my proti odhadu všech zásilek firmy. Bere poslední měsíc s faktem nejvýš rok zpět, nedokončený přepočtený na celý měsíc. */
 export function marketShare(rows, day, total) {

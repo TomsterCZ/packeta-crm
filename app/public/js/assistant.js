@@ -3,7 +3,7 @@
 import { h, $, $$, S, api, save, label, date, when, toast, addDays, nowLocal, MIC } from './ui.js';
 
 const NAMES = { ukol: 'Nový úkol', interakce: 'Interakce', schuzka: 'Naplánovat', poznamka: 'Poznámka', kontakt: 'Nová osoba', stav: 'Změna stavu', zasilky: 'Všechny zásilky/m (odhad)', objem: 'Naše zásilky/m', otevrit: 'Otevřít firmu' };
-const EXAMPLES = ['Knihobot: poslat ceník do pátku', 'Volal jsem s paní Novákovou z Albatrosu, chtějí svoz až po šesté. Slíbil jsem nabídku do úterý.', 'Naplánuj schůzku v Luxoru ve čtvrtek v deset'];
+const EXAMPLES = ['Co mám tento týden za schůzky?', 'Připrav mě na schůzku s Knihobotem', 'Knihobot: poslat ceník do pátku', 'Volal jsem s paní Novákovou z Albatrosu, chtějí svoz až po šesté. Slíbil jsem nabídku do úterý.', 'Naplánuj schůzku v Luxoru ve čtvrtek v deset'];
 const num = (n) => Number(n).toLocaleString('cs-CZ');
 let log = [], items = [], ctx, box, busy = false, seq = 0;
 
@@ -18,11 +18,11 @@ const lines = (a) => ({
   stav: () => [['Stav', `${a.company ? label('status', a.company.status) + ' → ' : ''}${label('status', a.value)}`]],
   zasilky: () => [['Celkem', `${a.company?.size_month ? num(a.company.size_month) + ' → ' : ''}${num(a.value)}`], a.certainty && ['Jistota', `${a.certainty} %`]],
   objem: () => [a.target != null && ['Cíl', num(a.target)], a.actual != null && ['Fakt', `${num(a.actual)} ke dni ${date(S.meta.today)}`]],
-  otevrit: () => [],
+  otevrit: () => [], odpoved: () => [],
 })[a.type]().filter(Boolean);
 const who = (a) => (a.contact ? a.contact.name : `${a.person} (není v kontaktech)`);
 // Neúplnou schůzku a neznámou osobu je potřeba doplnit ve formuláři.
-const ready = (a) => a.company && a.type !== 'otevrit' && !(a.type === 'schuzka' && !start(a)) && !(a.person && !a.contact);
+const ready = (a) => a.company && !['otevrit', 'odpoved'].includes(a.type) && !(a.type === 'schuzka' && !start(a)) && !(a.person && !a.contact);
 
 async function store(a) {
   const c = a.company.id, base = { company_id: c };
@@ -44,12 +44,16 @@ function edit(a) {
   if (a.type === 'kontakt') return ctx.open('contacts', a, { name: a.name, position: a.position, telefon: a.phone, email: a.email }, done);
 }
 
-const item = (a) => h`<div class="prop ${a.saved && 'done'}" data-n="${a.n}"><div class="prop-h"><b>${NAMES[a.type]}</b>${a.company ? h`<a href="#/firma/${a.company.id}">${a.company.name}</a>` : h`<button type="button" class="btn small" data-do="pick">Vybrat firmu</button>`}</div>
+/** Odpověď na otázku: vše už přišlo z databáze, tady se jen vypíše. */
+const link = (href, t) => (href ? h`<a href="${href}">${t}</a>` : t);
+const reply = (a) => h`<div class="prop"><div class="prop-h"><b>${a.title}</b>${a.company && link('#/firma/' + a.company.id, a.company.name)}</div>${a.empty && h`<p class="muted">${a.empty}</p>`}
+  ${a.company ? h`<dl>${a.rows.map((r) => h`<dt>${link(r.href, r.k)}</dt><dd>${r.v}</dd>`)}</dl>` : h`<ul class="found">${a.rows.map((r) => h`<li>${link('#/firma/' + r.firm.id, r.firm.name)}<div class="small">${link(r.href, r.v)}</div></li>`)}</ul>`}${a.foot && a.rows.length > 0 && h`<p class="small muted">${a.foot}</p>`}${a.more > 0 && h`<p class="small"><a href="${a.href}">a ${num(a.more)} dalších</a></p>`}</div>`;
+const item = (a) => a.type === 'odpoved' ? reply(a) : h`<div class="prop ${a.saved && 'done'}" data-n="${a.n}"><div class="prop-h"><b>${NAMES[a.type]}</b>${a.company ? h`<a href="#/firma/${a.company.id}">${a.company.name}</a>` : h`<button type="button" class="btn small" data-do="pick">Vybrat firmu</button>`}</div>
   ${lines(a).length > 0 && h`<dl>${lines(a).map(([k, v]) => h`<dt>${k}</dt><dd>${v}</dd>`)}</dl>`}<p class="err" role="alert" ${!a.error && 'hidden'}>${a.error}</p>
-  ${a.saved ? h`<p class="ok">✓ Uloženo</p>` : a.company && h`<div class="acts">${a.type === 'otevrit' ? h`<a class="btn small main" href="#/firma/${a.company.id}">Otevřít</a>` : h`${ready(a) && h`<button type="button" class="btn small main" data-do="save">Uložit</button>`}${!['stav', 'zasilky', 'objem'].includes(a.type) && h`<button type="button" class="btn small ${!ready(a) && 'main'}" data-do="edit">${ready(a) ? 'Upravit' : 'Doplnit a uložit'}</button>`}<button type="button" class="btn small" data-do="drop">Zahodit</button>`}</div>`}</div>`;
+  ${a.saved ? h`<p class="ok">✓ Uloženo</p>` : a.company && h`<div class="acts">${a.type === 'otevrit' ? h`<a class="btn small main" href="#/firma/${a.company.id}">Otevřít</a>` : h`${ready(a) && h`<button type="button" class="btn small main" data-do="save">Uložit</button>`}${!['stav', 'zasilky', 'objem'].includes(a.type) && h`<button type="button" class="btn small ${!ready(a) && 'main'}" data-do="edit">${ready(a) ? 'Upravit' : 'Doplnit a uložit'}</button>`}<button type="button" class="btn small" data-do="pick">Jiná firma</button><button type="button" class="btn small" data-do="drop">Zahodit</button>`}</div>`}</div>`;
 function draw() {
   const body = $('.chat', box);
-  body.innerHTML = String(h`${!log.length && h`<p class="muted">Napište nebo nadiktujte firmu (název či IČO) a co se má udělat. Nic se neuloží bez vašeho potvrzení.</p>${EXAMPLES.map((t) => h`<button type="button" class="example" data-say="${t}">${t}</button>`)}`}${log.map((m) => {
+  body.innerHTML = String(h`${!log.length && h`<p class="muted">Napište nebo nadiktujte, co se má udělat nebo co chcete vědět. Nic se neuloží bez vašeho potvrzení.</p>${EXAMPLES.map((t) => h`<button type="button" class="example" data-say="${t}">${t}</button>`)}`}${log.map((m) => {
     if (m.role === 'user') return h`<div class="said">${m.text}</div>`; const mine = items.filter((a) => a.turn === m.turn && !a.dropped), todo = mine.filter((a) => !a.saved && ready(a));
     return h`${m.reply && h`<div class="reply">${m.reply}</div>`}${mine.map(item)}${todo.length > 1 && h`<button type="button" class="btn main" data-all="${m.turn}">Uložit vše (${todo.length})</button>`}`;
   })}${busy && h`<div class="reply muted">Připravuji…</div>`}`);
@@ -75,7 +79,7 @@ export function reset() { log = []; items = []; if (box) draw(); }
 export function init(c) {
   ctx = c; const fab = document.createElement('button'); fab.type = 'button'; fab.id = 'ask'; fab.className = 'btn main'; fab.textContent = 'Asistent'; fab.setAttribute('aria-expanded', 'false');
   box = document.createElement('section'); box.id = 'assist'; box.hidden = true; box.setAttribute('aria-label', 'Asistent');
-  box.innerHTML = String(h`<div class="as-head"><h2>Asistent</h2><button type="button" class="btn small" data-close-assist aria-label="Zavřít asistenta">×</button></div><div class="chat" aria-live="polite"></div><form><div class="field"><textarea name="say" rows="2" maxlength="2000" aria-label="Co se má udělat" placeholder="Firma a co se má udělat"></textarea>${MIC}</div><button class="btn main">Odeslat</button></form>`);
+  box.innerHTML = String(h`<div class="as-head"><h2>Asistent</h2><button type="button" class="btn small" data-close-assist aria-label="Zavřít asistenta">×</button></div><div class="chat" aria-live="polite"></div><form><div class="field"><textarea name="say" rows="2" maxlength="2000" aria-label="Co se má udělat" placeholder="Úkol, záznam nebo otázka"></textarea>${MIC}</div><button class="btn main">Odeslat</button></form>`);
   document.body.append(fab, box); draw(); const area = $('textarea', box);
   const show = (on) => { box.hidden = !on; fab.hidden = on; fab.setAttribute('aria-expanded', String(on)); if (on) area.focus(); else fab.focus(); };
   fab.addEventListener('click', () => show(true)); $('form', box).addEventListener('submit', (e) => { e.preventDefault(); const t = area.value; if (busy) return; area.value = ''; say(t); });
@@ -87,7 +91,7 @@ export function init(c) {
     if (t.closest('[data-all]')) { const b = t.closest('[data-all]'); b.disabled = true; const all = items.filter((x) => x.turn === +b.dataset.all && !x.dropped && !x.saved && ready(x)); for (const x of all.sort((p, q) => (q.type === 'interakce') - (p.type === 'interakce'))) await keep(x); draw(); return ctx.refresh(); }
     if (!a || !act) return;
     if (act === 'drop') { a.dropped = true; return draw(); }
-    if (act === 'pick') { const id = await ctx.pick(); if (!id) return; const c = (await api('companies/' + id)).company; a.company = { id: c.id, name: c.name, status: c.status, size_month: c.size_month }; return draw(); }
+    if (act === 'pick') { const id = await ctx.pick(); if (!id) return; const c = (await api('companies/' + id)).company; a.company = { id: c.id, name: c.name, status: c.status, size_month: c.size_month }; a.contact = null; if (a.said) api('aliases', { body: { said: a.said, company: c.id } }).then((r) => r.learned && toast(`Příště „${a.said}“ poznám.`)).catch(() => {}); return draw(); }
     if (act === 'edit') return edit(a);
     t.disabled = true; await keep(a); draw(); if (a.saved) ctx.refresh();
   });

@@ -1,10 +1,12 @@
 import { Buffer } from 'node:buffer';
 import { ENTITIES, ENUMS } from './schema.js';
 import { HttpError, bad, id, utc, now, today, addDays, fold, share, compareOffers } from './lib.js';
-import { currentPerf, monthPerf, sumPerf, monthTotal, marketShare, sumShare } from '../public/js/perf.js';
+import { currentPerf, lastPerf, monthPerf, sumPerf, monthTotal, marketShare, sumShare } from '../public/js/perf.js';
 import { contractState } from '../public/js/contracts.js';
 import { register } from './register.js';
-import { assist } from './assistant.js';
+import { assist, matchPerson } from './assistant.js';
+import { aboutFirm, acrossFirms, ABOUT } from './answers.js';
+import { aliasKey, resolve, shortName } from './names.js';
 import { hashPassword, MIN, MAX } from './password.js';
 import { create, update, remove, topUp, auditStmt, notifyStmt } from './entities.js';
 
@@ -85,7 +87,8 @@ async function api(req, db, url, env) {
     if (m === 'DELETE' && b) { await remove(db, me.id, a, b); return json({ ok: true }); }
   }
   if (m === 'POST') {
-    if (r === 'voice') { const b = await readJson(req); return json({ text: await transcribe(env, b.firms ? { ...b, hint: (await myFirms(db, users, me)).map((c) => c.name).join(', ') } : b) }); }
+    if (r === 'voice') { const b = await readJson(req); return json({ text: await transcribe(env, b.firms ? { ...b, hint: (await myFirms(db, users, me)).sort((x, y) => (y.status === 'zakaznik') - (x.status === 'zakaznik')).map((c) => shortName(c.name)).join(', ') } : b) }); }
+    if (r === 'aliases') return json(await learnAlias(db, users, me, await readJson(req)));
     if (r === 'assistant') return json(await assistant(env, db, users, me, await readJson(req)));
     if (r === 'password' && a) return json(await setPassword(db, me, a, await readJson(req)));
     if (r === 'segments') { if (!admins) throw new HttpError(403, 'Segmenty nastavuje jen admin.'); return json(await saveSegments(db, me, await readJson(req))); }
@@ -136,18 +139,43 @@ async function myFirms(db, users, me) {
   const { ids } = await owners(db, users, me, new URLSearchParams(me.role === 'obchodnik' ? '' : 'scope=vse')), st = db.prepare(`SELECT id, ico, name, status, size_month FROM companies c WHERE archived=0 ${ids ? `AND c.owner_id ${inList}` : ''} ORDER BY name`);
   return all(ids ? st.bind(JSON.stringify(ids)) : st);
 }
+/** Firmy i se vším, podle čeho se dají poznat: e-shopy, osoby a naučené přezdívky. */
+async function knownFirms(db, users, me) {
+  const [firms, shops, people, aliases] = await Promise.all([myFirms(db, users, me), ...['SELECT company_id, name, url FROM eshops', 'SELECT company_id, name FROM contacts WHERE former=0', 'SELECT company_id, name FROM aliases'].map((s) => all(db.prepare(s)))]), [S, P, A] = [shops, people, aliases].map((x) => Map.groupBy(x, (r) => r.company_id));
+  return firms.map((c) => ({ ...c, shops: S.get(c.id) ?? [], people: (P.get(c.id) ?? []).map((x) => x.name), aliases: (A.get(c.id) ?? []).map((x) => x.name) }));
+}
+/** Uživatel opravil firmu v návrhu: příště ji asistent pod tímto názvem pozná. Skutečný název jiné firmy se nepřeučí. */
+async function learnAlias(db, users, me, { said, company }) {
+  const firms = await knownFirms(db, users, me), key = aliasKey(typeof said === 'string' ? said.slice(0, 60) : ''), c = firms.find((x) => x.id === company); if (!c) throw new HttpError(404, 'Firma neexistuje.');
+  const real = key && resolve(firms.map((x) => ({ ...x, aliases: [] })), said); if (!key || (real && !real.why && real.score >= 0.95)) return { learned: false };
+  await db.prepare('INSERT INTO aliases (name, company_id, created_by, created_at) VALUES (?,?,?,?) ON CONFLICT(name) DO UPDATE SET company_id=excluded.company_id, created_by=excluded.created_by, created_at=excluded.created_at').bind(key, company, me.id, utc()).run(); return { learned: true };
+}
+/** Otázky vymění za odpovědi z databáze; uživatel se nedozví nic, co by neviděl na stránkách. */
+async function answer(db, users, me, out, current) {
+  const segments = await segmentList(db), load = Object.fromEntries(Object.entries({ tasks: taskList, activities: activityList, contracts, companies: companyList }).map(([k, f]) => [k, (q) => f(db, users, me, q)])); let asked = 0;
+  for (const [i, a] of out.actions.entries()) {
+    if (a.type !== 'dotaz') continue; const firm = a.company?.id ?? (ABOUT.includes(a.what) ? current : null);
+    if (++asked > 3) { out.actions[i] = null; continue; }
+    if (!firm && ABOUT.includes(a.what)) { out.actions[i] = null; out.reply ||= a.said ? `Firmu „${a.said}“ mezi vašimi firmami nevidím.` : 'O kterou firmu jde?'; continue; }
+    if (a.said && !a.company) { out.actions[i] = null; out.reply ||= `Firmu „${a.said}“ mezi vašimi firmami nevidím.`; continue; }
+    const owner = a.person ? matchPerson(a.person, users) : null; if (a.person && !owner && !firm) { out.actions[i] = null; out.reply ||= `Kolegu „${a.person}“ neznám.`; continue; }
+    out.actions[i] = firm ? aboutFirm(a, await companyCard(db, firm), users) : await acrossFirms({ ...a, owner }, load, users, segments);
+  }
+  out.actions = out.actions.filter(Boolean); return out;
+}
 async function assistant(env, db, users, me, b) {
   const said = typeof b.text === 'string' ? b.text.trim() : ''; if (!said) bad('Napište, co se má udělat.'); if (said.length > 2000) bad('Text je příliš dlouhý, nejvýš 2 000 znaků.');
   const history = (Array.isArray(b.history) ? b.history : []).slice(-6).filter((x) => typeof x?.text === 'string').map((x) => ({ role: x.role, text: x.text.slice(0, 2000) }));
   if (!env.AI) throw new HttpError(503, 'Asistent teď není dostupný.');
-  return (await assist(env, db, { firms: await myFirms(db, users, me), said, history, current: b.company })) ?? bad('Asistent teď není dostupný, zkuste to za chvíli.');
+  const firms = await knownFirms(db, users, me), current = firms.some((c) => c.id === b.company) ? b.company : null, out = await assist(env, db, { firms, said, history, current, segments: await segmentList(db) });
+  return out ? answer(db, users, me, out, current) : bad('Asistent teď není dostupný, zkuste to za chvíli.');
 }
 const WORDS = 'Zásilkovna, Packeta, Z-BOX, Balíkovna, PPL, DPD, GLS, AlzaBox, e-shop, výdejní místo, dobírka, svoz, sklad, ceník, zásilky měsíčně, logistika, smlouva, termín, úkol';
 /** Přepis nahrávky. Slovníček a jména z karty firmy pomáhají správně napsat názvy. */
 async function transcribe(env, { audio, hint }) {
   if (typeof audio !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(audio.slice(0, 200))) bad('Nahrávka je prázdná.'); if (audio.length > 4e6) bad('Nahrávka je příliš dlouhá. Diktujte nejvýš 5 minut najednou.');
   if (!env.AI) throw new HttpError(503, 'Přepis řeči teď není dostupný.');
-  try { const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio, language: 'cs', task: 'transcribe', vad_filter: true, initial_prompt: `Zápis z jednání obchodníka Zásilkovny. ${WORDS}${hint ? ', ' + String(hint).slice(0, 400) : ''}.` }); return (r.text ?? '').trim(); }
+  try { const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio, language: 'cs', task: 'transcribe', vad_filter: true, initial_prompt: `Zápis z jednání obchodníka Zásilkovny. ${WORDS}${hint ? ', ' + String(hint).slice(0, 600) : ''}.` }); return (r.text ?? '').trim(); }
   catch (e) { console.error(e); throw new HttpError(503, 'Přepis řeči teď není dostupný, zkuste to za chvíli.'); }
 }
 
@@ -225,17 +253,20 @@ async function companyList(db, users, me, q) {
   if (q.get('owner') === 'nikdo') where.push('c.owner_id IS NULL'); else if (q.get('owner')) { where.push('c.owner_id=?'); args.push(q.get('owner')); }
   if (q.get('group') === 'prilezitosti') where.push("c.status<>'zakaznik'");
   const sub = `company_id IN (SELECT c.id FROM companies c WHERE ${where.join(' AND ')})`, subArgs = args.slice(2);
-  let [rows, people, months, tasks, facets] = await Promise.all([
+  let [rows, people, months, tasks, facets, recent] = await Promise.all([
     all(db.prepare(`${LIST} WHERE ${where.join(' AND ')} ORDER BY c.name COLLATE NOCASE LIMIT 2000`).bind(...args)),
     all(db.prepare(`SELECT p.id, p.company_id, p.name, p.position, p.do_not_contact, ${PHONE} phone FROM contacts p WHERE p.former=0 AND p.${sub} ORDER BY p.is_main DESC, p.name`).bind(...subArgs)),
     all(db.prepare(`SELECT * FROM monthly WHERE month<=? AND ${sub}`).bind(today().slice(0, 7), ...subArgs)),
     all(db.prepare(`SELECT id, company_id, title, kind, due_date, description FROM tasks WHERE status='otevreny' AND ${sub} ORDER BY due_date`).bind(...subArgs)),
     all(db.prepare('SELECT DISTINCT region, industry FROM companies')),
+    // SQLite u MAX vrátí ostatní sloupce ze stejného, tedy nejnovějšího řádku.
+    all(db.prepare(`SELECT id, company_id, type, topic, outcome, lead_id, MAX(starts_at) starts_at, (SELECT group_concat(p.name, ', ') FROM activity_contacts j JOIN contacts p ON p.id=j.contact_id WHERE j.activity_id=activities.id) people FROM activities WHERE status='probehlo' AND reached=1 AND ${sub} GROUP BY company_id`).bind(...subArgs)),
   ]);
   const silent = Number(q.get('silent'));
   if (silent) { const limit = addDays(today(), -silent); rows = rows.filter((c) => !c.last_contact || c.last_contact.slice(0, 10) < limit); }
   const [byP, byM, byT] = [people, months, tasks].map((x) => Map.groupBy(x, (r) => r.company_id));
-  rows.forEach((c) => { c.contact = byP.get(c.id)?.[0] ?? null; c.person = (byP.get(c.id) ?? []).some((x) => !/\b(linka|podpora|recepce|infolinka)\b/.test(fold(x.name))); /* obecná linka není osoba */ c.perf = currentPerf(byM.get(c.id) ?? [], today()); c.market = marketShare(byM.get(c.id) ?? [], today(), c.size_month); c.tasks = byT.get(c.id) ?? []; });
+  const byA = new Map(recent.map((a) => [a.company_id, a]));
+  rows.forEach((c) => { c.recent = byA.get(c.id) ?? null; c.contact = byP.get(c.id)?.[0] ?? null; c.person = (byP.get(c.id) ?? []).some((x) => !/\b(linka|podpora|recepce|infolinka)\b/.test(fold(x.name))); /* obecná linka není osoba */ c.perf = currentPerf(byM.get(c.id) ?? [], today()); c.last = lastPerf(byM.get(c.id) ?? [], today()); c.market = marketShare(byM.get(c.id) ?? [], today(), c.size_month); c.tasks = byT.get(c.id) ?? []; });
   const gap = Object.hasOwn(GAPS, q.get('chybi') ?? '') && GAPS[q.get('chybi')]; if (q.get('chybi') === 'smlouva') await withContract(db, rows); if (gap) rows = rows.filter((c) => gap[0](c) && !gap[1](c));
   const uniq = (k) => [...new Set(facets.map((x) => x[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'cs'));
   return { scope, companies: rows, regions: uniq('region'), industries: uniq('industry') };
@@ -263,7 +294,7 @@ async function companyCard(db, cid) {
   out.tasks.forEach((t) => { t.files = out.files.filter((f) => f.target === 'tasks' && f.target_id === t.id); t.point = out.points.find((p) => p.id === t.point_id)?.text; t.activity = out.activities.find((a) => a.id === t.activity_id)?.topic; });
   const facets = await all(db.prepare('SELECT DISTINCT region, industry FROM companies'));
   out.facets = Object.fromEntries(['region', 'industry'].map((k) => [k, [...new Set(facets.map((x) => x[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'cs'))]));
-  out.perf = currentPerf(out.monthly, today()); out.market = marketShare(out.monthly, today(), c.size_month);
+  out.perf = currentPerf(out.monthly, today()); out.last = lastPerf(out.monthly, today()); out.market = marketShare(out.monthly, today(), c.size_month);
   out.monthly.forEach((x) => (x.perf = (({ row, ...p }) => p)(monthPerf(out.monthly, x.month))));
   out.audit.forEach((x) => (x.changes = JSON.parse(x.changes)));
   await withContacts(db, 'activity_contacts', 'activity_id', out.activities);
@@ -334,7 +365,7 @@ async function taskList(db, users, me, q) {
 function figures(companies, day) {
   const gaps = Object.entries(GAPS).map(([key, [who, has]]) => { const some = companies.filter(who); return { key, all: some.length, done: some.filter(has).length }; });
   const statuses = Object.keys(ENUMS.status).map((k) => { const rows = companies.filter((c) => c.status === k); return { key: k, count: rows.length, size: rows.reduce((n, c) => n + (c.size_month ?? 0), 0) }; });
-  return { gaps, statuses, month: monthTotal(companies.map((c) => c.perf), day) };
+  return { gaps, statuses, month: monthTotal(companies.map((c) => c.perf), day), last: sumPerf(companies.map((c) => c.last)) };
 }
 /** Totéž po lidech. Firmy patří obchodníkovi, úkoly řešiteli a schůzky tomu, kdo je vede, takže součet lidí dá čísla týmu. */
 function byPerson(users, ids, day, { companies, tasks, meetings, unrecorded, silent }) {

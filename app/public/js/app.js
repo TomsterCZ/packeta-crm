@@ -40,9 +40,9 @@ async function loadMeta() { S.meta = await api('meta'); S.me = S.meta.me; $('#wh
 /** Vybere firmu, pokud akce nezačala na její kartě, a načte její kontakty a místa. */
 async function card(id) { if (V.store.card?.company.id === id && route().page !== 'firmy') return V.store.card; return api('companies/' + id); }
 const chooseCompany = () => new Promise((done) => {
-  let out = null; const d = modal(h`<div class="body"><h2>Které firmy se to týká?</h2><input type="search" aria-label="Hledat firmu" placeholder="Začněte psát název nebo IČO" autofocus><ul class="list" style="min-height:220px"></ul><div class="foot"><button class="btn" type="button" data-close>Zrušit</button></div></div>`);
-  const ul = $('ul', d), show = (rows) => (ul.innerHTML = String(rows.length ? rows.slice(0, 8).map((c) => String(h`<li><button type="button" class="link" data-id="${c.id}">${c.name}</button> <span class="muted small">${c.ico}</span></li>`)).join('') : h`<li class="muted">Nic nenalezeno.</li>`));
-  let n = 0; const load = async (q) => { const mine = ++n; try { const r = await api('companies?' + new URLSearchParams(q ? { q } : {})); if (mine === n) show(r.companies); } catch (e) { toast(e.message); } };
+  let out = null; const d = modal(h`<div class="body"><h2>Které firmy se to týká?</h2><input type="search" aria-label="Hledat firmu" placeholder="Začněte psát název nebo IČO" autofocus><ul class="list firms"></ul><div class="foot"><button class="btn" type="button" data-close>Zrušit</button></div></div>`);
+  const ul = $('ul', d), show = (rows) => (ul.innerHTML = String(rows.length ? rows.map((c) => String(h`<li><button type="button" class="link" data-id="${c.id}">${c.name}</button> <span class="muted small">${c.ico}</span></li>`)).join('') : h`<li class="muted">Nic nenalezeno.</li>`));
+  let n = 0; const load = async (q) => { const mine = ++n; try { const r = await api('companies?' + new URLSearchParams(q ? { q } : {})); if (mine === n) { show(r.companies); ul.scrollTop = 0; } } catch (e) { toast(e.message); } };
   load(''); $('input', d).addEventListener('input', (e) => load(e.target.value.trim()));
   ul.addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) { out = b.dataset.id; d.close(); } }); d.addEventListener('close', () => done(out));
 });

@@ -92,3 +92,16 @@ test('měsíc celkem: tempo k dnešku, výhled a firmy s cílem', async () => {
   const { monthTotal, perf } = await import('../public/js/perf.js'), t = monthTotal([perf('2026-12', 310, 100, '2026-12-10'), perf('2026-12', 620, null, null), perf('2026-12', null, 31, '2026-12-31')], '2026-12-10');
   assert.deepEqual([t.target, t.actual, t.pace, t.forecast, t.with_target, t.missing, t.value], [930, 131, 300, 341, 2, 1, 1]); assert.equal(monthTotal([], '2026-12-10').pace, null);
 });
+
+test('asistent: firmu pozná ve skloňování, z překlepu, z hlasu, podle osoby i přezdívky', async () => {
+  const { mentioned, resolve, aliasKey, shortName } = await import('../src/names.js');
+  const F = [['a', 'Knihobot (Bookbot s.r.o.)'], ['b', 'Albatros Media a.s.', ['Hana Veselá']], ['c', 'Footshop a.s.'], ['d', 'Knihy Dobrovský (DOBROVSKÝ s.r.o.)'], ['e', 'dm drogerie markt s.r.o.'], ['f', 'Vilgain (dříve Aktin) (Vilgain s.r.o.)'], ['g', 'Temu (Whaleco Technology Limited)'], ['h', 'Super zoo (Plaček Pet Products s.r.o.)'], ['i', 'Martinus, s.r.o.', [], ['slovaci']]].map(([id, name, people = [], aliases = []], i) => ({ id, name, ico: String(10000000 + i), shops: [], people, aliases }));
+  for (const [t, id] of [['volal jsem do Knihobota', 'a'], ['knihy bot chce ceník', 'a'], ['s Albatrosem', 'b'], ['ve futšopu', 'c'], ['v Dobrovském', 'd'], ['dm drogerie', 'e'], ['vilgejn', 'f'], ['super zů', 'h'], ['mluvil jsem s paní Veselou', 'b'], ['Slováci chtějí slevu', 'i'], ['IČO 10000002', 'c']]) assert.equal(mentioned(F, t)[0]?.c.id, id, t);
+  for (const t of ['co mám dnes za úkoly', 'k tomu ještě poslat ceník do pátku', 'zavolat zítra']) assert.deepEqual(mentioned(F, t), [], t);
+  assert.equal(resolve(F, 'Luxor'), null); assert.equal(aliasKey('zákazník'), null); assert.equal(aliasKey('ti Slováci'), 'tislovaci'); assert.equal(shortName('TIPA,spol. s r.o.'), 'TIPA');
+});
+
+test('minulý měsíc: i přes přelom roku a jen z uložených čísel', async () => {
+  const { lastPerf } = await import('../public/js/perf.js'), rows = [{ month: '2026-12', target: 200, actual: 150, actual_date: '2026-12-31' }, { month: '2027-01', target: 100, actual: 5, actual_date: '2027-01-02' }];
+  assert.deepEqual([lastPerf(rows, '2027-01-02').month, lastPerf(rows, '2027-01-02').value], ['2026-12', 0.75]); assert.equal(lastPerf(rows, '2027-03-31').month, '2027-02'); assert.equal(lastPerf(rows, '2027-03-31').value, null);
+});
