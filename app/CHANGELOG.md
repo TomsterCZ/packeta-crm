@@ -1,5 +1,10 @@
 # Historie verzí
 
+## 0.22.1 – 30. 12. 2026
+
+- Smlouvy začínají podílem zákazníků s platnou smlouvou. Nadřízený má v seznamu iniciály obchodníka.
+- Jméno obchodníka se u iniciál ukáže hned po najetí.
+
 ## 0.22.0 – 30. 12. 2026
 
 - Interakce jsou jedna tabulka jako Úkoly a Firmy: řazení podle záhlaví, hledání, filtr podle termínu a obchodníka, součty dole.
