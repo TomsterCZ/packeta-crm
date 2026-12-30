@@ -1,5 +1,10 @@
 # Historie verzí
 
+## 0.22.2 – 30. 12. 2026
+
+- Při potvrzení změny je připravené tlačítko Uložit změnu, takže stačí znovu stisknout Enter. U mazání zůstává Zrušit.
+- Mikrofon se ukáže, až když do pole kliknete.
+
 ## 0.22.1 – 30. 12. 2026
 
 - Smlouvy začínají podílem zákazníků s platnou smlouvou. Nadřízený má v seznamu iniciály obchodníka.

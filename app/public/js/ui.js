@@ -51,8 +51,10 @@ export function modal(content) {
 const foot = (text) => h`<p class="err" role="alert" hidden></p><div class="foot"><button type="button" class="btn" data-close>Zrušit</button><button class="btn main">${text}</button></div>`;
 
 /** Okno s potvrzením; vrací text (nebo true), při zrušení null. */
-export const ask = (title, text, { button = 'Potvrdit', input, required } = {}) => new Promise((done) => {
+export const ask = (title, text, { button = 'Potvrdit', input, required, go } = {}) => new Promise((done) => {
   const d = modal(h`<form><h2>${title}</h2><p>${text}</p>${input && h`<label class="field">${input}<textarea name="t" ${required && 'required'}></textarea>${MIC}</label>`}${foot(button)}</form>`);
+  // U běžné změny stačí znovu Enter. Přidržený Enter se nepočítá, aby se nic neuložilo omylem.
+  if (go) { $('.main', d).focus(); d.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.repeat) e.preventDefault(); }); }
   let out = null; d.addEventListener('close', () => done(out));
   $('form', d).addEventListener('submit', (e) => { e.preventDefault(); out = input ? e.target.t.value : true; d.close(); });
 });
@@ -140,7 +142,7 @@ const same = (f, a, b) => (f.type === 'contacts' ? String([...(a ?? [])].sort())
 export function diff(form, fields, old, next) {
   return Object.entries(fields).filter(([k, f]) => k in next && !same(f, old[k], next[k])).map(([k, f]) => { const el = f.type === 'contacts' ? form : form.elements[k]; return [f.label, pretty(f, old[k], el), pretty(f, next[k], el)]; });
 }
-export const confirmChange = (rows, name) => ask('Potvrdit změnu', h`${name && h`<b>${name}</b>`}${rows.map(([l, a, b]) => h`<span class="chg"><span class="muted">${l}</span><span><s>${a}</s> → <b class="pre">${b}</b></span></span>`)}`, { button: 'Uložit změnu' });
+export const confirmChange = (rows, name) => ask('Potvrdit změnu', h`${name && h`<b>${name}</b>`}${rows.map(([l, a, b]) => h`<span class="chg"><span class="muted">${l}</span><span><s>${a}</s> → <b class="pre">${b}</b></span></span>`)}`, { button: 'Uložit změnu', go: true });
 
 /** Formulář podle popisu ze serveru. only/hide omezí pole, fixed se odešle beze změny. */
 export function openForm(entity, { row, init = {}, fixed = {}, only, hide = [], ctx = {}, title, files, after, extra, sure = true }) {
