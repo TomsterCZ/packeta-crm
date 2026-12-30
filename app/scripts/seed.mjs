@@ -78,7 +78,7 @@ names.forEach(([name, industry, owner, status], i) => {
     raw('activity_contacts', { activity_id: aid, contact_id: pick(people) });
     if (!missed) for (let p = 0; p < int(1, 2); p++) {
       const pid = put('points', { id: key('b'), company_id: cid, activity_id: aid, text: pick(pointTexts) }, owner, when);
-      if (chance(0.55)) { const done = k > 0 && chance(0.85); put('tasks', { id: key('u'), company_id: cid, activity_id: aid, point_id: pid, title: pick(taskTexts), kind: pick(['slib', 'slib', 'cekame', 'ukol']), assignee_id: owner, due_date: done ? addDays(when, 7) : workday(int(-6, 12)), status: done ? 'splneny' : 'otevreny', result: done ? 'Vyřízeno.' : null, done_at: done ? addDays(when, 6) + 'T10:00:00.000Z' : null }, owner, when); }
+      if (chance(0.55)) { const done = k > 0 && chance(0.85); put('tasks', { id: key('u'), company_id: cid, activity_id: aid, point_id: pid, title: pick(taskTexts), kind: pick(['aktivita', 'aktivita', 'zkontrolovat', 'jine']), assignee_id: owner, due_date: done ? addDays(when, 7) : workday(int(-6, 12)), status: done ? 'splneny' : 'otevreny', result: done ? 'Vyřízeno.' : null, done_at: done ? addDays(when, 6) + 'T10:00:00.000Z' : null }, owner, when); }
     }
     back += int(20, 60);
   }

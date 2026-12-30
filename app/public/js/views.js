@@ -33,6 +33,7 @@ const th = (c, sort) => { const n = Array.isArray(c), t = n ? c[0] : c; return h
 const table = (cols, rows, sort, foot, groups) => h`<div class="scroll"><table ${sort && h`data-sort="${sort}"`}><thead>${groups && h`<tr class="grp">${groups.map(([text, n, cls]) => h`<td colspan="${n}" class="${cls}">${text && h`<span>${text}</span>`}</td>`)}</tr>`}<tr>${cols.map((c) => th(c, sort))}</tr></thead><tbody>${rows}</tbody>${foot && h`<tfoot>${foot}</tfoot>`}</table></div>`;
 /** Obsah bublinky, která se ukáže po najetí myší nebo zaměření klávesnicí. */
 const tip = (content) => h`<template class="tipsrc">${content}</template>`;
+const KIND = { aktivita: 'plan', zkontrolovat: 'warn' };
 const taskBrief = (t) => h`<div class="tb"><b>${t.title}</b><div>${label('task_kind', t.kind)} · ${t.due_date < S.meta.today && t.status !== 'splneny' ? 'po termínu ' : 'do '}${date(t.due_date)}</div>${t.company && h`<div>${t.company}${t.activity && ` · ${t.activity}`}</div>`}${t.point && h`<div>Z jednání: ${t.point}</div>`}${t.description && h`<div class="pre">${t.description.length > 400 ? t.description.slice(0, 400) + '…' : t.description}</div>`}</div>`;
 const others = (id) => (id && id !== S.me ? person(id) : null); // jméno jen u kolegů, vlastní je zbytečné
 /* Zásilky za měsíc: cíl, skutečnost, plnění k dnešnímu dni (MTD). */
@@ -61,7 +62,7 @@ const fields = (entity, row, keys, cls = '', ctx) => h`<div class="lives ${cls}"
 const del = (entity, id, text = 'Smazat') => h`<button type="button" class="btn small danger" data-act="del" data-entity="${entity}" data-id="${id}">${text}</button>`;
 const taskFiles = (t) => t.files?.map((f) => h`<a class="small" href="${API}files/${f.id}" download>📎 ${f.name}</a> `);
 const taskRow = (t, firmName = true) => { const late = t.status === 'otevreny' && t.due_date < S.meta.today; return h`<li class="has-tip">${tip(taskBrief(t))}
-  <div class="grow"><b>${ed('tasks', t, 'title')}</b> <span class="tag ${t.kind === 'slib' && 'warn'}">${label('task_kind', t.kind)}</span>${t.status !== 'otevreny' && h` <span class="tag ok">${label('task_status', t.status)}</span>`}
+  <div class="grow"><b>${ed('tasks', t, 'title')}</b> <span class="tag ${KIND[t.kind]}">${label('task_kind', t.kind)}</span>${t.status !== 'otevreny' && h` <span class="tag ok">${label('task_status', t.status)}</span>`}
   <div class="small muted">${firmName && t.company && h`${firm(t.company_id, t.company)} · `}<span class="${late && 'late'}">${late ? 'po termínu ' : 'do '}${ed('tasks', t, 'due_date')}</span>${others(t.assignee_id) && ` · ${others(t.assignee_id)}`}${t.activity_id && h` · <a href="#/jednani/${t.activity_id}">interakce${t.activity && ': ' + t.activity}</a>`}</div>
   ${t.result && h`<div class="small">Výsledek: ${t.result}</div>`}${taskFiles(t)}</div>
   ${t.status === 'otevreny' && h`<div class="acts">${btn('task-done', 'Splněno', { id: t.id }, 'small')}${btn('task-edit', 'Upravit', { id: t.id }, 'small')}</div>`}</li>`; };
@@ -321,13 +322,20 @@ const stampKey = (u) => new Date(u).toLocaleString('sv-SE', { timeZone: 'Europe/
 /* ---------- Jednání ---------- */
 export async function jednani(p, id) {
   if (id) return jednaniDetail(id);
-  // Interakce jsou všechno: hovory, zprávy, schůzky i jednotlivé termíny pravidelných schůzek.
-  const get = async (o) => (await api('activities?' + qs({ ...p, ...o }))).activities, st = p.status;
-  const [plan, past] = await Promise.all([!st || st === 'planovano' ? get({ status: 'planovano', from: '2000-01-01' }) : [], st === 'planovano' ? [] : get({ status: st || 'probehlo' })]);
-  return h`${head('Interakce', h`${btn('contact', 'Nová interakce', {}, 'main')}`)}
-  <form class="filters">${sel('status', enumList('activity_status'), st, 'Stav')}${sel('type', enumList('activity_type'), p.type, 'Forma')}${sel('department', enumList('department'), p.department, 'Útvar')}</form>
-  ${(!st || st === 'planovano') && h`<section class="card"><h2>Naplánované <span class="muted">${plan.length}</span></h2>${plan.length ? more(plan.map((a) => actRow(a)), 8, 'Další termíny') : none('Nic není naplánováno.')}</section>`}
-  ${st !== 'planovano' && h`<section class="card"><h2>${st === 'zruseno' ? 'Zrušené' : 'Proběhlé'} <span class="muted">${past.length}</span></h2>${past.length ? more(past.map((a) => actRow(a)), 50, 'Starší') : none('Žádné interakce.')}</section>`}`;
+  // Interakce jsou všechno: hovory, zprávy, schůzky i termíny pravidelných schůzek. Nejdřív nejbližší naplánované, pak proběhlé od poslední.
+  const st = p.status, t = S.meta.today, plan = (a) => a.status === 'planovano', rows = (await api('activities?' + qs(p))).activities.filter((a) => st || a.status !== 'zruseno'), later = {}, day = (a) => dueIn(a.starts_at.slice(0, 10)), missing = (a) => plan(a) && a.starts_at.slice(0, 10) < t;
+  // Z pravidelné schůzky stačí nejbližší termín, zbytek je pod filtrem Naplánováno.
+  const next = rows.filter(plan).sort((a, b) => a.starts_at.localeCompare(b.starts_at)).filter((a) => st || !a.agreement_id || missing(a) || !(later[a.agreement_id] = (later[a.agreement_id] ?? 0) + 1) || later[a.agreement_id] === 1), A = [...next, ...rows.filter((a) => !plan(a)).sort((a, b) => b.starts_at.localeCompare(a.starts_at))];
+  store.acts = A; store.card = null; const boss = !rep(), n = (f) => A.filter(f).length, tasks = A.reduce((x, a) => x + a.open_tasks, 0);
+  const when = (a) => { const d = day(a); return d === 0 ? h`<b>dnes</b>` : d > 0 ? `za ${plural(d, 'den', 'dny', 'dní')}` : `před ${d === -1 ? '1 dnem' : `${-d} dny`}`; };
+  const state = (a) => (missing(a) ? h`<span class="tag warn">chybí zápis</span>` : h`<span class="tag ${{ planovano: 'plan', probehlo: 'ok' }[a.status]}">${label('activity_status', a.status)}</span>`);
+  return h`${head('Interakce', h`${btn('contact', 'Nová interakce', {}, 'main')}${btn('task', 'Nový úkol')}`)}
+  <form class="filters"><input type="search" name="q" value="${p.q}" placeholder="Téma, firma, IČO, kontakt" aria-label="Filtrovat">${sel('status', [...enumList('activity_status'), ['bezzapisu', 'Chybí zápis']], st, 'Stav')}${sel('type', enumList('activity_type'), p.type, 'Forma')}${sel('kdy', [['dnes', 'Dnes'], ['tyden', 'Příštích 7 dní'], ['minulych30', 'Posledních 30 dní'], ['minulych90', 'Posledních 90 dní']], p.kdy, 'Termín')}${sel('department', enumList('department'), p.department, 'Útvar')}${boss && sel('owner', team().map((u) => [u.id, u.name]), p.owner, 'Obchodník')}</form>
+  <div class="card">${A.length ? table(['Interakce', 'Firma', ...(boss ? ['OZ'] : []), 'Kontakt', 'Forma', 'Termín', ['Kdy'], 'Stav', ['Úkoly'], ''], A.map((a) => h`<tr><td class="wide" data-s="${a.topic}"><a href="#/jednani/${a.id}"><b>${a.topic}</b></a>${a.agreement_id && h`<div class="small muted">pravidelná${later[a.agreement_id] > 1 && plan(a) && !missing(a) && `, další termíny: ${later[a.agreement_id] - 1}`}</div>`}${a.outcome && h`<div class="small muted clip">${a.outcome}</div>`}</td>
+    <td data-s="${a.company}">${firm(a.company_id, h`<b>${a.company}</b>`)}<div class="small">${status(a.company_status)}</div></td>${boss && h`<td data-s="${person(a.lead_id)}">${who(a.lead_id)}</td>`}<td class="who-cell" data-s="${a.contact?.name}">${a.contact ? h`${a.contact.name}<div class="small">${tel(a.contact)}</div>` : h`<span class="muted">–</span>`}</td><td data-s="${label('activity_type', a.type)}">${label('activity_type', a.type)}${a.department !== 'obchod' && h`<div class="small muted">${label('department', a.department)}</div>`}</td>
+    <td class="nowrap" data-s="${a.starts_at}">${ed('activities', a, 'starts_at')}</td><td class="num nowrap ${missing(a) && 'late'}" data-s="${day(a)}">${when(a)}</td><td data-s="${missing(a) ? 'chybí' : label('activity_status', a.status)}">${state(a)}</td><td class="num" data-s="${a.open_tasks}">${num(a.open_tasks)}</td>
+    <td class="does">${plan(a) && a.starts_at.slice(0, 10) <= t && btn('record', 'Zapsat průběh', { id: a.id, company: a.company_id }, 'small')} ${btn('edit', 'Upravit', { entity: 'activities', id: a.id, company: a.company_id }, 'small')}</td></tr>`), 'jednani',
+    h`<tr><td>Celkem ${plural(A.length, 'interakce', 'interakce', 'interakcí')}</td><td>${plural(new Set(A.map((a) => a.company_id)).size, 'firma', 'firmy', 'firem')}</td><td colspan="${3 + boss}"></td><td colspan="2" class="${n(missing) > 0 && 'late'}">${n(missing) > 0 ? `${n(missing)} bez zápisu` : ''}</td><td class="num">${num(tasks)}</td><td></td></tr>`) : none(Object.keys(p).length ? 'Žádná interakce neodpovídá filtru.' : 'Zatím žádné interakce.')}</div>`;
 }
 async function jednaniDetail(id) {
   const { activity: a, card: d } = await api('activities/' + id), full = d.activities.find((x) => x.id === id), D = { company: a.company_id, activity: id };
@@ -359,7 +367,7 @@ export async function kalendar(p) {
 }
 
 /* ---------- Úkoly ---------- */
-const kindTag = (k) => h`<span class="tag ${{ slib: 'warn', cekame: 'potencialni' }[k]}">${label('task_kind', k)}</span>`;
+const kindTag = (k) => h`<span class="tag ${KIND[k]}">${label('task_kind', k)}</span>`;
 const dueIn = (d) => Math.round((Date.parse(d) - Date.parse(S.meta.today)) / 864e5);
 export async function ukoly(p) {
   const d = await api('tasks?' + qs(p)), T = d.tasks, st = p.status ?? 'otevreny', open = st === 'otevreny'; store.tasks = T; store.card = null; // jinak by se upravovala starší kopie z karty firmy

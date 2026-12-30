@@ -57,7 +57,7 @@ test('poslední kontakt: nezastižení a starší zápis ho neposunou', async ()
 test('z bodu jednání vznikne úkol s dohledatelným původem (II.8)', async () => {
   const id = await firm(), a = await activity(id, { points_text: '- První bod\n- Druhý bod' }), c = await ok('companies/' + id);
   assert.deepEqual(c.points.map((p) => p.text), ['První bod', 'Druhý bod']);
-  const t = await ok('e/tasks', { body: { company_id: id, activity_id: a.id, point_id: c.points[0].id, title: 'Splnit', kind: 'slib', assignee_id: 'novakova', due_date: addDays(today(), -1) } });
+  const t = await ok('e/tasks', { body: { company_id: id, activity_id: a.id, point_id: c.points[0].id, title: 'Splnit', kind: 'aktivita', assignee_id: 'novakova', due_date: addDays(today(), -1) } });
   assert.ok((await ok('notifications')).notifications.some((n) => n.task_id === t.id));
   await ok('e/tasks/' + t.id, { method: 'PATCH', body: { status: 'splneny', result: 'Hotovo' } });
   assert.ok(!(await ok('notifications')).notifications.some((n) => n.task_id === t.id), 'po splnění upomínka zmizí');
@@ -65,7 +65,7 @@ test('z bodu jednání vznikne úkol s dohledatelným původem (II.8)', async ()
 });
 test('úkol: přepojení na jiné jednání, příloha a mazání osoby s historií', async () => {
   const id = await firm(), [a, b] = [await activity(id, { points_text: 'Bod' }), await activity(id)], foreign = await activity(await firm()), p = (await ok('companies/' + id)).points[0];
-  const t = await ok('e/tasks', { body: { company_id: id, activity_id: a.id, point_id: p.id, title: 'Ú', kind: 'slib', assignee_id: 'novakova', due_date: today() } }), patch = (x) => call('e/tasks/' + t.id, { method: 'PATCH', body: x });
+  const t = await ok('e/tasks', { body: { company_id: id, activity_id: a.id, point_id: p.id, title: 'Ú', kind: 'aktivita', assignee_id: 'novakova', due_date: today() } }), patch = (x) => call('e/tasks/' + t.id, { method: 'PATCH', body: x });
   assert.equal((await patch({ title: 'Ú2' })).status, 200); assert.equal((await ok('companies/' + id)).tasks[0].point_id, p.id, 'běžná úprava vazbu nemění');
   assert.equal((await patch({ activity_id: foreign.id })).status, 400); assert.equal((await patch({ activity_id: b.id })).status, 200);
   await ok(`files?target=tasks&id=${t.id}&name=podklad.txt`, { raw: new Uint8Array([1, 2]) });
@@ -80,12 +80,12 @@ test('pravidelná schůzka vytvoří termíny a změna zachová upravené (IV.2)
   const one = a.at(-1); assert.equal(one.starts_at, first + 'T10:00'); await ok('e/activities/' + one.id, { method: 'PATCH', body: { starts_at: first + 'T15:00' } });
   await ok('e/agreements/' + g.id, { method: 'PATCH', body: { time: '09:00' } });
   a = (await ok('companies/' + id)).activities; assert.equal(a.at(-1).starts_at, first + 'T15:00'); assert.equal(a.at(-2).starts_at.slice(11), '09:00'); assert.equal(new Set(a.map((x) => x.occurrence)).size, a.length);
-  const linked = a.at(-4); await ok('e/tasks', { body: { company_id: id, activity_id: linked.id, title: 'Připravit', kind: 'ukol', assignee_id: 'novakova', due_date: first } }); await ok('e/agreements/' + g.id, { method: 'PATCH', body: { frequency: 'FREQ=DAILY;INTERVAL=1' } });
+  const linked = a.at(-4); await ok('e/tasks', { body: { company_id: id, activity_id: linked.id, title: 'Připravit', kind: 'jine', assignee_id: 'novakova', due_date: first } }); await ok('e/agreements/' + g.id, { method: 'PATCH', body: { frequency: 'FREQ=DAILY;INTERVAL=1' } });
   a = (await ok('companies/' + id)).activities; assert.ok(a.length > 170); assert.ok(a.some((x) => x.id === linked.id), 'termín s úkolem se při změně nesmaže'); assert.equal(new Set(a.map((x) => x.occurrence)).size, a.length);
   assert.equal((await call('e/agreements/' + g.id, { method: 'PATCH', body: { frequency: 'tyden' } })).status, 400);
 });
 test('předání převede otevřenou práci a zachová autory (II.9, IV.10)', async () => {
-  const id = await firm(), a = await activity(id), task = (assignee_id, status) => ok('e/tasks', { me: 'riha', body: { company_id: id, title: 'Ú', kind: 'slib', assignee_id, due_date: today(), status } });
+  const id = await firm(), a = await activity(id), task = (assignee_id, status) => ok('e/tasks', { me: 'riha', body: { company_id: id, title: 'Ú', kind: 'aktivita', assignee_id, due_date: today(), status } });
   const [open, done, other] = [await task('novakova'), await task('novakova', 'splneny'), await task('dostalova')], body = { company_ids: [id], to_id: 'urban', reason: 'Změna regionu' };
   const p = await ok('handover', { me: 'kral', body: { ...body, preview: true } }); assert.equal(p.companies[0].tasks, 1); assert.equal((await ok('companies/' + id)).company.owner_id, 'novakova');
   assert.equal((await call('handover', { body })).status, 403, 'obchodník firmy nepředává'); assert.equal((await call('handover', { me: 'kral', body: { ...body, reason: '' } })).status, 400);
@@ -117,7 +117,7 @@ test('balíky za měsíc: cíl, skutečnost a plnění k datu', async () => {
   assert.equal((await put({ month: '2025-02', actual: 5, actual_date: '2025-03-01' })).status, 400);
 });
 test('úkol jinému zadá jen manažer svým lidem', async () => {
-  const id = await firm(), add = (me, assignee_id) => call('e/tasks', { me, body: { company_id: id, title: 'Ú', kind: 'ukol', assignee_id, due_date: today() } });
+  const id = await firm(), add = (me, assignee_id) => call('e/tasks', { me, body: { company_id: id, title: 'Ú', kind: 'jine', assignee_id, due_date: today() } });
   assert.deepEqual([(await add('novakova', 'svoboda')).status, (await add('novakova', 'kral')).status, (await add('novakova', 'novakova')).status, (await add('kral', 'vesela')).status, (await add('kral', 'kral')).status, (await add('dvorakova', 'vesela')).status], [403, 403, 201, 403, 201, 201]);
   const t = (await add('kral', 'novakova')).data.id, patch = (body) => call('e/tasks/' + t, { method: 'PATCH', body }); assert.ok(t);
   assert.equal((await patch({ assignee_id: 'svoboda' })).status, 403); assert.equal((await patch({ title: 'Upraveno', assignee_id: 'novakova' })).status, 200);
@@ -186,7 +186,7 @@ test('preferovaný kontakt je u firmy jen jeden', async () => {
 });
 
 test('seznam úkolů: hledání bez diakritiky, termín a zadavatel', async () => {
-  const id = await firm(), add = (o) => ok('e/tasks', { body: { company_id: id, kind: 'ukol', assignee_id: 'novakova', ...o } }), a = await add({ title: 'Žluťoučký kůň', due_date: addDays(today(), -2) }), b = await add({ title: 'Něco jiného', due_date: addDays(today(), 3) });
+  const id = await firm(), add = (o) => ok('e/tasks', { body: { company_id: id, kind: 'jine', assignee_id: 'novakova', ...o } }), a = await add({ title: 'Žluťoučký kůň', due_date: addDays(today(), -2) }), b = await add({ title: 'Něco jiného', due_date: addDays(today(), 3) });
   const list = async (q) => (await ok('tasks?' + q)).tasks.filter((t) => t.company_id === id).map((t) => t.id);
   assert.deepEqual(await list('q=zlutoucky'), [a.id]); assert.deepEqual(await list('q=' + (await ok('companies/' + id)).company.ico), [a.id, b.id]); assert.deepEqual(await list('due=po'), [a.id]); assert.deepEqual(await list('due=tyden'), [b.id]); assert.deepEqual(await list('by=kral'), []); assert.equal((await list('by=novakova')).length, 2);
 });
@@ -227,6 +227,15 @@ test('Správa: správce všechny, vedoucí jen své lidi a jejich podřízené',
   // přehled správy ukazuje vedoucímu jen jeho lidi
   const load = (await ok('admin', { me: 'kral' })).load.map((l) => l.owner_id); assert.ok(load.includes('novakova') && !load.includes(other) && !load.includes(null));
   assert.equal((await ok('meta', { me: 'kral' })).admin, false); assert.equal((await ok('meta', { me: 'riha' })).admin, true);
+});
+
+test('interakce: hledání, období, obchodník a kontakt', async () => {
+  const id = await firm({ name: 'Žlutá interakce s.r.o.' }), c = await ok('e/contacts', { body: { company_id: id, name: 'Šárka Účastná', telefon: '600 111 333' } }), old = await activity(id, { topic: 'Dávný hovor', starts_at: addDays(today(), -60) + 'T10:00' }), a = await activity(id, { topic: 'Čerstvý hovor', starts_at: addDays(today(), -3) + 'T10:00', contacts: [c.id] });
+  await ok('e/tasks', { body: { company_id: id, activity_id: a.id, title: 'Ú', kind: 'jine', assignee_id: 'novakova', due_date: today() } });
+  const get = async (o, me) => (await ok('activities?' + new URLSearchParams(o), { me })).activities.map((x) => x.id), both = [a.id, old.id];
+  assert.deepEqual(await get({ q: 'zluta' }), both); assert.deepEqual(await get({ q: 'zluta cerstvy' }), [a.id]); assert.deepEqual(await get({ q: 'sarka 600111333', kdy: 'minulych30' }), [a.id]); assert.deepEqual(await get({ q: 'zluta', kdy: 'tyden' }), []); assert.deepEqual(await get({ q: 'zluta', status: 'bezzapisu' }), []);
+  assert.deepEqual(await get({ q: 'zluta', owner: 'novakova' }, 'riha'), both); assert.deepEqual(await get({ q: 'zluta', owner: 'kral' }, 'riha'), []);
+  const x = (await ok('activities?q=cerstvy')).activities[0]; assert.deepEqual([x.contact.name, x.open_tasks, x.company_status], ['Šárka Účastná', 1, 'jednani']);
 });
 
 test('hesla: jen pro lidi pod sebou, ukládá se otisk a nikde se nevrací', async () => {
@@ -287,12 +296,12 @@ test('každá stránka se vykreslí pro každou roli', async () => {
   try {
     [V, U] = [await import('../public/js/views.js'), await import('../public/js/ui.js')];
     const id = await firm(), c = await ok('e/contacts', { body: { company_id: id, name: 'Účastník', telefon: '600111222, 600333444', email: 'u@firma.example' } }); await ok('e/contacts/' + c.id, { method: 'PATCH', body: { preferred: 'WhatsApp: 600 333 444' } });
-    const a = await activity(id, { contacts: [c.id], points_text: 'Bod' }), first = addDays(today(), 3); await ok('e/tasks', { body: { company_id: id, activity_id: a.id, title: 'Ú', kind: 'slib', assignee_id: 'novakova', due_date: today() } });
+    const a = await activity(id, { contacts: [c.id], points_text: 'Bod' }), first = addDays(today(), 3); await ok('e/tasks', { body: { company_id: id, activity_id: a.id, title: 'Ú', kind: 'aktivita', assignee_id: 'novakova', due_date: today() } });
     await ok('e/agreements', { body: { company_id: id, lead_id: 'novakova', topic: 'Porada', type: 'video', frequency: weekly(first), first_date: first, time: '10:00' } });
     const plan = (await ok('companies/' + id)).activities.find((x) => x.status === 'planovano'), rich = (await ok('companies?scope=vse&status=zakaznik', { me: 'riha' })).companies[0].id;
     for (const me of ['novakova', 'kral', 'riha']) {
       U.S.me = me; U.S.meta = await U.api('meta');
-      const pages = [['den', {}], ...['doplneni', 'struktura', 'mesic', 'prace'].flatMap((v) => [['tym', {}, v], ['tym', { rad: 'nejlepsi', co: 'late', status: 'zakaznik' }, v]]), ['firmy', {}], ['prilezitosti', {}], ['kalendar', {}], ['jednani', {}], ['jednani', { status: 'planovano' }], ['jednani', {}, a.id], ['jednani', {}, plan.id], ['ukoly', {}], ['smlouvy', {}], ['smlouvy', { stav: 'plati' }], ['kosiky', {}], ['trh', {}], ...(me === 'novakova' ? [] : [['sprava', {}]])];
+      const pages = [['den', {}], ...['doplneni', 'struktura', 'mesic', 'prace'].flatMap((v) => [['tym', {}, v], ['tym', { rad: 'nejlepsi', co: 'late', status: 'zakaznik' }, v]]), ['firmy', {}], ['prilezitosti', {}], ['kalendar', {}], ['jednani', {}], ['jednani', { status: 'planovano' }], ['jednani', { status: 'bezzapisu', kdy: 'tyden', q: 'x' }], ['jednani', { kdy: 'minulych30', owner: 'novakova' }], ['jednani', {}, a.id], ['jednani', {}, plan.id], ['ukoly', {}], ['smlouvy', {}], ['smlouvy', { stav: 'plati' }], ['kosiky', {}], ['trh', {}], ...(me === 'novakova' ? [] : [['sprava', {}]])];
       for (const firma of me === 'riha' ? [id, rich] : [id]) for (const tab of ['', 'objem', 'interakce', 'dokumenty', 'mista', 'eshopy', 'poznamky', 'historie']) pages.push(['firma', {}, firma, tab]);
       for (const [name, ...args] of pages) { const html = String(await V[name](...args).catch((e) => assert.fail(`${me} ${name} ${args.slice(1)}: ${e.stack}`))); assert.ok(html.length > 50); assert.doesNotMatch(html, /undefined|NaN|\[object/, `${me} ${name} ${args.slice(1)}`); }
       assert.ok(String(V.firmyPdf(V.store.companies)).length > 50);

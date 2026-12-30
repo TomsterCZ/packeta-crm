@@ -279,9 +279,22 @@ async function activityList(db, users, me, q) {
   if (ids) { where.push(`((a.lead_id ${inList}${me.role === 'obchodnik' ? " AND a.status='planovano'" : ''}) OR c.owner_id ${inList})`); args.push(JSON.stringify(ids), JSON.stringify(ids)); }
   if (q.get('from')) { where.push('a.starts_at>=?'); args.push(q.get('from')); }
   if (q.get('to')) { where.push('a.starts_at<?'); args.push(q.get('to')); }
-  for (const k of ['status', 'type', 'department']) if (q.get(k)) { where.push(`a.${k}=?`); args.push(q.get(k)); }
-  const activities = await all(db.prepare(`${ACT} WHERE ${where.join(' AND ')} ORDER BY a.starts_at ${q.get('from') ? 'ASC' : 'DESC'} LIMIT 500`).bind(...args));
-  return { scope, activities: await withContacts(db, 'activity_contacts', 'activity_id', activities) };
+  for (const k of ['type', 'department']) if (q.get(k)) { where.push(`a.${k}=?`); args.push(q.get(k)); }
+  const st = q.get('status'), day = today(), words = fold(q.get('q')).split(/\s+/).filter(Boolean).slice(0, 6), kdy = { dnes: [day, addDays(day, 1)], tyden: [day, addDays(day, 8)], minulych30: [addDays(day, -30), addDays(day, 1)], minulych90: [addDays(day, -90), addDays(day, 1)] }[q.get('kdy')];
+  if (st === 'bezzapisu') { where.push("a.status='planovano' AND a.starts_at<?"); args.push(now()); } else if (st) { where.push('a.status=?'); args.push(st); }
+  if (kdy) { where.push('a.starts_at>=? AND a.starts_at<?'); args.push(...kdy); }
+  if (q.get('owner')) { where.push('a.lead_id=?'); args.push(q.get('owner')); }
+  const cond = where.join(' AND ');
+  let [activities, people] = await Promise.all([
+    all(db.prepare(`${ACT.replace('c.name company', "c.name company, c.ico, c.status company_status, (SELECT COUNT(*) FROM tasks t WHERE t.activity_id=a.id AND t.status='otevreny') open_tasks")} WHERE ${cond} ORDER BY a.starts_at ${q.get('from') ? 'ASC' : 'DESC'} LIMIT ${words.length ? 5000 : 1000}`).bind(...args)),
+    all(db.prepare(`SELECT p.id, p.company_id, p.name, p.do_not_contact, ${PHONE} phone FROM contacts p WHERE p.former=0 AND p.company_id IN (SELECT a.company_id FROM activities a JOIN companies c ON c.id=a.company_id WHERE ${cond}) ORDER BY p.is_main DESC, p.name`).bind(...args)),
+  ]);
+  await withContacts(db, 'activity_contacts', 'activity_id', activities);
+  // Kontakt je účastník interakce; když není uvedený, hlavní osoba firmy.
+  const by = Map.groupBy(people, (p) => p.company_id); activities.forEach((a) => { const all = by.get(a.company_id) ?? []; a.contact = all.find((p) => a.contacts.some((x) => x.id === p.id)) ?? a.contacts[0] ?? all[0] ?? null; });
+  const name = (x) => users.find((u) => u.id === x)?.name;
+  if (words.length) activities = activities.filter((a) => { const text = fold([a.topic, a.outcome, a.place, a.company, a.ico, a.contact?.name, a.contact?.phone?.replace(/\s/g, ''), ...a.contacts.map((x) => x.name), name(a.lead_id)].join(' ')); return words.every((w) => text.includes(w)); }).slice(0, 1000);
+  return { scope, activities };
 }
 
 async function activityDetail(db, users, me, aid) {
@@ -408,7 +421,6 @@ async function handover(db, users, me, body) {
   const own = 'company_id=c.id AND';
   const companies = await all(db.prepare(`SELECT c.id, c.name, c.owner_id,
     (SELECT COUNT(*) FROM tasks t WHERE t.${own} status='otevreny' AND assignee_id=c.owner_id) tasks,
-    (SELECT COUNT(*) FROM tasks t WHERE t.${own} status='otevreny' AND kind='slib' AND assignee_id=c.owner_id) promises,
     (SELECT COUNT(*) FROM activities a WHERE a.${own} status='planovano' AND lead_id=c.owner_id) meetings
     FROM companies c WHERE c.id ${inList} AND c.owner_id IS NOT ? ORDER BY c.name`).bind(J, to.id));
   if (!companies.length) bad('Není co předat: vyberte firmy, které má někdo jiný nebo které ještě nikdo nemá.');

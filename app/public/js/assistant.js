@@ -26,7 +26,7 @@ const ready = (a) => a.company && a.type !== 'otevrit' && !(a.type === 'schuzka'
 
 async function store(a) {
   const c = a.company.id, base = { company_id: c };
-  if (a.type === 'ukol') return save('tasks', null, { ...base, title: a.title, kind: 'slib', assignee_id: S.me, due_date: a.due ?? addDays(S.meta.today, 7), activity_id: items.find((x) => x.turn === a.turn && x.saved && x.type === 'interakce' && x.company?.id === c)?.saved ?? null });
+  if (a.type === 'ukol') return save('tasks', null, { ...base, title: a.title, kind: 'jine', assignee_id: S.me, due_date: a.due ?? addDays(S.meta.today, 7), activity_id: items.find((x) => x.turn === a.turn && x.saved && x.type === 'interakce' && x.company?.id === c)?.saved ?? null });
   if (['interakce', 'schuzka'].includes(a.type)) return save('activities', null, { ...base, status: a.type === 'schuzka' ? 'planovano' : 'probehlo', type: a.form, topic: a.topic, starts_at: start(a), place: a.place ?? null, outcome: a.outcome ?? null, lead_id: S.me, department: ctx.department(), contacts: a.contact ? [a.contact.id] : [] });
   if (a.type === 'poznamka') return save('notes', null, { ...base, text: a.text });
   if (a.type === 'kontakt') return save('contacts', null, { ...base, name: a.name, position: a.position, telefon: a.phone, email: a.email });
@@ -38,7 +38,7 @@ async function store(a) {
 }
 function edit(a) {
   const company = a.company.id, done = (id) => { a.saved = id ?? true; draw(); };
-  if (a.type === 'ukol') return ctx.open('tasks', a, { title: a.title, kind: 'slib', assignee_id: S.me, due_date: a.due ?? addDays(S.meta.today, 7) }, done);
+  if (a.type === 'ukol') return ctx.open('tasks', a, { title: a.title, kind: 'jine', assignee_id: S.me, due_date: a.due ?? addDays(S.meta.today, 7) }, done);
   if (['interakce', 'schuzka'].includes(a.type)) return ctx.contact({ company, plan: a.type === 'schuzka' ? 1 : '', init: { type: a.form, topic: a.topic, place: a.place, outcome: a.outcome, ...(a.type === 'schuzka' ? { starts_at: start(a) || `${a.day ?? addDays(S.meta.today, 1)}T${a.time ?? '10:00'}` } : { starts_at: start(a) }), contacts: a.contact ? [a.contact.id] : [] }, person: a.contact ? null : a.person, saved: done });
   if (a.type === 'poznamka') return ctx.open('notes', a, { text: a.text }, done);
   if (a.type === 'kontakt') return ctx.open('contacts', a, { name: a.name, position: a.position, telefon: a.phone, email: a.email }, done);

@@ -12,7 +12,7 @@ export const ENUMS = {
   activity_type: { osobni: 'Osobní jednání', telefon: 'Telefonát', video: 'Videohovor', email: 'E-mail', sms: 'SMS', whatsapp: 'WhatsApp' },
   activity_status: { planovano: 'Naplánováno', probehlo: 'Proběhlo', zruseno: 'Zrušeno' },
   department: { obchod: 'Obchod', zakaznicka: 'Zákaznická podpora', technicka: 'Technická podpora', jine: 'Jiný útvar' },
-  task_kind: { slib: 'Slíbili jsme', cekame: 'Čekáme na zákazníka', ukol: 'Interní úkol' },
+  task_kind: { aktivita: 'Nová aktivita', zkontrolovat: 'Zkontrolovat', jine: 'Jiné' },
   task_status: { otevreny: 'Otevřený', splneny: 'Splněný', zruseny: 'Zrušený' },
   document_kind: { smlouva: 'Smlouva', priloha: 'Příloha smlouvy', cenik: 'Ceník', akce: 'Dočasná akce', jine: 'Jiný dokument' },
 };
@@ -85,7 +85,7 @@ export const ENTITIES = {
   } },
   points: { label: 'Bod jednání', canDelete: true, fields: { ...company, activity_id: ref('Jednání', 'activities', { ...R, fixed: true, hidden: true }), text: area('Bod', R) } },
   tasks: { label: 'Úkol', fields: { ...company,
-    title: t('Co je potřeba udělat', R), kind: en('Druh', 'task_kind', { ...R, default: 'slib' }), assignee_id: user('Kdo to zajistí', { ...R, own: true }),
+    title: t('Co je potřeba udělat', R), kind: en('Druh', 'task_kind', { ...R, default: 'aktivita' }), assignee_id: user('Kdo to zajistí', { ...R, own: true }),
     due_date: date('Termín', R), description: area('Podrobnosti'),
     activity_id: ref('Patří k interakci', 'activities'), point_id: ref('Bod jednání', 'points', { hidden: true }),
     status: en('Stav', 'task_status', { ...R, default: 'otevreny' }), result: area('Výsledek'),

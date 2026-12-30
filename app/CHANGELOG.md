@@ -1,5 +1,11 @@
 # Historie verzí
 
+## 0.22.0 – 30. 12. 2026
+
+- Interakce jsou jedna tabulka jako Úkoly a Firmy: řazení podle záhlaví, hledání, filtr podle termínu a obchodníka, součty dole.
+- Druh úkolu je Nová aktivita, Zkontrolovat, nebo Jiné.
+- Z pravidelné schůzky je v seznamu jen nejbližší termín, všechny ukáže filtr Naplánováno.
+
 ## 0.21.0 – 30. 12. 2026
 
 - Ve Správě jde každému člověku nastavit heslo. Zatím se nikde nepoužívá, připravuje se na přihlašování. Ukládá se jen jeho otisk.
