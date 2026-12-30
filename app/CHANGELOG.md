@@ -1,5 +1,11 @@
 # Historie verzí
 
+## 0.21.0 – 30. 12. 2026
+
+- Ve Správě jde každému člověku nastavit heslo. Zatím se nikde nepoužívá, připravuje se na přihlašování. Ukládá se jen jeho otisk.
+- Seznam firem má nahoře tlačítka Nová interakce a Nový úkol.
+- Manažer nastaví heslo jen lidem pod sebou, admin všem. E-mail a telefon kolegy vidí jen jeho nadřízení.
+
 ## 0.20.0 – 30. 12. 2026
 
 - Nadřízený má na Přehledu místo jednotlivých úkolů a schůzek jejich počty za celý tým. Seznamy vidí, když vybere jednoho obchodníka.

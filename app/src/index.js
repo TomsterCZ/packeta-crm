@@ -5,6 +5,7 @@ import { currentPerf, monthPerf, sumPerf, monthTotal, marketShare, sumShare } fr
 import { contractState } from '../public/js/contracts.js';
 import { register } from './register.js';
 import { assist } from './assistant.js';
+import { hashPassword, MIN, MAX } from './password.js';
 import { create, update, remove, topUp, auditStmt, notifyStmt } from './entities.js';
 
 const MAX_FILE = 8 * 1024 * 1024, MAX_TOTAL = 300 * 1024 * 1024, CHUNK = 900 * 1024;
@@ -50,13 +51,14 @@ async function api(req, db, url, env) {
   const has = (role) => users.some((u) => u.role === role && u.active);
   const admins = me.role === 'spravce' || (!has('spravce') && (me.role === 'vedeni' || !has('vedeni')));
   const team = admins ? null : ['vedouci', 'vedeni'].includes(me.role) ? below(users, me.id) : new Set(), manages = admins || ['vedouci', 'vedeni'].includes(me.role);
-  if (r === 'admin' || (r === 'e' && ['users', 'covers'].includes(a))) {
+  if (r === 'admin' || r === 'password' || (r === 'e' && ['users', 'covers'].includes(a))) {
     if (!manages) throw new HttpError(403, 'Správa je jen pro manažery a admina.');
     if (team && r === 'e') await mayManage(db, req, me, users, team, a, b);
+    if (r === 'password' && team && !team.has(a)) throw new HttpError(403, 'Heslo můžete nastavit jen svým lidem a jejich podřízeným.');
   }
 
   if (m === 'GET') {
-    if (r === 'meta') return json({ entities: ENTITIES, enums: ENUMS, users, segments: await segmentList(db), admin: admins, manages, team: team && [...team], me: me.id, today: today() });
+    if (r === 'meta') return json({ entities: ENTITIES, enums: ENUMS, users: users.map(({ email, phone, ...u }) => (admins || u.id === me.id || team?.has(u.id) ? { ...u, email, phone } : u)), segments: await segmentList(db), admin: admins, manages, team: team && [...team], me: me.id, today: today() });
     if (r === 'companies' && a) { await mayOpen(db, users, me, a); return json(await companyCard(db, a)); }
     if (r === 'companies') return json(await companyList(db, users, me, q));
     if (r === 'dashboard') return json(await dashboard(db, users, me, q));
@@ -85,6 +87,7 @@ async function api(req, db, url, env) {
   if (m === 'POST') {
     if (r === 'voice') { const b = await readJson(req); return json({ text: await transcribe(env, b.firms ? { ...b, hint: (await myFirms(db, users, me)).map((c) => c.name).join(', ') } : b) }); }
     if (r === 'assistant') return json(await assistant(env, db, users, me, await readJson(req)));
+    if (r === 'password' && a) return json(await setPassword(db, me, a, await readJson(req)));
     if (r === 'segments') { if (!admins) throw new HttpError(403, 'Segmenty nastavuje jen admin.'); return json(await saveSegments(db, me, await readJson(req))); }
     if (r === 'observations') return json(await addObservation(db, me, await readJson(req)), 201);
     if (r === 'handover') return json(await handover(db, users, me, await readJson(req)));
@@ -114,6 +117,17 @@ async function mayManage(db, req, me, users, team, entity, id) {
   if (id && !team.has(id)) deny('Upravit můžete jen své lidi a jejich podřízené.');
   if ((!id || 'manager_id' in body) && !mine(body.manager_id)) deny('Nadřízený musíte být vy nebo někdo z vašeho týmu.');
   if (Math.max(RANK[old?.role] ?? 0, RANK[body.role] ?? 0) > RANK[me.role]) deny('Vyšší roli, než máte vy, může nastavit jen admin.');
+}
+
+/** Nastaví nebo změní heslo. Do historie jde jen to, že se změnilo. */
+async function setPassword(db, me, uid, body) {
+  const p = typeof body.password === 'string' ? body.password.trim() : '';
+  if (p.length < MIN || p.length > MAX) bad(`Heslo musí mít aspoň ${MIN} znaků.`, { field: 'password' });
+  const x = await hashPassword(p), at = utc();
+  const { meta } = await db.prepare('INSERT INTO passwords (user_id, salt, hash, iterations, set_by, set_at) SELECT id, ?, ?, ?, ?, ? FROM users WHERE id=? ON CONFLICT(user_id) DO UPDATE SET salt=excluded.salt, hash=excluded.hash, iterations=excluded.iterations, set_by=excluded.set_by, set_at=excluded.set_at').bind(x.salt, x.hash, x.iterations, me.id, at, uid).run();
+  if (!meta.changes) throw new HttpError(404, 'Uživatel neexistuje.');
+  await auditStmt(db, 'users', uid, null, 'upraveno', me.id, { heslo: [null, 'změněno'] }).run();
+  return { set_at: at };
 }
 
 /* ---------- rozsah: moje firmy / můj tým / všechny ---------- */
@@ -447,16 +461,17 @@ async function notifications(db, me) {
 async function admin(db, me, team) {
   // Vedoucí vidí jen to, co se týká jeho lidí.
   const T = team && JSON.stringify([me.id, ...team]), only = (sql) => (team ? sql : ''), run = (sql) => all(team ? db.prepare(sql).bind(T) : db.prepare(sql));
-  const [covers, audit, handovers, load, unassigned] = await Promise.all([
+  const [covers, audit, handovers, load, unassigned, passwords] = await Promise.all([
     run(`SELECT * FROM covers ${only('WHERE user_id IN (SELECT value FROM json_each(?1))')} ORDER BY date_from DESC`),
     run(`SELECT a.*, c.name company FROM audit a LEFT JOIN companies c ON c.id=a.company_id ${only('WHERE a.user_id IN (SELECT value FROM json_each(?1))')} ORDER BY a.id DESC LIMIT 150`),
     run(`SELECT h.*, c.name company FROM handovers h JOIN companies c ON c.id=h.company_id ${only('WHERE h.from_id IN (SELECT value FROM json_each(?1)) OR h.to_id IN (SELECT value FROM json_each(?1))')} ORDER BY h.created_at DESC LIMIT 50`),
     run(`SELECT owner_id, COUNT(*) n, group_concat(id) ids FROM companies WHERE archived=0 ${only('AND owner_id IN (SELECT value FROM json_each(?1))')} GROUP BY owner_id`),
     team ? [] : all(db.prepare('SELECT id, name, region, size_month FROM companies WHERE archived=0 AND owner_id IS NULL ORDER BY size_month DESC')),
+    run(`SELECT user_id, set_at FROM passwords ${only('WHERE user_id IN (SELECT value FROM json_each(?1))')}`),
   ]);
   audit.forEach((x) => (x.changes = JSON.parse(x.changes)));
   const segments = team ? null : await all(db.prepare(`SELECT ${SEGMENT} id, COUNT(*) n, SUM(c.size_month IS NULL) manual FROM companies c WHERE c.archived=0 GROUP BY 1`));
-  return { covers, audit, handovers, load, unassigned, segments };
+  return { covers, audit, handovers, load, unassigned, passwords, segments };
 }
 
 // Nová firma: nejdřív kontrola, zda ji už nemáme. again = znovu načíst údaje firmy, kterou máme.

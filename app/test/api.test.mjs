@@ -6,6 +6,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { weekly } from '../public/js/recurrence.js';
+import { pbkdf2Sync } from 'node:crypto';
+import { hashPassword } from '../src/password.js';
 import { addDays, today, now } from '../src/lib.js';
 
 const cwd = new URL('..', import.meta.url).pathname.replaceAll('%20', ' '), dir = mkdtempSync(join(tmpdir(), 'crm-test-')), port = 8797, bin = join(cwd, 'node_modules/.bin/wrangler');
@@ -225,6 +227,17 @@ test('Správa: správce všechny, vedoucí jen své lidi a jejich podřízené',
   // přehled správy ukazuje vedoucímu jen jeho lidi
   const load = (await ok('admin', { me: 'kral' })).load.map((l) => l.owner_id); assert.ok(load.includes('novakova') && !load.includes(other) && !load.includes(null));
   assert.equal((await ok('meta', { me: 'kral' })).admin, false); assert.equal((await ok('meta', { me: 'riha' })).admin, true);
+});
+
+test('hesla: jen pro lidi pod sebou, ukládá se otisk a nikde se nevrací', async () => {
+  const set = (me, id, password) => call('password/' + id, { me, body: { password } }), good = 'dlouhe-heslo-1', other = (await ok('meta', { me: 'riha' })).users.find((u) => u.role === 'obchodnik' && u.manager_id !== 'kral').id;
+  for (const id of ['novakova', other, 'kral']) assert.equal((await set('novakova', id, good)).status, 403); for (const id of [other, 'kral', 'dvorakova', 'riha']) assert.equal((await set('kral', id, good)).status, 403, id);
+  assert.equal((await set('kral', 'novakova', 'kratke')).status, 400); assert.equal((await set('kral', 'novakova', 123)).status, 400); assert.equal((await set('kral', 'novakova', good)).status, 200); assert.equal((await set('dvorakova', 'novakova', good)).status, 200); assert.equal((await set('riha', 'neni', good)).status, 404); assert.equal((await set('riha', 'dvorakova', good)).status, 200);
+  const a = await ok('admin', { me: 'kral' }), all = JSON.stringify([a, await ok('admin', { me: 'riha' }), await ok('meta', { me: 'riha' })]); assert.deepEqual(a.passwords.map((x) => x.user_id), ['novakova']); assert.ok(!all.includes(good) && !all.includes('"hash"') && !all.includes('"salt"')); assert.ok(a.audit.some((x) => x.changes.heslo && x.entity_id === 'novakova'));
+  // otisk odpovídá běžnému PBKDF2 a pro stejné heslo je pokaždé jiný
+  const x = await hashPassword('Žluťoučký kůň'), y = await hashPassword('Žluťoučký kůň'); assert.notEqual(x.hash, y.hash); assert.equal(x.hash, pbkdf2Sync('Žluťoučký kůň', Buffer.from(x.salt, 'hex'), x.iterations, 32, 'sha256').toString('hex'));
+  // e-mail a telefon kolegy vidí jen jeho nadřízení
+  await ok('e/users/novakova', { me: 'kral', method: 'PATCH', body: { email: 'n@example.com' } }); const mail = async (me) => (await ok('meta', { me })).users.find((u) => u.id === 'novakova').email; assert.equal(await mail('kral'), 'n@example.com'); assert.equal(await mail('novakova'), 'n@example.com'); assert.equal(await mail(other), undefined);
 });
 
 test('přepis řeči odmítne prázdnou a příliš dlouhou nahrávku', async () => {
