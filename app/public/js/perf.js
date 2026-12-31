@@ -37,10 +37,7 @@ export function usualDiscount(rows) {
   const mx = p.reduce((s, [x]) => s + x, 0) / n, my = p.reduce((s, [, y]) => s + y, 0) / n, sxx = p.reduce((s, [x]) => s + (x - mx) ** 2, 0); if (sxx < 0.01) return null;
   const k = p.reduce((s, [x, y]) => s + (x - mx) * (y - my), 0) / sxx; return (ours) => Math.max(0, Math.min(100, my + k * (Math.log10(ours) - mx)));
 }
-/** Ziskovost: druhy zásilek mají podíl na objemu, cenu a náklad. Počty vycházejí z objemu, takže vždy sedí na Zásilky/m. */
-export function profitOf(mix, volume) {
-  const rows = mix.map((r) => { const count = ((volume ?? 0) * r.share) / 100, full = r.price != null && r.cost != null; return { ...r, count, revenue: full ? count * r.price : null, costs: full ? count * r.cost : null, profit: full ? count * (r.price - r.cost) : null }; });
-  const add = (k) => rows.reduce((s, r) => s + (r[k] ?? 0), 0), profit = add('profit'), revenue = add('revenue'), priced = rows.filter((r) => r.profit != null).reduce((s, r) => s + r.count, 0);
-  rows.forEach((r) => (r.part = r.profit != null && profit > 0 ? r.profit / profit : null));
-  return { rows, volume, share: Math.round(add('share') * 100) / 100, count: add('count'), revenue, costs: add('costs'), profit, margin: revenue > 0 ? profit / revenue : null, each: priced > 0 ? profit / priced : null, unpriced: rows.filter((r) => r.profit == null).length };
-}
+/** Hmotnosti v ceníku a podílech firmy: id je zároveň řádek ceníku i sloupec firmy. */
+export const BANDS = [['share_1', '0–1 kg'], ['share_2', '1–2 kg'], ['share_5', '2–5 kg'], ['share_10', '5–10 kg'], ['share_20', '10–20 kg'], ['share_30', '20–30 kg']];
+/** Ziskovost za víc firem: marže je celkový zisk děleno celkové tržby. */
+export function sumProfit(list) { const known = list.filter((p) => p.total != null), add = (k) => known.reduce((n, p) => n + p[k], 0), revenue = add('revenue'); return { total: known.length ? add('total') : null, margin: revenue > 0 ? add('total') / revenue : null }; }

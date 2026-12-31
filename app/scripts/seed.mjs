@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { addDays, today, fold } from '../src/lib.js';
 import { weekly, monthly } from '../public/js/recurrence.js';
 import { demoMonthly } from './demo-monthly.mjs';
-import { demoMix } from './demo-mix.mjs';
+import { demoPrices } from './demo-prices.mjs';
 import { demoChecks, RIVALS } from './demo-checkout.mjs';
 
 let s = 20261229;
@@ -103,7 +103,7 @@ names.forEach(([name, industry, owner, status], i) => {
   }
 });
 put('covers', { id: 'z0001', user_id: 'svoboda', cover_id: 'novakova', date_from: D(-1), date_to: D(6), note: 'Dovolená' }, 'kral', D(-7));
-out.push(...demoMonthly(day), ...demoMix(day));
+out.push(...demoMonthly(day), ...demoPrices());
 // Naše zásilky/m podle posledního měsíce, stejně jako při zavedení sloupce.
 out.push(readFileSync(new URL('../migrations/0017_nase_zasilky.sql', import.meta.url), 'utf8').match(/^UPDATE companies[^;]*;/m)[0]);
 writeFileSync(new URL('../.seed.sql', import.meta.url), out.join('\n') + '\n');

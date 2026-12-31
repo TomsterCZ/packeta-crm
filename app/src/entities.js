@@ -112,7 +112,6 @@ function friendly(e) {
   if (e instanceof HttpError) throw e;
   const m = String(e?.message);
   if (m.includes('UNIQUE') && m.includes('yearly')) bad('Údaje za tento rok už existují. Upravte je.', { field: 'year' });
-  if (m.includes('UNIQUE') && m.includes('mix')) bad('Tento druh zásilek už firma má. Upravte ho.', { field: 'kind' });
   if (m.includes('UNIQUE') && m.includes('monthly')) bad('Tento měsíc už je zadaný. Upravte ho.', { field: 'month' });
   if (m.includes('UNIQUE') && m.includes('companies')) throw new HttpError(409, 'Firma s tímto IČO už v aplikaci existuje.');
   if (m.includes('FOREIGN KEY')) throw new HttpError(409, 'Záznam nelze smazat, protože na něj navazují další údaje.');

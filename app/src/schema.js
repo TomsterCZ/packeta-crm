@@ -1,4 +1,5 @@
 // Jediný popis evidovaných údajů. Používá ho server (validace) i prohlížeč (formuláře).
+import { BANDS } from '../public/js/perf.js';
 export const ENUMS = {
   role: { obchodnik: 'Obchodník', vedouci: 'Manažer', spravce: 'Admin', vedeni: 'CSO', podpora: 'Podpora' },
   status: { potencialni: 'Potenciální', jednani: 'V jednání', zakaznik: 'Zákazník', byvaly: 'Bývalý', odmitnuto: 'Odmítnuto' },
@@ -37,7 +38,7 @@ export const ENTITIES = {
     status: en('Stav spolupráce', 'status', { ...R, default: 'potencialni' }),
     owner_id: user('Odpovědný obchodník', { createOnly: true }),
     industry: t('Odvětví', { suggest: 'industry' }), ours_month: int('Naše zásilky/m'), size_month: int('Všechny zásilky/m (odhad)'), size_certainty: en('Jistota odhadu', 'certainty'), segment_id: f('segment')('Segment (bez počtu našich zásilek)'), segment_guess: bool('Segment je jen odhad'), region: t('Region', { suggest: 'region' }),
-    address: t('Sídlo'), legal_form: t('Právní forma'), founded: date('Datum vzniku'), capital: int('Základní kapitál (Kč)'), file_number: t('Spisová značka'), web: t('Web'), discount: num('Sleva (%)', { max: 100 }), rating: en('Hodnocení', 'rating'),
+    address: t('Sídlo'), legal_form: t('Právní forma'), founded: date('Datum vzniku'), capital: int('Základní kapitál (Kč)'), file_number: t('Spisová značka'), web: t('Web'), discount: num('Sleva (%)', { max: 100 }), ...Object.fromEntries(BANDS.map(([id, name]) => [id, num(`Podíl ${name} (%)`, { max: 100 })])), rating: en('Hodnocení', 'rating'),
     important: area('Důležité vědět'), services_note: area('Parametry služby'), destinations_note: area('Hlavní destinace a zvláštnosti zásilek'),
     status_note: area('Poznámka ke stavu (např. důvod odmítnutí)'), return_date: date('Kdy se k firmě vrátit'),
     archived: bool('Archivovaná', { hidden: true }),
@@ -58,9 +59,7 @@ export const ENTITIES = {
     month: f('month')('Měsíc', { ...R, fixed: true }), target: int('Zásilky/m - cíl'), actual: int('Zásilky/m - fakt'),
     actual_date: date('Fakt je ke dni'), note: area('Poznámka'),
   } },
-  mix: { label: 'Druh zásilek', canDelete: true, fields: { ...company,
-    kind: t('Druh zásilek', { ...R, suggest: 'kinds' }), share: num('Podíl zásilek (%)', { ...R, max: 100 }), price: num('Cena za zásilku (Kč)'), cost: num('Náklad na zásilku (Kč)'), note: area('Poznámka'),
-  } },
+  pricelist: { label: 'Ceník', fields: { price: num('Cena při 100 % (Kč)'), cost: num('Náklad (Kč)') } },
   yearly: { label: 'Údaje za rok', canDelete: true, fields: { ...company,
     year: int('Rok', { ...R, min: 2000, max: 2100 }), turnover: int('Obrat firmy (Kč)'),
     total_parcels: int('Zásilky zákazníka celkem'), total_source: en('Odkud celkový počet známe', 'total_source'), our_parcels: int('Z toho vozíme my'),

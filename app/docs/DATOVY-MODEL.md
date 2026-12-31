@@ -10,7 +10,8 @@ Přesná podoba je v `migrations/`, názvy polí v češtině v `src/schema.js`.
 | `sites`, `pickups` | Sklady a pobočky, svozy ke konkrétnímu místu | III.2 |
 | `companies.ours_month` | Obecný počet našich zásilek za měsíc; určuje segment. Do `monthly` nic nezapisuje, cíl nebo fakt posledního měsíce ho přepíše | rozhodnutí 7 |
 | `monthly` | Cíl a skutečnost v zásilkách za měsíc, `actual_date` = ke kterému dni skutečnost platí | rozhodnutí 7 |
-| `mix` | Skladba zásilek: podíl druhu, cena a náklad na zásilku; zisk se jen počítá | rozhodnutí 13 |
+| `pricelist` | Jediný ceník: cena při 100 % a náklad podle hmotnosti, svoz (`pickup`) a poplatek výdejnímu místu (`point`). Jen CSO | rozhodnutí 13 |
+| `companies.share_*` | Podíl zásilek firmy podle hmotnosti v procentech | rozhodnutí 13 |
 | `yearly` | Obrat, zásilky celkem (sdělené / odhad), naše zásilky a průměry za rok | III.2, IV.5 |
 | `carriers` | Konkurenční dopravci u firmy | IV.3 |
 | `agreements` | Dohoda o pravidelných schůzkách; vytváří termíny na 180 dní dopředu | III.4, IV.2 |

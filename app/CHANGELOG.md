@@ -1,5 +1,12 @@
 # Historie verzí
 
+## 0.28.0 – 31. 12. 2026
+
+- Nový Ceník v menu, jen pro CSO: cena a náklad za zásilku podle hmotnosti, svoz a poplatek výdejnímu místu. Ukazuje cenu při 50 % a zisk při 100 % a 50 %.
+- U firmy se zadají podíly zásilek podle hmotnosti. Cena a zisk se počítají z ceníku a slevy firmy, náklady se u firmy neukazují.
+- Ziskovost je vedle odhadu všech zásilek: Zisk/m a Marže v seznamu firem i na kartě firmy.
+- Dřívější ziskovost podle druhů zásilek zmizela, nikdo ji nevyplnil.
+
 ## 0.27.2 – 31. 12. 2026
 
 - Seznam firem se manažerům a adminovi vejde na šířku celý.

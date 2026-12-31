@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { occurrences, parse, rebase, text, monthly } from '../public/js/recurrence.js';
-import { perf, targetFor, yearPerf, sumPerf, profitOf } from '../public/js/perf.js';
+import { perf, targetFor, yearPerf, sumPerf, sumProfit, BANDS } from '../public/js/perf.js';
 import { publicRecord } from '../src/register.js';
 import { share, compareOffers, fold } from '../src/lib.js';
 
@@ -45,10 +45,12 @@ test('objem: převzatý cíl, výhled a souhrn roku', () => {
   assert.equal(s.actual, 460); assert.equal(s.target, 1240); assert.equal(s.value, 460 / 465); assert.equal(perf('2026-11', 0, 5, '2026-11-30').value, null);
 });
 
-test('ziskovost: zisk podle druhu, ztrátový druh a chybějící cena', () => {
-  const r = profitOf([{ share: 60, price: 60, cost: 50 }, { share: 30, price: 50, cost: 60 }, { share: 10, price: 90 }], 1000);
-  assert.equal(r.count, 1000); assert.equal(r.profit, 3000); assert.equal(r.revenue, 51000); assert.equal(r.rows[0].part, 2); assert.equal(r.rows[1].part, -1); assert.equal(r.rows[2].profit, null); assert.equal(r.unpriced, 1); assert.equal(r.share, 100);
-  assert.equal(profitOf([{ share: 100, price: 1, cost: 2 }], 10).rows[0].part, null, 'při celkové ztrátě podíl nedává smysl');
+test('ziskovost: ceník, sleva, podíly hmotností, svoz a poplatek u každé zásilky', async () => {
+  const { profitability } = await import('../src/profit.js'), prices = new Map([['share_1', { price: 100, cost: 20 }], ['share_2', { price: 200, cost: 90 }], ['share_5', { price: 300, cost: null }], ['pickup', { cost: 5 }], ['point', { cost: 15 }]]);
+  const p = profitability(prices, { discount: 50, share_1: 75, share_2: 25, ours: 1000 }); assert.deepEqual([p.rows[0].price, p.rows[0].profit, p.rows[1].profit, p.rows[2].profit], [50, 10, -10, null]); assert.deepEqual([p.share, p.price, p.profit, p.total, p.revenue, p.margin], [100, 62.5, 5, 5000, 62500, 0.08]);
+  assert.equal(profitability(prices, { discount: 50, share_1: 30, share_2: 10, ours: 1000 }).profit, 5, 'neúplné podíly se přepočtou'); assert.equal(profitability(prices, { discount: 50, share_1: 75, share_5: 25, ours: 1 }).total, null, 'chybí náklad');
+  assert.equal(profitability(prices, { discount: null, share_1: 100, ours: 5 }).price, null); assert.equal(profitability(prices, { discount: 0, share_1: 100, ours: null }).total, null); assert.equal(profitability(prices, { discount: 0 }).profit, null); assert.equal(p.rows.length, BANDS.length);
+  assert.deepEqual(sumProfit([{ total: 10, revenue: 100 }, { total: null, revenue: null }, { total: 30, revenue: 100 }]), { total: 40, margin: 0.2 }); assert.deepEqual(sumProfit([]), { total: null, margin: null });
 });
 
 test('rejstřík: jen platné zápisy, bez osobních údajů navíc', () => {

@@ -14,7 +14,7 @@
 10. Karta firmy má záložky Přehled, Objem prodejů, Interakce, Dokumenty, Místa a svozy, E-shopy, Poznámky a Historie. Každá úprava existujícího záznamu se potvrzuje.
 11. Pravidelná schůzka nemá konec, ukončí ji až smazání. Opakování se ukládá jako RRULE, aby šlo později propojit s kalendářem.
 12. Diktování poznámek používá rozpoznávání řeči v prohlížeči. Zvuk zpracuje výrobce prohlížeče (Google, Microsoft, Apple); s ostrými daty je potřeba rozhodnout, zda to stačí, nebo přejít na vlastní přepis.
-13. Ziskovost: ukládá se jen podíl, cena a náklad druhu zásilek. Počty a zisk se počítají ze Zásilky/m fakt (bez faktu z cíle). Skutečné ceny a náklady patří do aplikace až po zavedení přihlášení.
+13. Ziskovost = ceník CSO × sleva firmy × podíly hmotností × Naše zásilky/m; svoz a poplatek výdejnímu místu se odečítají u každé zásilky. Náklady server vydá jen CSO. Dokud není přihlášení, může se na CSO přepnout každý, kdo zná heslo.
 14. Údaje podle IČO jdou ze státního systému ARES, který obsahuje i zápisy obchodního rejstříku. or.justice.cz rozhraní nemá, aplikace na něj jen odkazuje.
 
 ## Převzato z AI specifikací

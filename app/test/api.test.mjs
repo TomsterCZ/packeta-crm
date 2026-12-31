@@ -32,7 +32,7 @@ before(async () => {
 after(() => { try { process.kill(-server.pid); } catch {} rmSync(dir, { recursive: true, force: true }); });
 
 test('všechny přehledy se načtou pro každou roli', async () => {
-  for (const me of ['novakova', 'kral', 'dvorakova', 'dostalova', 'riha']) for (const p of ['meta', 'dashboard', 'companies', 'companies?group=prilezitosti&silent=30', 'activities', `activities?from=${today()}&to=${addDays(today(), 30)}`, 'tasks?status=vse', 'eshops', 'market', 'notifications', ...(me === 'riha' ? ['admin'] : []), 'companies?q=lipa']) await ok(p, { me });
+  for (const me of ['novakova', 'kral', 'dvorakova', 'dostalova', 'riha']) for (const p of ['meta', 'dashboard', 'companies', 'companies?group=prilezitosti&silent=30', 'activities', `activities?from=${today()}&to=${addDays(today(), 30)}`, 'tasks?status=vse', 'eshops', 'market', 'notifications', ...(me === 'riha' ? ['admin'] : []), ...(me === 'dvorakova' ? ['pricelist'] : []), 'companies?q=lipa']) await ok(p, { me });
 });
 test('IČO: druhá firma nevznikne a odkáže na existující (IV.5)', async () => {
   const id = await firm({ ico: '97000001' }), r = await call('e/companies', { body: { ico: '97000001', name: 'Jiný název', status: 'potencialni' } });
@@ -175,10 +175,14 @@ test('svoz má opakování a velikost auta', async () => {
   assert.equal((await call('e/pickups', { body: { ...body, frequency: 'po–pá' } })).status, 400); assert.equal((await call('e/pickups', { body: { ...body, vehicle: 'raketa' } })).status, 400);
 });
 
-test('skladba zásilek: podíl, cena a náklad', async () => {
-  const id = await firm(), put = (o) => call('e/mix', { body: { company_id: id, kind: 'Na adresu', share: '55,5', price: 90, cost: 80, ...o } });
-  assert.equal((await put({})).status, 201); assert.equal((await put({})).status, 400, 'stejný druh jen jednou'); assert.equal((await put({ kind: 'Vratky', share: 101 })).status, 400); assert.equal((await put({ kind: 'Vratky', share: '' })).status, 400);
-  assert.equal((await ok('companies/' + id)).mix[0].share, 55.5);
+test('ceník mění a vidí jen CSO, u firmy je cena a zisk bez nákladů', async () => {
+  for (const me of ['novakova', 'kral', 'riha']) { assert.equal((await call('pricelist', { me })).status, 403); assert.equal((await call('e/pricelist/share_1', { me, method: 'PATCH', body: { price: 1 } })).status, 403); }
+  const cso = 'dvorakova', set = (k, body) => call('e/pricelist/' + k, { me: cso, method: 'PATCH', body }); assert.equal((await ok('meta', { me: cso })).cso, true); assert.equal((await ok('meta')).cso, false);
+  assert.equal((await call('e/pricelist', { me: cso, body: { price: 1 } })).status, 405); assert.equal((await call('e/pricelist/share_1', { me: cso, method: 'DELETE' })).status, 405); assert.equal((await set('share_1', { price: -1 })).status, 400);
+  assert.equal((await set('share_1', { price: '100,5', cost: 20 })).status, 200); assert.equal((await set('pickup', { cost: 5 })).status, 200); assert.equal((await set('point', { cost: 15 })).status, 200);
+  const list = await ok('pricelist', { me: cso }); assert.equal(list.rows.length, 8); assert.equal(list.rows.find((r) => r.id === 'share_1').price, 100.5); assert.ok(list.audit.length >= 3); assert.ok(!(await ok('admin', { me: 'riha' })).audit.some((a) => a.entity === 'pricelist'));
+  const id = await firm({ discount: 0, share_1: 100, ours_month: 10 }), d = await ok('companies/' + id); assert.deepEqual([d.gain.profit, d.gain.total, d.gain.price], [60.5, 605, 100.5]); assert.doesNotMatch(JSON.stringify(d.gain), /cost|naklad/);
+  const c = (await ok('companies?q=' + d.company.ico)).companies[0]; assert.equal(c.gain.total, 605); assert.equal((await call('e/companies/' + id, { method: 'PATCH', body: { share_1: 101 } })).status, 400);
 });
 
 test('preferovaný kontakt je u firmy jen jeden', async () => {

@@ -2,11 +2,11 @@ import { keepKey, h, $, $$, S, api, save, diff, confirmChange, label, person, da
 import * as V from './views.js';
 import * as R from './recurrence.js';
 import './picker.js';
-import { monthEnd } from './perf.js';
+import { monthEnd, BANDS } from './perf.js';
 import { hint } from './voice.js';
 import * as assistant from './assistant.js';
 
-const MENU = [['den', 'Přehled'], ['firmy', 'Firmy'], ['prilezitosti', 'Příležitosti'], ['kalendar', 'Kalendář'], ['jednani', 'Interakce'], ['ukoly', 'Úkoly'], ['smlouvy', 'Smlouvy'], ['trh', 'Výkon'], ['sprava', 'Správa'], ['o-aplikaci', 'O aplikaci']];
+const MENU = [['den', 'Přehled'], ['firmy', 'Firmy'], ['prilezitosti', 'Příležitosti'], ['kalendar', 'Kalendář'], ['jednani', 'Interakce'], ['ukoly', 'Úkoly'], ['smlouvy', 'Smlouvy'], ['trh', 'Výkon'], ['cenik', 'Ceník'], ['sprava', 'Správa'], ['o-aplikaci', 'O aplikaci']];
 const VIEWS = { ...V, 'o-aplikaci': V.oAplikaci }, main = $('#main');
 let turn = 0, lastPath = '';
 const LISTS = ['firmy', 'prilezitosti'];
@@ -32,7 +32,7 @@ async function render() {
   $$('table[data-sort]', main).forEach(sortTable); segFill();
   const box = typing && $('.filters [name=q]', main); if (box) { box.value = text; box.focus({ preventScroll: true }); box.setSelectionRange(caret, caret); }
 }
-const drawMenu = () => { $('#nav').innerHTML = String(h`${MENU.filter(([k]) => k !== 'sprava' || S.meta.manages).map(([k, t]) => h`<a href="#/${k}" data-k="${k}">${t}</a>`)}`); };
+const drawMenu = () => { $('#nav').innerHTML = String(h`${MENU.filter(([k]) => (k !== 'sprava' || S.meta.manages) && (k !== 'cenik' || S.meta.cso)).map(([k, t]) => h`<a href="#/${k}" data-k="${k}">${t}</a>`)}`); };
 /** Kdo nemá tým, zadává úkoly jen sobě. */
 const alone = () => S.meta.team?.length === 0;
 async function loadMeta() { S.meta = await api('meta'); S.me = S.meta.me; $('#who').innerHTML = String(h`${S.meta.users.filter((u) => u.active).map((u) => h`<option value="${u.id}" ${u.id === S.me && 'selected'}>${u.name} – ${S.meta.enums.role[u.role]}</option>`)}`);  drawMenu(); }
@@ -75,7 +75,7 @@ const department = () => (S.meta.users.find((u) => u.id === S.me)?.role === 'pod
 const forCompany = async (x) => { const id = x.company || (await chooseCompany()); return id ? { id, c: await card(id) } : null; };
 const lists = async () => { const f = V.store.facets ?? (await api('companies?scope=moje')); return { region: f.regions, industry: f.industries }; };
 
-function find(entity, id) { const c = V.store.card; if (entity === 'monthly' && id.startsWith('new')) return id === 'new' ? c.current : c.blank[id]; return { users: S.meta.users, covers: V.store.admin?.covers, companies: c && [c.company] }[entity]?.find((r) => r.id === id) ?? c?.[entity]?.find((r) => r.id === id) ?? V.store.tasks?.find((r) => r.id === id) ?? (entity === 'activities' ? V.store.acts?.find((r) => r.id === id) : undefined); }
+function find(entity, id) { const c = V.store.card; if (entity === 'monthly' && id.startsWith('new')) return id === 'new' ? c.current : c.blank[id]; return { pricelist: V.store.prices, users: S.meta.users, covers: V.store.admin?.covers, companies: c && [c.company] }[entity]?.find((r) => r.id === id) ?? c?.[entity]?.find((r) => r.id === id) ?? V.store.tasks?.find((r) => r.id === id) ?? (entity === 'activities' ? V.store.acts?.find((r) => r.id === id) : undefined); }
 /** V seznamu interakcí karta firmy načtená není, formulář z ní ale bere osoby a celý záznam. */
 const needCard = async (x) => { if (x.company && V.store.card?.company.id !== x.company) V.store.card = await card(x.company); };
 /* Řazení tabulek klepnutím na záhlaví; volba zůstává i po uložení změny. Prázdné hodnoty jsou vždy na konci. */
@@ -107,7 +107,7 @@ async function commitLive(box, el) {
     // Nový fakt platí ke dnešku, u uzavřeného měsíce k jeho poslednímu dni.
     const today = S.meta.today; if (entity === 'monthly' && k === 'actual' && body.actual) { const to = row.month === today.slice(0, 7) ? today : monthEnd(row.month); if (row.actual_date !== to) { body.actual_date = to; rows.push(['Fakt je ke dni', date(row.actual_date) || '–', date(to)]); } }
     if (k === 'first_date') { const v = R.rebase(row.frequency, row.first_date, body.first_date); if (v !== row.frequency) { body.frequency = v; rows.push(['Opakování', R.text(row.frequency), R.text(v)]); } }
-    if (!(await confirmChange(rows, (k !== 'name' && row.name) || (k !== 'title' && row.title) || (entity === 'mix' && k !== 'kind' && row.kind) || (entity === 'monthly' && `${V.store.card.company.name}, ${+row.month.slice(5)}/${row.month.slice(0, 4)}`) || null))) return undo();
+    if (!(await confirmChange(rows, (k !== 'name' && row.name) || (k !== 'title' && row.title) || (entity === 'monthly' && `${V.store.card.company.name}, ${+row.month.slice(5)}/${row.month.slice(0, 4)}`) || null))) return undo();
     const at = `[data-live=${entity}][data-id="${id}"][data-k=${k}]`, nth = $$(at, main).indexOf(box);
     let to = at; if (id.startsWith('new')) to = at.replace(id, (await save(entity, null, { company_id: row.company_id, month: row.month, ...body })).id); else await save(entity, id, { ...body, version: row.version });
     toast('Uloženo.'); await render(); $(':is(input,select,textarea)', $$(to, main)[nth] ?? $(to, main) ?? document.createElement('i'))?.focus({ preventScroll: true });
@@ -160,6 +160,7 @@ const ACTS = {
   async size(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: všechny zásilky/m (odhad)`, row: c, only: ['size_month', 'size_certainty'], after: render }); },
   /** Segment plyne z počtu našich zásilek. Ručně se vybírá, jen dokud počet chybí. */
   segment(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: segment`, row: c, only: ['ours_month', ...(c.ours == null ? ['segment_id'] : [])], after: render }); },
+  shares() { const c = V.store.card.company; openForm('companies', { title: `${c.name}: podíly podle hmotnosti`, row: c, only: BANDS.map(([k]) => k), after: render }); },
   discount(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: sleva`, row: c, only: ['discount'], after: render }); },
   password(x) {
     const make = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint32Array(16)); return [...r].map((n, i) => (i && i % 4 === 0 ? '-' : '') + A[n % A.length]).join(''); };
@@ -257,7 +258,7 @@ const ACTS = {
   async note(x) { const f = await forCompany(x); if (f) { const d = openForm('notes', { title: `Poznámka: ${f.c.company.name}`, fixed: { company_id: f.id, activity_id: x.activity ?? null }, files: true, after: render }), t = $('[name=text]', d); t.rows = 7; } },
   async point(x) { openForm('points', { fixed: { company_id: x.company, activity_id: x.activity }, after: render }); },
   async add(x) {
-    const fixed = x.company ? { company_id: x.company } : {}, ctx = { ...V.store.card, documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva'), kinds: ['Výdejní místo / box', 'Na adresu', 'Zahraničí', 'Vratky', 'Nadrozměrné'].filter((k) => !V.store.card?.mix.some((m) => m.kind === k)), carrier: [...new Set(V.store.card?.observations.flatMap((o) => o.offers.map((f) => f.carrier)) ?? [])] };
+    const fixed = x.company ? { company_id: x.company } : {}, ctx = { ...V.store.card, documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva').filter((k) => !V.store.card?.mix.some((m) => m.kind === k)), carrier: [...new Set(V.store.card?.observations.flatMap((o) => o.offers.map((f) => f.carrier)) ?? [])] };
     openForm(x.entity, { fixed, ctx, files: x.entity === 'documents', init: { year: +S.meta.today.slice(0, 4), month: S.meta.today.slice(0, 7), actual_date: S.meta.today, first_date: addDays(S.meta.today, 7), frequency: x.entity === 'pickups' ? 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR' : R.weekly(addDays(S.meta.today, 7)), valid_from: S.meta.today, lead_id: S.me, manager_id: S.meta.team ? S.me : null, date_from: S.meta.today, site_id: ctx.sites?.length === 1 ? ctx.sites[0].id : null, name: x.entity === 'eshops' ? ctx.company?.name : null, url: x.entity === 'eshops' ? ctx.company?.web : null }, after: refresh });
   },
   /** Nová nebo navazující smlouva přímo z přehledu smluv. */

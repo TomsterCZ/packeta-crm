@@ -1,12 +1,13 @@
 import { Buffer } from 'node:buffer';
 import { ENTITIES, ENUMS } from './schema.js';
 import { aiLimit, HttpError, bad, id, utc, now, today, addDays, fold, share, compareOffers } from './lib.js';
-import { currentPerf, lastPerf, monthPerf, sumPerf, monthTotal, marketShare, sumShare } from '../public/js/perf.js';
+import { currentPerf, lastPerf, monthPerf, sumPerf, monthTotal, marketShare, sumShare, BANDS } from '../public/js/perf.js';
 import { contractState } from '../public/js/contracts.js';
 import { register } from './register.js';
 import { assist, matchPerson } from './assistant.js';
 import { aboutFirm, acrossFirms, ABOUT } from './answers.js';
 import { aliasKey, resolve, shortName } from './names.js';
+import { profitability, readPrices } from './profit.js';
 import { fileKey, guard, unlock } from './gate.js';
 import { hashPassword, MIN, MAX } from './password.js';
 import { create, update, remove, topUp, auditStmt, notifyStmt } from './entities.js';
@@ -62,8 +63,10 @@ async function api(req, db, url, env) {
     if (r === 'password' && team && !team.has(a)) throw new HttpError(403, 'Heslo můžete nastavit jen svým lidem a jejich podřízeným.');
   }
 
+  // Ceník s náklady vidí a mění jen CSO.
+  const cso = me.role === 'vedeni', onlyCso = () => { if (!cso) throw new HttpError(403, 'Ceník spravuje jen CSO.'); };
   if (m === 'GET') {
-    if (r === 'meta') return json({ entities: ENTITIES, enums: ENUMS, users: users.map(({ email, phone, ...u }) => (admins || u.id === me.id || team?.has(u.id) ? { ...u, email, phone } : u)), segments: await segmentList(db), admin: admins, manages, team: team && [...team], me: me.id, today: today(), fileKey: fileKey(env) });
+    if (r === 'meta') return json({ entities: ENTITIES, enums: ENUMS, users: users.map(({ email, phone, ...u }) => (admins || u.id === me.id || team?.has(u.id) ? { ...u, email, phone } : u)), segments: await segmentList(db), admin: admins, manages, cso, team: team && [...team], me: me.id, today: today(), fileKey: fileKey(env) });
     if (r === 'companies' && a) { await mayOpen(db, users, me, a); return json(await companyCard(db, a)); }
     if (r === 'companies') return json(await companyList(db, users, me, q));
     if (r === 'dashboard') return json(await dashboard(db, users, me, q));
@@ -75,10 +78,12 @@ async function api(req, db, url, env) {
     if (r === 'market') return json(await market(db, users, me, q));
     if (r === 'notifications') return json(await notifications(db, me));
     if (r === 'admin') return json(await admin(db, me, team));
+    if (r === 'pricelist') { onlyCso(); return json({ rows: [...(await readPrices(db)).values()], audit: (await all(db.prepare("SELECT * FROM audit WHERE entity='pricelist' ORDER BY id DESC LIMIT 100"))).map((x) => ({ ...x, changes: JSON.parse(x.changes) })) }); }
     if (r === 'ares') return json(await ares(db, a, q.get('znovu')));
     if (r === 'files' && a) return getFile(db, a, q.get('nahled'));
   }
   if (r === 'e' && Object.hasOwn(ENTITIES, a ?? '')) {
+    if (a === 'pricelist') { onlyCso(); if (m !== 'PATCH') throw new HttpError(405, 'Řádky ceníku jsou pevné, mění se jen čísla.'); }
     const body = m === 'POST' || m === 'PATCH' ? await readJson(req) : null;
     if (a === 'tasks' && body?.assignee_id && team && body.assignee_id !== me.id && !team.has(body.assignee_id)) {
       // Úkol, který už někdo má, jde upravit; jen ho nejde dát někomu mimo svůj tým.
@@ -228,7 +233,7 @@ async function saveSegments(db, me, body) {
 const OURS = 'NULLIF(c.ours_month, 0)';
 /** Segment podle našich zásilek; dokud pro firmu nic nevozíme, platí ručně zvolený. */
 const SEGMENT = `(CASE WHEN ${OURS} IS NULL THEN c.segment_id ELSE (SELECT s.id FROM segments s WHERE s.min<=${OURS} ORDER BY s.min DESC LIMIT 1) END)`;
-const LIST = `SELECT ${SEGMENT} segment, c.segment_id, ${OURS} ours, (${OURS} IS NULL AND c.segment_id IS NOT NULL AND c.segment_guess) segment_guess, c.size_certainty, c.ours_month, c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.discount, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
+const LIST = `SELECT ${SEGMENT} segment, c.segment_id, ${OURS} ours, (${OURS} IS NULL AND c.segment_id IS NOT NULL AND c.segment_guess) segment_guess, c.size_certainty, c.ours_month, ${BANDS.map(([k]) => 'c.' + k)}, c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.discount, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
   (SELECT MAX(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='probehlo' AND x.reached=1) last_contact,
   (SELECT MIN(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='planovano' AND x.starts_at>=?) next_meeting,
   (SELECT MIN(due_date) FROM tasks x WHERE x.company_id=c.id AND x.status='otevreny') next_task,
@@ -255,7 +260,7 @@ async function companyList(db, users, me, q) {
   if (q.get('owner') === 'nikdo') where.push('c.owner_id IS NULL'); else if (q.get('owner')) { where.push('c.owner_id=?'); args.push(q.get('owner')); }
   if (q.get('group') === 'prilezitosti') where.push("c.status<>'zakaznik'");
   const sub = `company_id IN (SELECT c.id FROM companies c WHERE ${where.join(' AND ')})`, subArgs = args.slice(2);
-  let [rows, people, months, tasks, facets, recent] = await Promise.all([
+  let [rows, people, months, tasks, facets, recent, prices] = await Promise.all([
     all(db.prepare(`${LIST} WHERE ${where.join(' AND ')} ORDER BY c.name COLLATE NOCASE LIMIT 2000`).bind(...args)),
     all(db.prepare(`SELECT p.id, p.company_id, p.name, p.position, p.do_not_contact, ${PHONE} phone FROM contacts p WHERE p.former=0 AND p.${sub} ORDER BY p.is_main DESC, p.name`).bind(...subArgs)),
     all(db.prepare(`SELECT * FROM monthly WHERE month<=? AND ${sub}`).bind(today().slice(0, 7), ...subArgs)),
@@ -263,12 +268,13 @@ async function companyList(db, users, me, q) {
     all(db.prepare('SELECT DISTINCT region, industry FROM companies')),
     // SQLite u MAX vrátí ostatní sloupce ze stejného, tedy nejnovějšího řádku.
     all(db.prepare(`SELECT id, company_id, type, topic, outcome, lead_id, MAX(starts_at) starts_at, (SELECT group_concat(p.name, ', ') FROM activity_contacts j JOIN contacts p ON p.id=j.contact_id WHERE j.activity_id=activities.id) people FROM activities WHERE status='probehlo' AND reached=1 AND ${sub} GROUP BY company_id`).bind(...subArgs)),
+    readPrices(db),
   ]);
   const silent = Number(q.get('silent'));
   if (silent) { const limit = addDays(today(), -silent); rows = rows.filter((c) => !c.last_contact || c.last_contact.slice(0, 10) < limit); }
   const [byP, byM, byT] = [people, months, tasks].map((x) => Map.groupBy(x, (r) => r.company_id));
   const byA = new Map(recent.map((a) => [a.company_id, a]));
-  rows.forEach((c) => { c.recent = byA.get(c.id) ?? null; c.contact = byP.get(c.id)?.[0] ?? null; c.person = (byP.get(c.id) ?? []).some((x) => !/\b(linka|podpora|recepce|infolinka)\b/.test(fold(x.name))); /* obecná linka není osoba */ c.perf = currentPerf(byM.get(c.id) ?? [], today()); c.last = lastPerf(byM.get(c.id) ?? [], today()); c.market = marketShare(byM.get(c.id) ?? [], today(), c.size_month, c.ours); c.tasks = byT.get(c.id) ?? []; });
+  rows.forEach((c) => { c.recent = byA.get(c.id) ?? null; c.contact = byP.get(c.id)?.[0] ?? null; c.person = (byP.get(c.id) ?? []).some((x) => !/\b(linka|podpora|recepce|infolinka)\b/.test(fold(x.name))); /* obecná linka není osoba */ c.perf = currentPerf(byM.get(c.id) ?? [], today()); c.last = lastPerf(byM.get(c.id) ?? [], today()); c.market = marketShare(byM.get(c.id) ?? [], today(), c.size_month, c.ours); c.tasks = byT.get(c.id) ?? []; const { rows: _, ...gain } = profitability(prices, c); c.gain = gain; });
   const gap = Object.hasOwn(GAPS, q.get('chybi') ?? '') && GAPS[q.get('chybi')]; if (q.get('chybi') === 'smlouva') await withContract(db, rows); if (gap) rows = rows.filter((c) => gap[0](c) && !gap[1](c));
   const uniq = (k) => [...new Set(facets.map((x) => x[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'cs'));
   return { scope, companies: rows, regions: uniq('region'), industries: uniq('industry') };
@@ -285,8 +291,8 @@ async function companyCard(db, cid) {
   if (!c) throw new HttpError(404, 'Firma neexistuje.');
   delete c.search;
   const by = (table, order) => db.prepare(`SELECT * FROM ${table} WHERE company_id=? ORDER BY ${order}`).bind(cid);
-  const names = ['contacts', 'sites', 'pickups', 'yearly', 'carriers', 'agreements', 'activities', 'points', 'tasks', 'notes', 'documents', 'eshops', 'files', 'handovers', 'audit', 'observations', 'monthly', 'mix'];
-  const order = ['former, is_main DESC, name', 'name', 'frequency', 'year DESC', 'parcels DESC', 'first_date', 'starts_at DESC', 'created_at, rowid', "status='otevreny' DESC, due_date", 'created_at DESC', 'valid_from DESC', 'name', 'created_at', 'created_at DESC', 'id DESC LIMIT 200', 'observed_at DESC', 'month DESC', 'share DESC, kind'];
+  const names = ['contacts', 'sites', 'pickups', 'yearly', 'carriers', 'agreements', 'activities', 'points', 'tasks', 'notes', 'documents', 'eshops', 'files', 'handovers', 'audit', 'observations', 'monthly'];
+  const order = ['former, is_main DESC, name', 'name', 'frequency', 'year DESC', 'parcels DESC', 'first_date', 'starts_at DESC', 'created_at, rowid', "status='otevreny' DESC, due_date", 'created_at DESC', 'valid_from DESC', 'name', 'created_at', 'created_at DESC', 'id DESC LIMIT 200', 'observed_at DESC', 'month DESC'];
   const res = await db.batch([...names.map((n, i) => by(n, order[i])), db.prepare('SELECT h.* FROM contact_channels h JOIN contacts c ON c.id=h.contact_id WHERE c.company_id=? ORDER BY h.kind, h.position').bind(cid)]);
   const out = { company: c };
   names.forEach((n, i) => (out[n] = res[i].results));
@@ -297,6 +303,7 @@ async function companyCard(db, cid) {
   const facets = await all(db.prepare('SELECT DISTINCT region, industry FROM companies'));
   out.facets = Object.fromEntries(['region', 'industry'].map((k) => [k, [...new Set(facets.map((x) => x[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'cs'))]));
   out.perf = currentPerf(out.monthly, today()); out.last = lastPerf(out.monthly, today()); out.market = marketShare(out.monthly, today(), c.size_month, c.ours);
+  out.gain = profitability(await readPrices(db), c);
   out.monthly.forEach((x) => (x.perf = (({ row, ...p }) => p)(monthPerf(out.monthly, x.month))));
   out.audit.forEach((x) => (x.changes = JSON.parse(x.changes)));
   await withContacts(db, 'activity_contacts', 'activity_id', out.activities);
@@ -516,7 +523,7 @@ async function admin(db, me, team) {
   const T = team && JSON.stringify([me.id, ...team]), only = (sql) => (team ? sql : ''), run = (sql) => all(team ? db.prepare(sql).bind(T) : db.prepare(sql));
   const [covers, audit, handovers, load, unassigned, passwords] = await Promise.all([
     run(`SELECT * FROM covers ${only('WHERE user_id IN (SELECT value FROM json_each(?1))')} ORDER BY date_from DESC`),
-    run(`SELECT a.*, c.name company FROM audit a LEFT JOIN companies c ON c.id=a.company_id ${only('WHERE a.user_id IN (SELECT value FROM json_each(?1))')} ORDER BY a.id DESC LIMIT 150`),
+    run(`SELECT a.*, c.name company FROM audit a LEFT JOIN companies c ON c.id=a.company_id WHERE a.entity<>'pricelist' ${only('AND a.user_id IN (SELECT value FROM json_each(?1))')} ORDER BY a.id DESC LIMIT 150`),
     run(`SELECT h.*, c.name company FROM handovers h JOIN companies c ON c.id=h.company_id ${only('WHERE h.from_id IN (SELECT value FROM json_each(?1)) OR h.to_id IN (SELECT value FROM json_each(?1))')} ORDER BY h.created_at DESC LIMIT 50`),
     run(`SELECT owner_id, COUNT(*) n, group_concat(id) ids FROM companies WHERE archived=0 ${only('AND owner_id IN (SELECT value FROM json_each(?1))')} GROUP BY owner_id`),
     team ? [] : all(db.prepare('SELECT id, name, region, size_month FROM companies WHERE archived=0 AND owner_id IS NULL ORDER BY size_month DESC')),
