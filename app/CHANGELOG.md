@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.27.2 – 31. 12. 2026
+
+- Seznam firem se manažerům a adminovi vejde na šířku celý.
+
 ## 0.27.1 – 31. 12. 2026
 
 - Seznam firem: sleva v řádku Celkem je průměr vážený našimi zásilkami za měsíc. Jistota odhadu se ukáže až po najetí na číslo, řádky jsou nižší. Pod názvem firmy je jen odvětví, záhlaví sloupců je na jednom řádku.
