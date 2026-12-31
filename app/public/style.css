@@ -156,10 +156,11 @@ a.seen{color:inherit;text-decoration:underline dotted #a49a8e;text-underline-off
 .dot{position:absolute;width:12px;height:12px;margin:0 0 -6px -6px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 2px var(--card);z-index:1}.dot::before{content:'';position:absolute;inset:-6px;border-radius:50%}.dot:hover,.dot:focus-visible{transform:scale(1.35);z-index:2}.dot span{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:12.5px;color:var(--ink);white-space:nowrap;pointer-events:none}.dot.left span{left:auto;right:16px}.small-plot .area{height:92px;margin:10px 4px 10px 40px}.small-plot .dot{width:9px;height:9px;margin:0 0 -4.5px -4.5px}.v-slevy td:last-child{width:62%}
 [data-sort=firmy] :is(td,th).num{padding-left:2px}[data-sort=firmy] .grp td.ours,[data-sort=firmy] .grp td.whole{padding-left:6px!important}[data-sort=firmy] td.wide{min-width:150px}
 body.locked{background:#fff}body.locked>:not(#gate),#gate[hidden]{display:none}
-#gate{min-height:100dvh;display:grid;align-content:center;justify-content:center;grid-template-columns:min(280px,calc(100vw - 48px));padding-bottom:12vh}
-#gate .trolley{display:block;width:100%;height:auto;pointer-events:none}
+#gate{min-height:100dvh;display:grid;align-content:center;justify-content:center;grid-template-columns:min(280px,calc(100vw - 48px));padding-bottom:3dvh}
+#gate .trolley{display:block;width:100%;height:auto;margin-bottom:-0.7px;pointer-events:none}
 #gate input{width:100%;min-width:0;padding:10px 12px;text-align:center;font-size:16px}
 #gate input:focus-visible{outline:2px solid var(--bright);outline-offset:-2px}
 #gate p{margin:6px 0;min-height:1.45em;text-align:center;color:var(--red);font-size:14px}
+#gate p:empty{min-height:0;margin:8px 0}
 #gate span{aspect-ratio:1800/344;background:url(/logo-tmave.svg) center/contain no-repeat}
 @media(prefers-reduced-motion:reduce){#gate .trolley{visibility:hidden}}
