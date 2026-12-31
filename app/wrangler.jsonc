@@ -13,5 +13,7 @@
   ],
   // Přepis řeči (Workers AI), v bezplatném tarifu zhruba 200 minut denně.
   "ai": { "binding": "AI" },
+  // Společné heslo: tajné proměnné SITE_PASSWORD, GATE_KEY a DEFAULT_USER (výchozí uživatel). Nejvýš 10 pokusů za minutu.
+  "ratelimits": [{ "name": "GATE_LIMIT", "namespace_id": "1401", "simple": { "limit": 10, "period": 60 } }],
   "observability": { "enabled": true }
 }

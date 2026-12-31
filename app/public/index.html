@@ -7,7 +7,12 @@
 <title>nice2meet.you — B2B CRM</title>
 <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="locked">
+<form id="gate" hidden>
+  <span role="img" aria-label="nice2meet.you"></span>
+  <label>Zadejte heslo<input type="password" name="password" autocomplete="current-password" required></label>
+  <p role="alert"></p>
+</form>
 <aside id="side">
   <a class="logo" href="#/den"><span role="img" aria-label="nice2meet.you"></span></a>
   <button id="burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button>

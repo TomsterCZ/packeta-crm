@@ -355,6 +355,20 @@ let st; $('#q').addEventListener('input', () => { clearTimeout(st); st = setTime
 $('#search').addEventListener('submit', (e) => { e.preventDefault(); const c = V.store.companies; if (LISTS.includes(route().path) && c?.length === 1 && route().params.q === $('#q').value.trim()) { $('#q').blur(); location.hash = '#/firma/' + c[0].id; } });
 $('#burger').addEventListener('click', (e) => e.currentTarget.setAttribute('aria-expanded', String($('#side').classList.toggle('open'))));
 $('#who').addEventListener('change', (e) => { S.me = e.target.value; assistant.reset(); localStorage.setItem('crm-kdo', S.me); toast(`Pracujete jako ${person(S.me)}.`); render(); });
+
+/** Vstupní obrazovka. Po zadání hesla se začíná jako výchozí uživatel. */
+const gate = () => new Promise((done) => {
+  const f = $('#gate'), i = f.password, err = $('p', f); let busy; f.hidden = false; i.focus();
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (busy) return; busy = true; err.textContent = '';
+    try {
+      const { key } = await api('unlock', { body: { password: i.value } });
+      S.key = key; S.me = null; localStorage.setItem('crm-vstup', key); localStorage.removeItem('crm-kdo'); f.remove(); done();
+    } catch (x) { err.textContent = x.message; i.select(); } finally { busy = false; }
+  });
+});
+if (!S.key) await gate();
+document.body.classList.remove('locked');
 addEventListener('hashchange', render);
 
 

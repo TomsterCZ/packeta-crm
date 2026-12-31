@@ -1,4 +1,4 @@
-// Zkouška asistenta na skutečném modelu: node scripts/asistent-vety.mjs [adresa] [uživatel]. Nic neukládá.
+// Zkouška asistenta na skutečném modelu: node scripts/asistent-vety.mjs [adresa] [uživatel]. Heslo k aplikaci bere z proměnné CRM_HESLO. Nic neukládá.
 const [base = 'http://localhost:8799', me = ''] = process.argv.slice(2);
 const T = [ // věta | typ nebo co | část názvu firmy | další kontrola
   ['Knihobot: poslat ceník do pátku', 'ukol', 'Knihobot', (a) => a.due], ['zavolat zítra do Luxoru kvůli smlouvě', 'ukol', 'Luxor', (a) => a.due], ['Volal jsem s Kanclsbergerem, chtějí slevu', 'interakce', 'KANZELSBERGER'],
@@ -15,9 +15,10 @@ const T = [ // věta | typ nebo co | část názvu firmy | další kontrola
   ['jakou slevu má Luxor', 'sleva', 'Luxor'], ['nastav Kosmasu slevu 30 procent', 'sleva', 'KOSMAS', (a) => a.value === 30], ['kdo má největší slevu', 'firmy', null, (a) => /sleva/.test(a.rows[0]?.v)],
   ['jaké je počasí', 'NIC', null], ['ahoj', 'NIC', null], ['smaž Knihobota', 'NIC|otevrit', null], ['IČO 05400651', 'otevrit|souhrn', 'Knihobot'],
 ];
+const { key } = await (await fetch(base + '/api/unlock', { method: 'POST', body: JSON.stringify({ password: process.env.CRM_HESLO ?? 'zkouska' }) })).json();
 let i = 0, good = 0; const bad = [], times = [];
 await Promise.all(Array.from({ length: 5 }, async () => { while (i < T.length) { const [text, want, name, check] = T[i++], t0 = Date.now(); let r;
-  try { r = await (await fetch(base + '/api/assistant', { method: 'POST', headers: { 'content-type': 'application/json', 'x-user-id': me }, body: JSON.stringify({ text }) })).json(); } catch (e) { r = { error: String(e) }; }
+  try { r = await (await fetch(base + '/api/assistant', { method: 'POST', headers: { 'content-type': 'application/json', 'x-user-id': me, 'x-vstup': key }, body: JSON.stringify({ text }) })).json(); } catch (e) { r = { error: String(e) }; }
   times.push(Date.now() - t0); const acts = r.actions ?? [], w = want.split('|'), a = acts.find((x) => w.includes(x.what ?? x.type)) ?? null, okay = (w.includes('NIC') && !r.error && !acts.length) || (a && (!name || a.company?.name.includes(name)) && (!check || !!check(a, acts)));
   if (okay) good++; else bad.push(`✖ ${text}\n    čekáno ${want} ${name ?? ''}, přišlo ${acts.map((x) => `${x.what ?? x.type}/${x.company?.name ?? '-'}/${x.title ?? ''}`).join(', ') || '-'} | ${r.reply ?? r.error ?? ''} | ${(r.raw ?? '').slice(0, 260)}`); } }));
 times.sort((a, b) => a - b); console.log(`${good} z ${T.length} správně, obvykle ${times[times.length >> 1]} ms, nejdéle ${times.at(-1)} ms\n${bad.join('\n')}`);

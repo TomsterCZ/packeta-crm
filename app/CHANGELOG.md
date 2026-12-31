@@ -1,5 +1,10 @@
 # Historie verzí
 
+## 0.26.0 – 31. 12. 2026
+
+- Celá aplikace je za společným heslem. Hlídá ho server, bez hesla nevydá žádná data ani soubory. Prohlížeč si vstup pamatuje, dokud se heslo nezmění.
+- Uživatel se dál přepíná vlevo dole, po zadání hesla se začíná jako výchozí uživatel.
+
 ## 0.25.0 – 30. 12. 2026
 
 - Nový údaj Sleva v procentech: zvýrazněná na kartě firmy, v seznamu firem i v exportu PDF. Asistent ji umí nastavit i vyhledat.

@@ -7,6 +7,7 @@ import { register } from './register.js';
 import { assist, matchPerson } from './assistant.js';
 import { aboutFirm, acrossFirms, ABOUT } from './answers.js';
 import { aliasKey, resolve, shortName } from './names.js';
+import { fileKey, guard, unlock } from './gate.js';
 import { hashPassword, MIN, MAX } from './password.js';
 import { create, update, remove, topUp, auditStmt, notifyStmt } from './entities.js';
 
@@ -22,7 +23,7 @@ export default {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     const origin = req.headers.get('origin'), allowed = ORIGINS.includes(origin);
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: allowed ? { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, PATCH, DELETE', 'access-control-allow-headers': 'content-type, x-user-id', 'access-control-max-age': '86400', vary: 'Origin' } : {} });
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: allowed ? { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, PATCH, DELETE', 'access-control-allow-headers': 'content-type, x-user-id, x-vstup', 'access-control-max-age': '86400', vary: 'Origin' } : {} });
     const res = await handle(req, env, url);
     if (allowed) res.headers.set('access-control-allow-origin', origin);
     res.headers.append('vary', 'Origin');
@@ -42,10 +43,12 @@ const readJson = async (req) => { const b = await req.json().catch(() => null); 
 
 async function api(req, db, url, env) {
   const [, , r, a, b] = url.pathname.split('/'), m = req.method, q = url.searchParams;
+  if (m === 'POST' && r === 'unlock') return json(await unlock(req, env));
+  guard(req, env, m === 'GET' && r === 'files' && a && q.get('klic'));
   const users = (await all(db.prepare('SELECT * FROM users'))).sort((x, y) => x.name.localeCompare(y.name, 'cs'));
-  // Zatím bez přihlášení: kdo pracuje, určuje přepínač v aplikaci. Není to ochrana dat.
+  // Do aplikace pustí společné heslo (gate.js). Kdo pracuje, zatím určuje jen přepínač v aplikaci.
   const wanted = req.headers.get('x-user-id') ?? q.get('as');
-  const me = users.find((u) => u.id === wanted && u.active) ?? users.find((u) => u.role === 'obchodnik' && u.active) ?? users[0];
+  const me = users.find((u) => u.id === wanted && u.active) ?? users.find((u) => u.id === env.DEFAULT_USER && u.active) ?? users.find((u) => u.role === 'obchodnik' && u.active) ?? users[0];
   if (!me) throw new HttpError(503, 'V databázi zatím nejsou žádní uživatelé.');
 
   // Správce spravuje všechny. Vedoucí a vedení jen své lidi a jejich podřízené.
@@ -60,7 +63,7 @@ async function api(req, db, url, env) {
   }
 
   if (m === 'GET') {
-    if (r === 'meta') return json({ entities: ENTITIES, enums: ENUMS, users: users.map(({ email, phone, ...u }) => (admins || u.id === me.id || team?.has(u.id) ? { ...u, email, phone } : u)), segments: await segmentList(db), admin: admins, manages, team: team && [...team], me: me.id, today: today() });
+    if (r === 'meta') return json({ entities: ENTITIES, enums: ENUMS, users: users.map(({ email, phone, ...u }) => (admins || u.id === me.id || team?.has(u.id) ? { ...u, email, phone } : u)), segments: await segmentList(db), admin: admins, manages, team: team && [...team], me: me.id, today: today(), fileKey: fileKey(env) });
     if (r === 'companies' && a) { await mayOpen(db, users, me, a); return json(await companyCard(db, a)); }
     if (r === 'companies') return json(await companyList(db, users, me, q));
     if (r === 'dashboard') return json(await dashboard(db, users, me, q));

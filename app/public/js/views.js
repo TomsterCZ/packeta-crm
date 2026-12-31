@@ -1,4 +1,4 @@
-import { h, $, $$, S, API, api, label, person, num, pct, date, when, stamp, addDays, ago, status, url, plural, segmentName, segmentRange, fileLinks, control } from './ui.js';
+import { h, $, $$, S, api, label, person, num, pct, date, when, stamp, addDays, ago, status, url, plural, segmentName, segmentRange, fileLinks, fileUrl, control } from './ui.js';
 
 import { usualDiscount, yearPerf, sumPerf, sumShare, profitOf } from './perf.js';
 import { text as recText } from './recurrence.js';
@@ -66,7 +66,7 @@ const live = (entity, row, k, { label: text, wide, link, hint, ctx = {} } = {}) 
   return h`<div class="live ${(wide || f.type === 'textarea') && 'wide'}" data-live="${entity}" data-id="${row.id}" data-k="${k}">${control(k, { ...f, required: false, ...(text && { label: text }) }, f.type === 'contacts' ? row[k]?.map((c) => c.id) : ['int', 'number'].includes(f.type) && k !== 'year' && row[k] != null ? num(row[k]) : row[k], { ...ctx, hint, empty: 'doplnit' })}${link && h`<span class="go">${link}</span>`}</div>`; };
 const fields = (entity, row, keys, cls = '', ctx) => h`<div class="lives ${cls}">${keys.map((x) => (typeof x === 'function' ? x() : Array.isArray(x) ? live(entity, row, x[0], { ctx, ...x[1] }) : live(entity, row, x, { ctx })))}</div>`;
 const del = (entity, id, text = 'Smazat') => h`<button type="button" class="btn small danger" data-act="del" data-entity="${entity}" data-id="${id}">${text}</button>`;
-const taskFiles = (t) => t.files?.map((f) => h`<a class="small" href="${API}files/${f.id}" download>📎 ${f.name}</a> `);
+const taskFiles = (t) => t.files?.map((f) => h`<a class="small" href="${fileUrl(f)}" download>📎 ${f.name}</a> `);
 const taskRow = (t, firmName = true) => { const late = t.status === 'otevreny' && t.due_date < S.meta.today; return h`<li class="has-tip">${tip(taskBrief(t))}
   <div class="grow"><b>${ed('tasks', t, 'title')}</b> <span class="tag ${KIND[t.kind]}">${label('task_kind', t.kind)}</span>${t.status !== 'otevreny' && h` <span class="tag ok">${label('task_status', t.status)}</span>`}
   <div class="small muted">${firmName && t.company && h`${firm(t.company_id, t.company)} · `}<span class="${late && 'late'}">${late ? 'po termínu ' : 'do '}${ed('tasks', t, 'due_date')}</span>${others(t.assignee_id) && ` · ${others(t.assignee_id)}`}${t.activity_id && h` · <a href="#/jednani/${t.activity_id}">interakce${t.activity && ': ' + t.activity}</a>`}</div>
@@ -432,7 +432,7 @@ export async function smlouvy(p) {
   const line = (r) => { const cur = r.docs.find((x) => x.id === r.current), shown = r.docs.filter((x) => x.valid_from < last && (!x.valid_to || x.valid_to >= first));
     return h`<tr><td class="wide" data-s="${r.name}">${firm(r.id + '/dokumenty', h`<b>${r.name}</b>`)}<div class="small muted">${r.ico}</div></td>${!rep() && h`<td data-s="${person(r.owner_id)}">${who(r.owner_id)}</td>`}<td data-s="${order.indexOf(r.state)}"><span class="tag ${CONTRACT[r.state][1]}">${CONTRACT[r.state][0]}</span></td>
       <td class="gantt" data-s="${cur?.valid_from}"><div class="track">${grid}${shown.map((x) => { const a = at(x.valid_from), b = x.valid_to ? at(x.valid_to) : 100; return h`<span class="span ${kind(x, r)} ${!x.valid_to && 'open'} has-tip" tabindex="0" role="img" aria-label="${x.title}, ${term(x)}" style="left:${pos(a)}%;width:${pos(Math.max(0.8, b - a))}%">${tip(h`<b>${x.title}</b><div>${term(x)}</div>`)}</span>`; })}${r.state === 'chybi' && h`<span class="hole">smlouva není zadaná</span>`}</div></td>
-      <td class="nowrap" data-s="${r.state === 'chybi' ? '' : r.end ?? '9999'}">${left(r)}</td><td>${cur ? (cur.files.length ? cur.files.map((f) => h`<a href="${API}files/${f.id}?nahled=1" target="_blank" rel="noopener" title="${f.name}">${/\.pdf$/i.test(f.name) ? 'PDF' : 'Soubor'}</a> `) : btn('attach', 'Přiložit', { target: 'documents', id: cur.id }, 'small')) : h`<span class="muted">–</span>`}</td>
+      <td class="nowrap" data-s="${r.state === 'chybi' ? '' : r.end ?? '9999'}">${left(r)}</td><td>${cur ? (cur.files.length ? cur.files.map((f) => h`<a href="${fileUrl(f, true)}" target="_blank" rel="noopener" title="${f.name}">${/\.pdf$/i.test(f.name) ? 'PDF' : 'Soubor'}</a> `) : btn('attach', 'Přiložit', { target: 'documents', id: cur.id }, 'small')) : h`<span class="muted">–</span>`}</td>
       <td>${['chybi', 'skoncila', 'konci'].includes(r.state) && btn('contract', r.state === 'chybi' ? 'Zadat' : 'Prodloužit', { company: r.id }, 'small')}</td></tr>`; };
   const covered = mine.filter((r) => r.status === 'zakaznik'), good = covered.filter((r) => ['plati', 'konci'].includes(r.state)).length;
   return h`${head('Smlouvy')}

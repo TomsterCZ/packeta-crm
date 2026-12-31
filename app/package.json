@@ -1,6 +1,6 @@
 {
   "name": "nice2meet-crm",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "db:remote": "wrangler d1 migrations apply nice2meet-crm --remote",
     "seed:local": "node scripts/seed.mjs && wrangler d1 execute nice2meet-crm --local --file .seed.sql",
     "seed:remote": "node scripts/seed.mjs && wrangler d1 execute nice2meet-crm --remote --file .seed.sql",
-    "dev": "npm run about && wrangler dev --port 8799",
+    "dev": "npm run about && wrangler dev --port 8799 --var SITE_PASSWORD:zkouska --var GATE_KEY:mistni",
     "test": "node --test test/",
     "deploy": "npm run about && wrangler deploy"
   },

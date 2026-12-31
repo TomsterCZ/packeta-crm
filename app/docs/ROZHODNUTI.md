@@ -5,9 +5,9 @@
 1. Hlavní zadání je výchozí produktová specifikace. AI specifikace jsou jen zdroj nápadů, při rozporu platí hlavní zadání.
 2. Aplikace má menu v levém panelu, dosavadní web je poslední položka „O aplikaci“. Jazyk je čeština.
 3. Obchodní příležitosti jsou firmy, které neobsluhujeme nebo s nimi nemáme smlouvu, přiřazené obchodníkovi.
-4. První verze je otevřená, uživatelské účty a přihlášení přijdou potom.
+4. Celá aplikace je od verze 0.26.0 za jedním společným heslem. Uživatelské účty a přihlášení přijdou potom.
 5. Cloudflare Workers a D1. Soubory jsou dočasně v D1, protože úložiště R2 není v účtu zapnuté.
-6. Aplikace je na nice2meet.you už bez přihlášení, aby se dala zkoušet na skutečné adrese. DNS zůstává u Gransy, web dál poskytuje GitHub Pages.
+6. Aplikace je na nice2meet.you, aby se dala zkoušet na skutečné adrese. DNS zůstává u Gransy, web dál poskytuje GitHub Pages.
 7. Hlavní metrikou jsou zásilky za měsíc (cíl, skutečnost, plnění MTD). Velikost firmy se měří zásilky za měsíc, ne počtem zaměstnanců.
 8. Obchodník vidí jen své firmy. Dokud není přihlášení, není to ochrana dat, protože uživatele jde přepnout.
 9. Upozornění jsou dočasně vypnutá. Pole „Připomenout dne“ u úkolu je zrušené, sloupec v databázi zůstal prázdný.

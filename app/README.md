@@ -2,7 +2,7 @@
 
 CRM pro obchodní zástupce logistické společnosti. Závazné zadání je `../spec.md` (výchozí produktová specifikace). Dvě AI specifikace v kořeni repozitáře jsou jen zdroj nápadů.
 
-> **Verze 0.1 je otevřená, bez přihlášení.** Kdo zná adresu, může vše číst i měnit. Patří do ní jen smyšlená data. Přepínač „Pracujete jako“ určuje autora zápisů a výchozí pohled, není to ochrana.
+> **Aplikace je za jedním společným heslem.** Hlídá ho server (`src/gate.js`), bez hesla nevydá data ani soubory. Vlastní přihlášení uživatelů zatím není: kdo zná heslo, může se přepínačem „Pracujete jako“ přepnout na kohokoli. Repozitář včetně stránky „O aplikaci“ a jejích PDF je veřejný.
 
 ## Z čeho se skládá
 
@@ -26,9 +26,19 @@ cd app
 npm install
 npm run db:local     # vytvoří místní databázi
 npm run seed:local   # naplní ji smyšlenými daty
-npm run dev          # http://localhost:8799
+npm run dev          # http://localhost:8799, heslo „zkouska“
 npm test
 ```
+
+## Heslo
+
+Heslo je v tajné proměnné `SITE_PASSWORD`. Změna ho hned nastaví a všechny odhlásí:
+
+```
+npx wrangler secret put SITE_PASSWORD
+```
+
+`GATE_KEY` je náhodný klíč pro podpisy, `DEFAULT_USER` id uživatele, jako který se po zadání hesla začíná.
 
 ## Nasazení
 

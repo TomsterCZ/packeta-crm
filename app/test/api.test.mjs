@@ -12,9 +12,10 @@ import { addDays, today, now } from '../src/lib.js';
 
 const cwd = new URL('..', import.meta.url).pathname.replaceAll('%20', ' '), dir = mkdtempSync(join(tmpdir(), 'crm-test-')), port = 8797, bin = join(cwd, 'node_modules/.bin/wrangler');
 const run = (...a) => execFileSync(bin, [...a, '--local', '--persist-to', dir], { cwd, stdio: 'pipe', env: { ...process.env, CI: '1' } });
-let server;
+let server, key;
+const unlock = (password) => fetch(`http://127.0.0.1:${port}/api/unlock`, { method: 'POST', body: JSON.stringify({ password }) });
 async function call(path, { me = 'novakova', body, method, raw } = {}) {
-  const r = await fetch(`http://127.0.0.1:${port}/api/${path}`, { method: method ?? (body || raw ? 'POST' : 'GET'), headers: { 'x-user-id': me, ...(body && { 'content-type': 'application/json' }) }, body: raw ?? (body && JSON.stringify(body)) });
+  const r = await fetch(`http://127.0.0.1:${port}/api/${path}`, { method: method ?? (body || raw ? 'POST' : 'GET'), headers: { 'x-user-id': me, 'x-vstup': key, ...(body && { 'content-type': 'application/json' }) }, body: raw ?? (body && JSON.stringify(body)) });
   return { status: r.status, res: r, data: r.headers.get('content-type')?.includes('json') ? await r.json() : null };
 }
 const ok = async (...a) => { const r = await call(...a); assert.ok(r.status < 300, `${a[0]} → ${r.status} ${JSON.stringify(r.data)}`); return r.data; };
@@ -24,8 +25,8 @@ const activity = (company_id, o = {}) => ok('e/activities', { body: { company_id
 before(async () => {
   run('d1', 'migrations', 'apply', 'nice2meet-crm');
   execFileSync('node', ['scripts/seed.mjs'], { cwd }); run('d1', 'execute', 'nice2meet-crm', '--file', '.seed.sql');
-  server = spawn(bin, ['dev', '--port', String(port), '--persist-to', dir], { cwd, stdio: 'ignore', detached: true });
-  for (let i = 0; i < 80; i++) { try { if ((await fetch(`http://127.0.0.1:${port}/api/meta`)).ok) return; } catch {} await new Promise((r) => setTimeout(r, 500)); }
+  server = spawn(bin, ['dev', '--port', String(port), '--persist-to', dir, '--var', 'SITE_PASSWORD:tajné heslo', '--var', 'GATE_KEY:klic', '--var', 'DEFAULT_USER:kral'], { cwd, stdio: 'ignore', detached: true });
+  for (let i = 0; i < 80; i++) { try { const r = await unlock('tajné heslo'); if (r.ok) { key = (await r.json()).key; return; } } catch {} await new Promise((r) => setTimeout(r, 500)); }
   throw new Error('Server se nespustil.');
 }, { timeout: 120000 });
 after(() => { try { process.kill(-server.pid); } catch {} rmSync(dir, { recursive: true, force: true }); });
@@ -162,9 +163,9 @@ test('platnost dokumentů, smyčka nadřízených a neznámé adresy', async () 
   assert.equal((await call('e/audit', { body: {} })).status, 404); assert.equal((await call('e/companies/' + id, { method: 'DELETE' })).status, 405);
 });
 test('server pustí čtení i zápis z nice2meet.you, z cizích webů ne', async () => {
-  const f = (origin, o = {}) => fetch(`http://127.0.0.1:${port}/api/meta?as=kral`, { ...o, headers: { origin, ...o.headers } }), web = 'https://nice2meet.you';
+  const f = (origin, o = {}) => fetch(`http://127.0.0.1:${port}/api/meta?as=kral`, { ...o, headers: { origin, 'x-vstup': key, ...o.headers } }), web = 'https://nice2meet.you';
   const r = await f(web); assert.equal(r.headers.get('access-control-allow-origin'), web); assert.equal((await r.json()).me, 'kral');
-  const p = await f(web, { method: 'OPTIONS' }); assert.equal(p.status, 204); assert.match(p.headers.get('access-control-allow-headers'), /x-user-id/);
+  const p = await f(web, { method: 'OPTIONS' }); assert.equal(p.status, 204); assert.match(p.headers.get('access-control-allow-headers'), /x-user-id, x-vstup/);
   assert.equal((await f('https://cizi.example')).headers.get('access-control-allow-origin'), null);
 });
 
@@ -265,7 +266,7 @@ test('smlouvy: stav krytí, chybějící soubor a jen vlastní firmy obchodníka
   const id = await firm({ status: 'zakaznik' }), lead = await firm(), row = async (me) => (await ok('contracts', { me })).rows.find((r) => r.id === id); assert.equal((await row()).state, 'chybi'); assert.ok(!(await ok('contracts')).rows.some((r) => r.id === lead));
   const d = await ok('e/documents', { body: { company_id: id, kind: 'smlouva', title: 'S', valid_from: addDays(today(), -300), valid_to: addDays(today(), 20) } }); let r = await row(); assert.deepEqual([r.state, r.days, r.current, r.docs[0].files.length], ['konci', 20, d.id, 0]);
   await ok('e/documents', { body: { company_id: id, kind: 'cenik', title: 'C', valid_from: addDays(today(), 21) } }); assert.equal((await row()).state, 'konci'); await ok('e/documents', { body: { company_id: id, kind: 'smlouva', title: 'S2', valid_from: addDays(today(), 21), valid_to: addDays(today(), 400) } }); assert.equal((await row()).state, 'plati');
-  const put = async (name, body) => { const f = await (await fetch(`http://127.0.0.1:${port}/api/files?target=documents&id=${d.id}&name=${name}`, { method: 'POST', headers: { 'x-user-id': 'novakova' }, body })).json(); return (await fetch(`http://127.0.0.1:${port}/api/files/${f.id}?nahled=1`)).headers; };
+  const put = async (name, body) => { const f = await (await fetch(`http://127.0.0.1:${port}/api/files?target=documents&id=${d.id}&name=${name}`, { method: 'POST', headers: { 'x-user-id': 'novakova', 'x-vstup': key }, body })).json(); return (await fetch(`http://127.0.0.1:${port}/api/files/${f.id}?nahled=1&klic=${(await ok('meta')).fileKey}`)).headers; };
   assert.equal((await put('a.pdf', '%PDF-1.4 x')).get('content-type'), 'application/pdf'); assert.match((await put('b.pdf', '<script>1</script>')).get('content-disposition'), /^attachment/); assert.equal((await row()).docs[0].files.length, 2);
 });
 
@@ -293,7 +294,7 @@ test('asistent odmítne prázdný a příliš dlouhý text', async () => {
 
 test('každá stránka se vykreslí pro každou roli', async () => {
   const real = globalThis.fetch; let V, U;
-  Object.assign(globalThis, { localStorage: { getItem: () => null }, location: { hostname: 'localhost' }, document: { addEventListener() {} } });
+  Object.assign(globalThis, { localStorage: { getItem: (k) => (k === 'crm-vstup' ? key : null) }, location: { hostname: 'localhost' }, document: { addEventListener() {} } });
   globalThis.fetch = (u, o) => real(String(u).startsWith('/') ? `http://127.0.0.1:${port}${u}` : u, o);
   try {
     [V, U] = [await import('../public/js/views.js'), await import('../public/js/ui.js')];
@@ -336,4 +337,13 @@ test('sleva: jen 0 až 100 %, v seznamu i na Přehledu a součet lidí sedí s t
   const id = await firm({ status: 'zakaznik' }), patch = (discount) => call('e/companies/' + id, { method: 'PATCH', body: { discount } }); for (const bad of [-1, 101, 'abc']) assert.equal((await patch(bad)).status, 400, String(bad));
   assert.equal((await patch('32,5')).status, 200); assert.equal((await ok('companies')).companies.find((c) => c.id === id).discount, 32.5);
   const d = await ok('dashboard', { me: 'riha' }); assert.ok(d.discounts.rows.some((r) => r.id === id)); assert.equal(d.people.reduce((n, x) => n + x.discounts.rows.length, 0), d.discounts.rows.length); assert.ok(d.discounts.average > 0 && d.discounts.average <= 60);
+});
+
+test('bez hesla server nevydá nic, klíč k souborům otevře jen soubory a pokusy jsou omezené', async () => {
+  const get = (path, headers = {}, o = {}) => fetch(`http://127.0.0.1:${port}/api/${path}`, { headers, ...o }), id = await firm();
+  for (const p of ['meta', 'companies', 'companies/' + id, 'dashboard', 'files/x', 'neznama']) assert.equal((await get(p)).status, 401, p);
+  assert.equal((await get('e/companies/' + id, { 'x-user-id': 'riha' }, { method: 'PATCH', body: '{"name":"X"}' })).status, 401); assert.equal((await get('meta', { 'x-vstup': 'spatny' })).status, 401);
+  const meta = await (await get('meta', { 'x-vstup': key })).json(); assert.equal(meta.me, 'kral');
+  assert.equal((await get('files/x?klic=' + meta.fileKey)).status, 404); assert.equal((await get('files/x?klic=spatny')).status, 401); assert.equal((await get('companies?klic=' + meta.fileKey)).status, 401); assert.equal((await get('meta', { 'x-vstup': meta.fileKey })).status, 401);
+  assert.equal((await unlock('')).status, 403); const s = []; for (let i = 0; i < 14; i++) s.push((await unlock('špatné')).status); assert.equal(s[0], 403); assert.equal(s.at(-1), 429);
 });
