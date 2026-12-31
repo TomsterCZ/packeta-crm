@@ -1,5 +1,13 @@
 # Historie verzí
 
+## 0.26.5 – 31. 12. 2026
+
+- Graf „Sleva dle počtu zásilek“: velikost kolečka ukazuje počet zásilek, pod osou jsou jen čísla bez názvů segmentů.
+
+## 0.26.2 až 0.26.4 – 31. 12. 2026
+
+- Nová vstupní obrazovka: logo s animovaným vozíkem nad polem pro heslo.
+
 ## 0.26.1 – 31. 12. 2026
 
 - Zadané heslo si prohlížeč pamatuje v cookie, každá návštěva platnost prodlouží. V cookie není heslo, jen klíč ke vstupu.
