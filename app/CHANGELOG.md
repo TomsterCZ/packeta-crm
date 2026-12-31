@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.28.1 – 1. 1. 2027
+
+- Svoz autem je v Ceníku cena za jeden svoz. Jezdí každý pracovní den (21 za měsíc) a u firmy se rozdělí mezi její zásilky za den, takže malé firmy vycházejí dráž.
+
 ## 0.28.0 – 31. 12. 2026
 
 - Nový Ceník v menu, jen pro CSO: cena a náklad za zásilku podle hmotnosti, svoz a poplatek výdejnímu místu. Ukazuje cenu při 50 % a zisk při 100 % a 50 %.

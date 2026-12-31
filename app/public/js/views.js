@@ -1,6 +1,6 @@
 import { h, $, $$, S, api, label, person, num, pct, date, when, stamp, addDays, ago, status, url, plural, segmentName, segmentRange, fileLinks, fileUrl, control } from './ui.js';
 
-import { usualDiscount, yearPerf, sumPerf, sumShare, sumProfit, BANDS } from './perf.js';
+import { usualDiscount, yearPerf, sumPerf, sumShare, sumProfit, BANDS, PICKUP_DAYS } from './perf.js';
 import { text as recText } from './recurrence.js';
 export const store = {}; // data právě zobrazené stránky pro akce v app.js
 const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v)).toString();
@@ -324,15 +324,16 @@ function carrierShare(d) {
 function ziskovost(d, sec) {
   const g = d.gain, c = d.company, low = (v) => v < 0 && 'late';
   return sec('ziskovost', 'Ziskovost podle hmotnosti', btn('shares', 'Zadat podíly', {}, 'small'), h`<div class="tight-table gain">${table(['Hmotnost', ['Podíl (%)'], [c.discount == null ? 'Cena (Kč)' : `Cena se slevou ${pc(c.discount)} (Kč)`], ['Zisk na zásilku (Kč)']], g.rows.map((r, i) => h`<tr><td>${BANDS[i][1]}</td><td class="num">${live('companies', c, r.id)}</td><td class="num">${one(r.price)}</td><td class="num ${low(r.profit)}">${one(r.profit)}</td></tr>`), null, h`<tr><td>Vážený průměr</td><td class="num ${g.share > 0 && Math.abs(g.share - 100) > 0.01 && 'late'}">${g.share ? `${num(Math.round(g.share * 100) / 100)} %` : '–'}</td><td class="num">${one(g.price)}</td><td class="num ${low(g.profit)}">${one(g.profit)}</td></tr>`)}</div>
-    ${c.discount == null ? h`<p class="small late">Firma nemá zadanou slevu, cenu a zisk zatím nejde spočítat.</p>` : !g.share ? h`<p class="small muted">Zadejte, kolik procent zásilek připadá na každou hmotnost.</p>` : Math.abs(g.share - 100) > 0.01 && h`<p class="small late">Podíly nedávají dohromady 100 %.</p>`}`);
+    ${c.discount == null ? h`<p class="small late">Firma nemá zadanou slevu, cenu a zisk zatím nejde spočítat.</p>` : !g.share ? h`<p class="small muted">Zadejte, kolik procent zásilek připadá na každou hmotnost.</p>` : Math.abs(g.share - 100) > 0.01 && h`<p class="small late">Podíly nedávají dohromady 100 %.</p>`}
+    <p class="small muted">${g.daily ? `Zisk počítá s denním svozem, ${num(g.daily < 10 ? Math.round(g.daily * 10) / 10 : Math.round(g.daily))} zásilek denně.` : `Pro výpočet zisku doplňte ${OURS}, podle nich se rozpočítá svoz.`}</p>`);
 }
-/** Ceník: jediný pro celou firmu, jen pro CSO. Svoz a poplatek se přičítají ke každé zásilce. */
+/** Ceník: jediný pro celou firmu, jen pro CSO. Poplatek se přičítá ke každé zásilce, svoz se dělí denním počtem zásilek firmy. */
 export async function cenik() {
-  const d = await api('pricelist'), names = { ...Object.fromEntries(BANDS), pickup: 'Svoz autem', point: 'Poplatek výdejnímu místu' }; store.prices = d.rows.map((r) => ({ ...r, name: names[r.id] }));
-  const at = Object.fromEntries(store.prices.map((r) => [r.id, r])), extra = (at.pickup.cost ?? 0) + (at.point.cost ?? 0), gain = (r, part) => (r.price == null || r.cost == null ? null : r.price * part - r.cost - extra), cell = (v) => h`<td class="num ${v < 0 && 'late'}"><b>${one(v)}</b></td>`;
+  const d = await api('pricelist'), names = { ...Object.fromEntries(BANDS), pickup: 'Svoz autem (jeden)', point: 'Poplatek výdejnímu místu' }; store.prices = d.rows.map((r) => ({ ...r, name: names[r.id] }));
+  const at = Object.fromEntries(store.prices.map((r) => [r.id, r])), extra = at.point.cost ?? 0, gain = (r, part) => (r.price == null || r.cost == null ? null : r.price * part - r.cost - extra), cell = (v) => h`<td class="num ${v < 0 && 'late'}"><b>${one(v)}</b></td>`;
   return h`${head('Ceník')}<div class="card"><div class="tight-table prices">${table(['Kč za zásilku', ['Cena 100 %'], ['Cena 50 %'], ['Náklad'], ['Zisk při 100 %'], ['Zisk při 50 %']], h`${BANDS.map(([id]) => { const r = at[id]; return h`<tr><td><b>${r.name}</b></td><td class="num">${live('pricelist', r, 'price')}</td><td class="num muted">${one(r.price == null ? null : r.price / 2)}</td><td class="num">${live('pricelist', r, 'cost')}</td>${cell(gain(r, 1))}${cell(gain(r, 0.5))}</tr>`; })}
     ${['pickup', 'point'].map((id) => h`<tr class="extra"><td><b>${at[id].name}</b></td><td></td><td></td><td class="num">${live('pricelist', at[id], 'cost')}</td><td></td><td></td></tr>`)}`)}</div>
-    <p class="small muted">Zisk už počítá se svozem a poplatkem výdejnímu místu.</p></div>
+    <p class="small muted">Zisk je po odečtení poplatku výdejnímu místu. Svoz se odečte až u firmy: jezdí každý pracovní den (${PICKUP_DAYS} za měsíc) a jeho cena se rozdělí mezi zásilky firmy za den.</p></div>
   ${d.audit.length > 0 && h`<section class="card"><h2>Co se změnilo</h2>${auditRows(d.audit.map((a) => ({ ...a, label: `Ceník, ${names[a.entity_id]}` })))}</section>`}`;
 }
 function objem(d, p, volume, sec, add) {

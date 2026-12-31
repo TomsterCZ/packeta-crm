@@ -45,10 +45,11 @@ test('objem: převzatý cíl, výhled a souhrn roku', () => {
   assert.equal(s.actual, 460); assert.equal(s.target, 1240); assert.equal(s.value, 460 / 465); assert.equal(perf('2026-11', 0, 5, '2026-11-30').value, null);
 });
 
-test('ziskovost: ceník, sleva, podíly hmotností, svoz a poplatek u každé zásilky', async () => {
-  const { profitability } = await import('../src/profit.js'), prices = new Map([['share_1', { price: 100, cost: 20 }], ['share_2', { price: 200, cost: 90 }], ['share_5', { price: 300, cost: null }], ['pickup', { cost: 5 }], ['point', { cost: 15 }]]);
-  const p = profitability(prices, { discount: 50, share_1: 75, share_2: 25, ours: 1000 }); assert.deepEqual([p.rows[0].price, p.rows[0].profit, p.rows[1].profit, p.rows[2].profit], [50, 10, -10, null]); assert.deepEqual([p.share, p.price, p.profit, p.total, p.revenue, p.margin], [100, 62.5, 5, 5000, 62500, 0.08]);
-  assert.equal(profitability(prices, { discount: 50, share_1: 30, share_2: 10, ours: 1000 }).profit, 5, 'neúplné podíly se přepočtou'); assert.equal(profitability(prices, { discount: 50, share_1: 75, share_5: 25, ours: 1 }).total, null, 'chybí náklad');
+test('ziskovost: ceník, sleva, podíly hmotností, poplatek u každé zásilky a denní svoz', async () => {
+  const { profitability } = await import('../src/profit.js'), prices = new Map([['share_1', { price: 100, cost: 20 }], ['share_2', { price: 200, cost: 90 }], ['share_5', { price: 300, cost: null }], ['pickup', { cost: 50 }], ['point', { cost: 15 }]]);
+  const p = profitability(prices, { discount: 50, share_1: 75, share_2: 25, ours: 210 }); assert.deepEqual([p.rows[0].price, p.rows[0].profit, p.rows[1].profit, p.rows[2].profit], [50, 10, -10, null]); assert.deepEqual([p.share, p.price, p.profit, p.total, p.revenue, p.margin], [100, 62.5, 5, 1050, 13125, 0.08]);
+  assert.equal(profitability(prices, { discount: 50, share_1: 30, share_2: 10, ours: 210 }).profit, 5, 'neúplné podíly se přepočtou'); assert.equal(profitability(prices, { discount: 50, share_1: 75, share_5: 25, ours: 1 }).total, null, 'chybí náklad');
+  assert.equal(profitability(prices, { discount: 50, share_1: 100, ours: 21 }).profit, -35, 'jedna zásilka denně nese celý svoz'); for (const ours of [0, null]) { const none = profitability(prices, { discount: 50, share_1: 100, ours }); assert.deepEqual([none.price, none.profit, none.total], [50, null, null]); }
   assert.equal(profitability(prices, { discount: null, share_1: 100, ours: 5 }).price, null); assert.equal(profitability(prices, { discount: 0, share_1: 100, ours: null }).total, null); assert.equal(profitability(prices, { discount: 0 }).profit, null); assert.equal(p.rows.length, BANDS.length);
   assert.deepEqual(sumProfit([{ total: 10, revenue: 100 }, { total: null, revenue: null }, { total: 30, revenue: 100 }]), { total: 40, margin: 0.2 }); assert.deepEqual(sumProfit([]), { total: null, margin: null });
 });

@@ -39,5 +39,8 @@ export function usualDiscount(rows) {
 }
 /** Hmotnosti v ceníku a podílech firmy: id je zároveň řádek ceníku i sloupec firmy. */
 export const BANDS = [['share_1', '0–1 kg'], ['share_2', '1–2 kg'], ['share_5', '2–5 kg'], ['share_10', '5–10 kg'], ['share_20', '10–20 kg'], ['share_30', '20–30 kg']];
+/** Svoz jezdí ke každé firmě jednou za pracovní den; kolik zásilek denně na něj připadá. */
+export const PICKUP_DAYS = 21;
+export const perDay = (month) => (month > 0 ? month / PICKUP_DAYS : null);
 /** Ziskovost za víc firem: marže je celkový zisk děleno celkové tržby. */
 export function sumProfit(list) { const known = list.filter((p) => p.total != null), add = (k) => known.reduce((n, p) => n + p[k], 0), revenue = add('revenue'); return { total: known.length ? add('total') : null, margin: revenue > 0 ? add('total') / revenue : null }; }
