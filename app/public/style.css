@@ -157,10 +157,9 @@ a.seen{color:inherit;text-decoration:underline dotted #a49a8e;text-underline-off
 [data-sort=firmy] :is(td,th).num{padding-left:2px}[data-sort=firmy] .grp td.ours,[data-sort=firmy] .grp td.whole{padding-left:6px!important}[data-sort=firmy] td.wide{min-width:150px}
 body.locked{background:#fff}body.locked>:not(#gate),#gate[hidden]{display:none}
 #gate{min-height:100dvh;display:grid;align-content:center;justify-content:center;grid-template-columns:min(280px,calc(100vw - 48px));padding-bottom:3dvh}
-#gate .trolley{display:block;width:100%;height:auto;margin-bottom:-0.7px;pointer-events:none}
-#gate input{width:100%;min-width:0;padding:10px 12px;text-align:center;font-size:16px}
+/* The SVG extends 20 units beyond each side of the 718-unit input. */
+#gate .gate-art{display:block;width:105.571%;margin-left:-2.7855%;height:auto;margin-bottom:-.3px;pointer-events:none}
+#gate input{width:100%;min-width:0;padding:10px 12px;text-align:left;font-size:16px}
 #gate input:focus-visible{outline:2px solid var(--bright);outline-offset:-2px}
 #gate p{margin:6px 0;min-height:1.45em;text-align:center;color:var(--red);font-size:14px}
-#gate p:empty{min-height:0;margin:8px 0}
-#gate span{aspect-ratio:1800/344;background:url(/logo-tmave.svg) center/contain no-repeat}
-@media(prefers-reduced-motion:reduce){#gate .trolley{visibility:hidden}}
+#gate p:empty{min-height:0;margin:0}
