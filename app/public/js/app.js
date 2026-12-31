@@ -1,4 +1,4 @@
-import { h, $, $$, S, api, save, diff, confirmChange, label, person, date, when, toast, modal, ask, openForm, submitting, upload, nowLocal, addDays, plural, stamp, control, read, recurrenceDialog, MIC } from './ui.js';
+import { keepKey, h, $, $$, S, api, save, diff, confirmChange, label, person, date, when, toast, modal, ask, openForm, submitting, upload, nowLocal, addDays, plural, stamp, control, read, recurrenceDialog, MIC } from './ui.js';
 import * as V from './views.js';
 import * as R from './recurrence.js';
 import './picker.js';
@@ -363,11 +363,11 @@ const gate = () => new Promise((done) => {
     e.preventDefault(); if (busy) return; busy = true; err.textContent = '';
     try {
       const { key } = await api('unlock', { body: { password: i.value } });
-      S.key = key; S.me = null; localStorage.setItem('crm-vstup', key); localStorage.removeItem('crm-kdo'); f.remove(); done();
+      S.key = key; S.me = null; keepKey(key); localStorage.removeItem('crm-kdo'); f.remove(); done();
     } catch (x) { err.textContent = x.message; i.select(); } finally { busy = false; }
   });
 });
-if (!S.key) await gate();
+if (S.key) keepKey(S.key); else await gate(); // každá návštěva platnost prodlouží
 document.body.classList.remove('locked');
 addEventListener('hashchange', render);
 

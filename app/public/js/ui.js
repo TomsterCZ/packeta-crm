@@ -6,7 +6,9 @@ const part = (v) => (v instanceof Safe ? v.s : Array.isArray(v) ? v.map(part).jo
 /** Šablona HTML: všechny vložené hodnoty se automaticky ošetří. */
 export const h = (s, ...v) => new Safe(s.reduce((a, x, i) => a + x + (i < v.length ? part(v[i]) : ''), ''));
 export const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
-export const S = { meta: null, me: localStorage.getItem('crm-kdo'), key: localStorage.getItem('crm-vstup') };
+// Vstup si pamatuje cookie. Není v ní heslo, jen klíč od serveru, který přestane platit změnou hesla.
+export const keepKey = (key) => { document.cookie = `crm-vstup=${key ?? ''}; path=/; max-age=${key ? 400 * 86400 : 0}; samesite=strict; secure`; };
+export const S = { meta: null, me: localStorage.getItem('crm-kdo'), key: document.cookie?.match(/(?:^|; )crm-vstup=(\w+)/)?.[1] ?? null };
 
 // Na webu nice2meet.you (GitHub Pages) je server s databází na jiné adrese.
 export const API = /(^|\.)nice2meet\.you$/.test(location.hostname) ? 'https://nice2meet-crm.antidote2.workers.dev/api/' : '/api/';
@@ -16,7 +18,7 @@ export async function api(path, o = {}) {
   let r; try { r = await fetch(API + path, { method: o.method ?? (o.body ? 'POST' : 'GET'), headers, body: o.body }); } catch { throw new Error('Server neodpovídá. Zkontrolujte připojení, vyplněné údaje zůstaly zachované.'); }
   const d = await r.json().catch(() => ({}));
   // Heslo se změnilo: klíč už neplatí, stránka se znovu zeptá.
-  if (r.status === 401 && S.key) { S.key = null; localStorage.removeItem('crm-vstup'); location.reload(); }
+  if (r.status === 401 && S.key) { S.key = null; keepKey(null); location.reload(); }
   if (!r.ok) throw Object.assign(new Error(d.error ?? 'Požadavek se nepodařil.'), d, { status: r.status });
   return d;
 }

@@ -294,7 +294,7 @@ test('asistent odmítne prázdný a příliš dlouhý text', async () => {
 
 test('každá stránka se vykreslí pro každou roli', async () => {
   const real = globalThis.fetch; let V, U;
-  Object.assign(globalThis, { localStorage: { getItem: (k) => (k === 'crm-vstup' ? key : null) }, location: { hostname: 'localhost' }, document: { addEventListener() {} } });
+  Object.assign(globalThis, { localStorage: { getItem: () => null }, location: { hostname: 'localhost' }, document: { addEventListener() {}, cookie: 'jine=1; crm-vstup=' + key } });
   globalThis.fetch = (u, o) => real(String(u).startsWith('/') ? `http://127.0.0.1:${port}${u}` : u, o);
   try {
     [V, U] = [await import('../public/js/views.js'), await import('../public/js/ui.js')];

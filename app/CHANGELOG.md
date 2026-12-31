@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.26.1 – 31. 12. 2026
+
+- Zadané heslo si prohlížeč pamatuje v cookie, každá návštěva platnost prodlouží. V cookie není heslo, jen klíč ke vstupu.
+
 ## 0.26.0 – 31. 12. 2026
 
 - Celá aplikace je za společným heslem. Hlídá ho server, bez hesla nevydá žádná data ani soubory. Prohlížeč si vstup pamatuje, dokud se heslo nezmění.
