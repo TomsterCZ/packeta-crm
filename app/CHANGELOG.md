@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.27.1 – 31. 12. 2026
+
+- Seznam firem: sleva v řádku Celkem je průměr vážený našimi zásilkami za měsíc. Jistota odhadu se ukáže až po najetí na číslo, řádky jsou nižší. Pod názvem firmy je jen odvětví, záhlaví sloupců je na jednom řádku.
+
 ## 0.27.0 – 31. 12. 2026
 
 - Naše zásilky/m jsou samostatné číslo firmy. Určí segment a do prosince ani jiného měsíce nic nezapíšou.
