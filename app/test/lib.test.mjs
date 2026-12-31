@@ -45,6 +45,13 @@ test('objem: převzatý cíl, výhled a souhrn roku', () => {
   assert.equal(s.actual, 460); assert.equal(s.target, 1240); assert.equal(s.value, 460 / 465); assert.equal(perf('2026-11', 0, 5, '2026-11-30').value, null);
 });
 
+test('svoz: nejlevnější složení aut a nejnižší cena na zásilku', async () => {
+  const { pickupFor } = await import('../src/profit.js'), at = (o) => new Map(Object.entries(o)), both = at({ pickup: { cost: 450, capacity: 400 }, truck: { cost: 3200, capacity: 4500 } }), f = (n, p = both) => { const r = pickupFor(p, n); return r && [r.cost, r.vans, r.trucks]; };
+  assert.deepEqual(f(1), [450, 1, 0]); assert.deepEqual(f(400), [450, 1, 0]); assert.deepEqual(f(401), [900, 2, 0]); assert.deepEqual(f(2800), [3150, 7, 0]); assert.deepEqual(f(2801), [3200, 0, 1]); assert.deepEqual(f(4500), [3200, 0, 1]); assert.deepEqual(f(4600), [3650, 1, 1]); assert.deepEqual(f(9000), [6400, 0, 2]);
+  let last = 0; for (let n = 1; n < 3e6; n = Math.ceil(n * 1.07)) { const [cost, vans, trucks] = f(n); assert.ok(vans * 400 + trucks * 4500 >= n, 'všechno se odveze'); assert.ok(cost >= last, 'víc zásilek nikdy nestojí méně'); assert.ok(cost / n >= 3200 / 4500 - 1e-9, 'ani obří firma nejde pod plné auto'); last = cost; }
+  assert.deepEqual(f(999, at({ pickup: { cost: 450, capacity: null } })), [450, 1, 0]); assert.deepEqual(f(5000, at({ truck: { cost: 3200, capacity: 4500 } })), [6400, 0, 2]); assert.deepEqual(f(5, at({})), [0, 0, 0]); assert.equal(f(null), null);
+});
+
 test('ziskovost: ceník, sleva, podíly hmotností, poplatek u každé zásilky a denní svoz', async () => {
   const { profitability } = await import('../src/profit.js'), prices = new Map([['share_1', { price: 100, cost: 20 }], ['share_2', { price: 200, cost: 90 }], ['share_5', { price: 300, cost: null }], ['pickup', { cost: 50 }], ['point', { cost: 15 }]]);
   const p = profitability(prices, { discount: 50, share_1: 75, share_2: 25, ours: 210 }); assert.deepEqual([p.rows[0].price, p.rows[0].profit, p.rows[1].profit, p.rows[2].profit], [50, 10, -10, null]); assert.deepEqual([p.share, p.price, p.profit, p.total, p.revenue, p.margin], [100, 62.5, 5, 1050, 13125, 0.08]);

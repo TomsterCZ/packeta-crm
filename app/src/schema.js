@@ -59,7 +59,7 @@ export const ENTITIES = {
     month: f('month')('Měsíc', { ...R, fixed: true }), target: int('Zásilky/m - cíl'), actual: int('Zásilky/m - fakt'),
     actual_date: date('Fakt je ke dni'), note: area('Poznámka'),
   } },
-  pricelist: { label: 'Ceník', fields: { price: num('Cena při 100 % (Kč)'), cost: num('Náklad (Kč)') } },
+  pricelist: { label: 'Ceník', fields: { price: num('Cena při 100 % (Kč)'), cost: num('Náklad (Kč)'), capacity: int('Vejde se zásilek', { min: 1 }) } },
   yearly: { label: 'Údaje za rok', canDelete: true, fields: { ...company,
     year: int('Rok', { ...R, min: 2000, max: 2100 }), turnover: int('Obrat firmy (Kč)'),
     total_parcels: int('Zásilky zákazníka celkem'), total_source: en('Odkud celkový počet známe', 'total_source'), our_parcels: int('Z toho vozíme my'),

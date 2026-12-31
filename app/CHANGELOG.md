@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.28.2 – 1. 1. 2027
+
+- V Ceníku jsou dvě velikosti aut: cena za svoz a kolik zásilek se do auta vejde. Ke každé firmě jede nejlevnější kombinace celých aut, takže svoz má svou nejnižší cenu na zásilku i u obřích firem.
+
 ## 0.28.1 – 1. 1. 2027
 
 - Svoz autem je v Ceníku cena za jeden svoz. Jezdí každý pracovní den (21 za měsíc) a u firmy se rozdělí mezi její zásilky za den, takže malé firmy vycházejí dráž.
