@@ -158,8 +158,8 @@ const ACTS = {
     openForm('monthly', { title: `${c.name}: objem za ${+m}/${y}`, row: p.row, fixed: p.row ? {} : { company_id: c.id, month: p.month }, init: { target: p.target, actual_date: S.meta.today }, after: render });
   },
   async size(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: všechny zásilky/m (odhad)`, row: c, only: ['size_month', 'size_certainty'], after: render }); },
-  /** Segment plyne z našich zásilek, proto se u zákazníka mění číslo, ne segment. */
-  segment(x) { const c = V.store.companies.find((r) => r.id === x.company); if (c.ours != null) return ACTS.month(x); openForm('companies', { title: `${c.name}: segment`, row: c, only: ['segment_id', 'segment_guess'], after: render }); },
+  /** Segment plyne z počtu našich zásilek. Ručně se vybírá, jen dokud počet chybí. */
+  segment(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: segment`, row: c, only: ['ours_month', ...(c.ours == null ? ['segment_id'] : [])], after: render }); },
   discount(x) { const c = V.store.companies.find((r) => r.id === x.company); openForm('companies', { title: `${c.name}: sleva`, row: c, only: ['discount'], after: render }); },
   password(x) {
     const make = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint32Array(16)); return [...r].map((n, i) => (i && i % 4 === 0 ? '-' : '') + A[n % A.length]).join(''); };
@@ -302,7 +302,7 @@ const REGISTER = ['name', 'dic', 'address', 'region'];
 /** Nová firma: po osmé číslici IČO se načte rejstřík. Doplněné údaje jde před uložením změnit. */
 async function companyForm() {
   const fixed = isRep() ? { owner_id: S.me } : {}, ctx = await lists(); let people = [];
-  const d = openForm('companies', { title: 'Zadat novou firmu', ctx, fixed, only: ['ico', 'name', 'dic', 'status', 'owner_id', 'industry', 'size_month', 'size_certainty', 'segment_id', 'region', 'address', 'web', 'important'], after: async (id) => {
+  const d = openForm('companies', { title: 'Zadat novou firmu', ctx, fixed, only: ['ico', 'name', 'dic', 'status', 'owner_id', 'industry', 'size_month', 'size_certainty', 'ours_month', 'segment_id', 'region', 'address', 'web', 'important'], after: async (id) => {
     const chosen = $$('[name=_person]:checked', box).map((i) => people[i.value]); let failed = 0;
     for (const x of chosen) await save('contacts', null, { company_id: id, ...x }).catch(() => failed++);
     if (failed) toast(`Firma je uložená, ale ${plural(failed, 'osobu', 'osoby', 'osob')} se nepodařilo přidat.`); location.hash = '#/firma/' + id;

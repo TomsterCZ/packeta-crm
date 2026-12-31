@@ -1,4 +1,5 @@
 // Obecné zakládání, úpravy a mazání záznamů s validací a historií změn.
+import { perf } from '../public/js/perf.js';
 import { ENTITIES, ENUMS } from './schema.js';
 import { HttpError, bad, id, utc, today, addDays, fold, validDate } from './lib.js';
 import { parse, occurrences } from '../public/js/recurrence.js';
@@ -158,6 +159,16 @@ async function contactSearch(db, row, body, rowId) {
   return fold([row.name, row.position, ...ch, ...ch.map((c) => String(c).replace(/\s/g, ''))].join(' '));
 }
 
+/** Čísla posledního měsíce přepíšou obecný počet našich zásilek: fakt přepočtený na celý měsíc, bez faktu cíl. Opačně se nepíše nic. */
+async function fromMonth(db, userId, row) {
+  const now = today().slice(0, 7); if (row.month > now || row.month < addDays(today(), -366).slice(0, 7)) return;
+  const later = (await db.prepare('SELECT target, actual FROM monthly WHERE company_id=? AND month>? AND month<=?').bind(row.company_id, row.month, now).all()).results;
+  if (later.some((r) => r.actual != null || (row.actual == null && r.target != null))) return;
+  const value = perf(row.month, row.target, row.actual, row.actual_date).forecast || row.target, old = await db.prepare('SELECT ours_month FROM companies WHERE id=?').bind(row.company_id).first();
+  if (!value || value === old.ours_month) return;
+  await db.batch([db.prepare('UPDATE companies SET ours_month=?, updated_by=?, updated_at=?, version=version+1 WHERE id=?').bind(value, userId, utc(), row.company_id), auditStmt(db, 'companies', row.company_id, row.company_id, 'upraveno', userId, { ours_month: [old.ours_month, value] })]);
+}
+
 export async function create(db, userId, name, body) {
   const spec = ENTITIES[name], row = {};
   for (const [k, fs] of Object.entries(spec.fields)) {
@@ -185,6 +196,7 @@ export async function create(db, userId, name, body) {
   if (name === 'tasks' && row.assignee_id !== userId) st.push(notifyStmt(db, { user_id: row.assignee_id, company_id: row.company_id, task_id: rowId, kind: 'ukol', text: `Nový úkol: ${row.title}` }));
   if (name === 'companies' && row.owner_id && row.owner_id !== userId) st.push(notifyStmt(db, { user_id: row.owner_id, company_id: rowId, kind: 'firma', text: `Přidělená firma: ${row.name}` }));
   try { await db.batch(st); } catch (e) { friendly(e); }
+  if (name === 'monthly') await fromMonth(db, userId, row);
   if (name === 'agreements') await generate(db, userId, { ...full });
   return rowId;
 }
@@ -239,6 +251,7 @@ export async function update(db, userId, name, rowId, body) {
   const st = [...childStmts(db, name, rowId, row, body, contacts), auditStmt(db, name, rowId, name === 'companies' ? rowId : row.company_id, 'upraveno', userId, changes)];
   if (name === 'tasks' && row.assignee_id !== old.assignee_id && row.assignee_id !== userId) st.push(notifyStmt(db, { user_id: row.assignee_id, company_id: row.company_id, task_id: rowId, kind: 'ukol', text: `Nový úkol: ${row.title}` }));
   await db.batch(st);
+  if (name === 'monthly' && ['target', 'actual', 'actual_date'].some((k) => changed.includes(k))) await fromMonth(db, userId, row);
   if (name === 'agreements') {
     // Nedotčené budoucí termíny se vytvoří znovu podle nové dohody; upravené zůstávají.
     await db.prepare(UNTOUCHED).bind(rowId, today()).run();

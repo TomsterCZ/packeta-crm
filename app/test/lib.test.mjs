@@ -73,11 +73,10 @@ test('asistent: propustí jen známé akce s platnými hodnotami a najde osobu i
   const many = [...Array(400)].map((_, i) => ({ id: 'x' + i, name: 'Firma ' + i, ico: String(1e7 + i) })); assert.ok(shortlist([...many, firms[1]], 'schůzka u Žlutého koně', null, 50).some((c) => c.id === 'b')); assert.equal(shortlist(many, '', 'x399', 50)[0].id, 'x399');
 });
 
-test('náš podíl: rozjetý měsíc se přepočte na celý, starý nebo chybějící fakt podíl nedá', async () => {
+test('náš podíl: naše zásilky proti odhadu celku, bez jednoho z čísel podíl není', async () => {
   const { marketShare, sumShare } = await import('../public/js/perf.js'), m = (month, actual, actual_date, target = null) => ({ month, actual, actual_date, target });
-  const a = marketShare([m('2026-11', 300, '2026-11-30'), m('2026-12', 100, '2026-12-10', 620)], '2026-12-15', 1000); assert.deepEqual([a.ours, a.month, a.value, a.goal], [310, '2026-12', 0.31, 0.62]);
-  assert.equal(marketShare([m('2026-11', 300, '2026-11-30'), m('2026-12', null, null)], '2026-12-15', 1000).value, 0.3); assert.equal(marketShare([m('2025-10', 300, '2025-10-31')], '2026-12-15', 1000).value, null);
-  for (const total of [null, 0]) assert.equal(marketShare([m('2026-11', 300, '2026-11-30')], '2026-12-15', total).value, null); assert.equal(marketShare([], '2026-12-15', 1000).value, null);
+  const a = marketShare([m('2026-11', 300, '2026-11-30'), m('2026-12', 100, '2026-12-10', 620)], '2026-12-15', 1000, 310); assert.deepEqual([a.ours, a.value, a.goal], [310, 0.31, 0.62]);
+  assert.equal(marketShare([m('2026-11', 300, '2026-11-30')], '2026-12-15', 1000, null).value, null); for (const total of [null, 0]) assert.equal(marketShare([], '2026-12-15', total, 300).value, null);
   assert.deepEqual(sumShare([{ value: 0.5, ours: 50, total: 100 }, { value: 0.1, ours: 90, total: 900 }, { value: null, ours: null, total: 5000 }]), { value: 0.14, count: 2 }); assert.equal(sumShare([]).value, null);
 });
 

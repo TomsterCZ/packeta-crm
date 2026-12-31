@@ -36,7 +36,7 @@ export const ENTITIES = {
     ico: t('IČO', { ...R, fixed: true }), name: t('Název firmy', R), dic: t('DIČ'),
     status: en('Stav spolupráce', 'status', { ...R, default: 'potencialni' }),
     owner_id: user('Odpovědný obchodník', { createOnly: true }),
-    industry: t('Odvětví', { suggest: 'industry' }), size_month: int('Všechny zásilky/m (odhad)'), size_certainty: en('Jistota odhadu', 'certainty'), segment_id: f('segment')('Segment (dokud nic nevozíme)'), segment_guess: bool('Segment je jen odhad'), region: t('Region', { suggest: 'region' }),
+    industry: t('Odvětví', { suggest: 'industry' }), ours_month: int('Naše zásilky/m'), size_month: int('Všechny zásilky/m (odhad)'), size_certainty: en('Jistota odhadu', 'certainty'), segment_id: f('segment')('Segment (bez počtu našich zásilek)'), segment_guess: bool('Segment je jen odhad'), region: t('Region', { suggest: 'region' }),
     address: t('Sídlo'), legal_form: t('Právní forma'), founded: date('Datum vzniku'), capital: int('Základní kapitál (Kč)'), file_number: t('Spisová značka'), web: t('Web'), discount: num('Sleva (%)', { max: 100 }), rating: en('Hodnocení', 'rating'),
     important: area('Důležité vědět'), services_note: area('Parametry služby'), destinations_note: area('Hlavní destinace a zvláštnosti zásilek'),
     status_note: area('Poznámka ke stavu (např. důvod odmítnutí)'), return_date: date('Kdy se k firmě vrátit'),

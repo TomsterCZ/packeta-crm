@@ -19,7 +19,7 @@ Každá akce má "typ", "firma" (číslo ze seznamu firem, nebo null, když firm
 - "kontakt" (nová kontaktní osoba): jmeno (1. pád), telefon, email, funkce
 - "stav": hodnota (potencialni|jednani|zakaznik|byvaly|odmitnuto)
 - "zasilky" (kolik zásilek měsíčně firma posílá celkem, se všemi dopravci): hodnota (číslo), jistota (30|60|90|100, jen když zazněla, jinak null)
-- "objem" (kolik zásilek měsíčně vozíme pro firmu MY, Zásilkovna): cil (číslo nebo null), fakt (skutečně odvezeno tento měsíc, číslo nebo null)
+- "objem" (kolik zásilek měsíčně vozíme pro firmu MY, Zásilkovna): bezne (kolik obecně vozíme měsíčně, bez určení měsíce), cil (cíl nebo plán), fakt (skutečně odvezeno tento měsíc); každé číslo nebo null
 - "sleva" (sleva z ceníku, kterou firma má dostávat): hodnota (procenta, číslo)
 - "otevrit" (uživatel chce firmu jen najít nebo ukázat, nic se neptá)
 - "dotaz" (uživatel se na něco PTÁ nebo chce vypsat údaje z CRM): co, a jen co zaznělo: od, do (RRRR-MM-DD), po_terminu (true), dni (číslo), stav, odvetvi, region, segment (${segments.map((s) => s.name).join('|')}), obchodnik (jméno kolegy v 1. pádě), razeni (nase|celkem|podil|plneni|sleva), poradi (nejhorsi|nejlepsi), pocet
@@ -54,7 +54,7 @@ const SHAPE = {
   kontakt: (a) => human(a.jmeno) && { name: human(a.jmeno), phone: text(a.telefon, 60), email: text(a.email, 120), position: text(a.funkce) },
   stav: (a) => Object.hasOwn(ENUMS.status, a.hodnota ?? '') && { value: a.hodnota },
   zasilky: (a) => Number.isInteger(Number(a.hodnota)) && Number(a.hodnota) > 0 && Number(a.hodnota) < 1e8 && { value: Number(a.hodnota), certainty: Object.hasOwn(ENUMS.certainty, a.jistota ?? '') ? String(a.jistota) : null },
-  objem: (a) => { const n = (v) => (v != null && v !== '' && Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) < 1e8 ? Number(v) : null), target = n(a.cil), actual = n(a.fakt); return (target != null || actual != null) && { target, actual }; },
+  objem: (a) => { const n = (v) => (v != null && v !== '' && Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) < 1e8 ? Number(v) : null), target = n(a.cil), actual = n(a.fakt), usual = target == null && actual == null ? n(a.bezne) : null; return (target != null || actual != null || usual != null) && { target, actual, usual }; },
   sleva: (a) => { const v = Number(String(a.hodnota ?? '').replace(/[%\s]/g, '').replace(',', '.') || NaN); return v >= 0 && v <= 100 && { value: v }; },
   otevrit: () => ({}),
   dotaz: (a) => { const n = (v, max) => (Number.isInteger(Number(v)) && Number(v) > 0 && Number(v) <= max ? Number(v) : null), one = (v, l) => (l.includes(v) ? v : null);

@@ -8,6 +8,7 @@ Přesná podoba je v `migrations/`, názvy polí v češtině v `src/schema.js`.
 | `companies` | Firma, jedinečné IČO, stav, nejvýš jeden odpovědný obchodník (prázdné = nepřiřazeno) | III.1, III.2 |
 | `contacts`, `contact_channels` | Kontaktní osoby, libovolný počet spojení | III.3 |
 | `sites`, `pickups` | Sklady a pobočky, svozy ke konkrétnímu místu | III.2 |
+| `companies.ours_month` | Obecný počet našich zásilek za měsíc; určuje segment. Do `monthly` nic nezapisuje, cíl nebo fakt posledního měsíce ho přepíše | rozhodnutí 7 |
 | `monthly` | Cíl a skutečnost v zásilkách za měsíc, `actual_date` = ke kterému dni skutečnost platí | rozhodnutí 7 |
 | `mix` | Skladba zásilek: podíl druhu, cena a náklad na zásilku; zisk se jen počítá | rozhodnutí 13 |
 | `yearly` | Obrat, zásilky celkem (sdělené / odhad), naše zásilky a průměry za rok | III.2, IV.5 |

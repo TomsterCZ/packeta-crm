@@ -1,5 +1,12 @@
 # Historie verzí
 
+## 0.27.0 – 31. 12. 2026
+
+- Naše zásilky/m jsou samostatné číslo firmy. Určí segment a do prosince ani jiného měsíce nic nezapíšou.
+- Cíl nebo fakt aktuálního měsíce toto číslo přepíše; rozjetý fakt se přepočte na celý měsíc. Bez čísla jde segment vybrat ručně.
+- Segmenty se jmenují Long tail, Malé, Střední, Velké, Největší a Neurčené.
+- V seznamu firem má plnění za minulý měsíc vlastní sloupec. Sloupec Kontakt ze seznamu zmizel, kontakty jsou na kartě firmy a v exportu PDF.
+
 ## 0.26.5 – 31. 12. 2026
 
 - Graf „Sleva dle počtu zásilek“: velikost kolečka ukazuje počet zásilek, pod osou jsou jen čísla bez názvů segmentů.

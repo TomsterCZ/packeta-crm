@@ -196,13 +196,13 @@ test('segmenty: podle našich zásilek, ručně jen když nic nevozíme, rozsahy
   const seg = async (id) => (await ok('companies/' + id)).company.segment, set = (segments, me = 'riha', before) => call('segments', { me, body: { segments, before } });
   const month = today().slice(0, 7), ours = async (target, id) => { id ??= await firm(); await ok('e/monthly', { body: { company_id: id, month, target } }); return id; }, row = async (id) => (await ok('companies/' + id)).monthly[0].id;
   for (const [size_month, want] of [[1, 'mikro'], [299, 'mikro'], [300, 'mala'], [999, 'mala'], [1000, 'stredni'], [9999, 'stredni'], [10000, 'velka'], [99999, 'velka'], [100000, 'nejvetsi']]) assert.equal(await seg(await ours(size_month)), want, String(size_month)); assert.equal(await seg(await firm({ size_month: 500000 })), null);
-  const half = await firm(); await ok('e/monthly', { body: { company_id: half, month: '2026-11', actual: 9000, actual_date: '2026-11-15' } }); assert.equal(await seg(half), 'velka'); /* půl měsíce se přepočte na celý */
+  const half = await firm(); await ok('e/monthly', { body: { company_id: half, month, actual: 600, actual_date: month + '-01' } }); assert.equal(await seg(half), 'velka'); /* rozjetý měsíc se přepočte na celý */
   const id = await firm(), patch = (body) => call('e/companies/' + id, { method: 'PATCH', body }); assert.equal(await seg(id), null);
   assert.equal((await patch({ segment_id: 'velka' })).status, 200); assert.equal(await seg(id), 'velka'); assert.equal((await patch({ segment_id: 'neni' })).status, 400);
   const guess = async () => (await ok('companies?segment=velka')).companies.find((c) => c.id === id)?.segment_guess;
-  await patch({ segment_guess: true }); assert.equal(await guess(), 1); await patch({ segment_id: 'mala' }); await patch({ segment_id: 'velka' }); assert.equal(await guess(), 0); await patch({ segment_id: 'velka', segment_guess: true }); await ours(20000, id); assert.equal(await guess(), 0); await call('e/monthly/' + (await row(id)), { method: 'DELETE' }); await patch({ segment_guess: false });
+  await patch({ segment_guess: true }); assert.equal(await guess(), 1); await patch({ segment_id: 'mala' }); await patch({ segment_id: 'velka' }); assert.equal(await guess(), 0); await patch({ segment_id: 'velka', segment_guess: true }); await ours(20000, id); assert.equal(await guess(), 0); await call('e/monthly/' + (await row(id)), { method: 'DELETE' }); await patch({ segment_guess: false, ours_month: null });
   const list = async (s) => (await ok('companies?segment=' + s)).companies.map((c) => c.id); assert.ok((await list('velka')).includes(id)); assert.ok(!(await list('nevime')).includes(id));
-  await ours(500, id); assert.equal(await seg(id), 'mala'); await call('e/monthly/' + (await row(id)), { method: 'DELETE' }); assert.equal(await seg(id), 'velka');
+  await ours(500, id); assert.equal(await seg(id), 'mala'); await call('e/monthly/' + (await row(id)), { method: 'DELETE' }); assert.equal(await seg(id), 'mala'); await patch({ ours_month: null }); assert.equal(await seg(id), 'velka');
   const all = (await ok('meta')).segments, cut = all.filter((s) => s.id !== 'velka');
   for (const me of ['novakova', 'kral', 'dvorakova']) assert.equal((await set(all, me)).status, 403);
   for (const bad of [[], [{ name: 'A', min: 5 }], [{ name: 'A', min: 0 }, { name: 'B', min: 0 }], [{ name: 'A', min: 0 }, { name: 'B', min: 50 }, { name: 'C', min: 20 }], [{ name: 'A', min: 0 }, { name: 'a', min: 5 }], [{ name: '', min: 0 }], [{ name: 'A', min: 0 }, { name: 'B', min: '' }]]) assert.equal((await set(bad)).status, 400, JSON.stringify(bad));
@@ -346,4 +346,14 @@ test('bez hesla server nevydá nic, klíč k souborům otevře jen soubory a pok
   const meta = await (await get('meta', { 'x-vstup': key })).json(); assert.equal(meta.me, 'kral');
   assert.equal((await get('files/x?klic=' + meta.fileKey)).status, 404); assert.equal((await get('files/x?klic=spatny')).status, 401); assert.equal((await get('companies?klic=' + meta.fileKey)).status, 401); assert.equal((await get('meta', { 'x-vstup': meta.fileKey })).status, 401);
   assert.equal((await unlock('')).status, 403); const s = []; for (let i = 0; i < 14; i++) s.push((await unlock('špatné')).status); assert.equal(s[0], 403); assert.equal(s.at(-1), 429);
+});
+
+test('naše zásilky/m: určují segment, do měsíce nic nezapíšou a přepíšou je až čísla posledního měsíce', async () => {
+  const seg = (min) => segs.find((s) => s.min === min).id, segs = (await ok('meta')).segments, id = await firm(), get = () => ok('companies/' + id), patch = (body) => ok('e/companies/' + id, { method: 'PATCH', body }), month = today().slice(0, 7), prev = addDays(month + '-01', -1).slice(0, 7), next = addDays(month + '-28', 5).slice(0, 7);
+  await patch({ segment_id: seg(10000) }); let d = await get(); assert.deepEqual([d.company.segment, d.company.ours, d.monthly.length], [seg(10000), null, 0]);
+  await patch({ ours_month: '5 000', size_month: 10000 }); d = await get(); assert.deepEqual([d.company.segment, d.company.ours, d.monthly.length, d.perf.actual, d.perf.target, d.market.value], [seg(1000), 5000, 0, null, null, 0.5]);
+  await ok('e/monthly', { body: { company_id: id, month: prev, target: 700, actual: 650 } }); assert.equal((await get()).company.ours, 650);
+  await patch({ ours_month: 5000 }); const m = await ok('e/monthly', { body: { company_id: id, month, target: 20000 } }); d = await get(); assert.deepEqual([d.company.ours, d.company.segment], [20000, seg(10000)]); assert.deepEqual(d.audit.find((a) => a.entity === 'companies').changes.ours_month, [5000, 20000]);
+  await ok('e/monthly/' + m.id, { method: 'PATCH', body: { actual: 10, actual_date: month + '-01' } }); const n = (await get()).company.ours; assert.ok(n >= 280 && n <= 310);
+  await patch({ ours_month: 4000 }); await ok('e/monthly/' + m.id, { method: 'PATCH', body: { note: 'jen poznámka' } }); await ok('e/monthly', { body: { company_id: id, month: next, target: 99 } }); await ok('e/monthly/' + (await get()).monthly.find((x) => x.month === prev).id, { method: 'PATCH', body: { actual: 1 } }); assert.equal((await get()).company.ours, 4000);
 });

@@ -17,7 +17,7 @@ const lines = (a) => ({
   kontakt: () => [['Jméno', a.name], a.position && ['Funkce', a.position], a.phone && ['Telefon', a.phone], a.email && ['E-mail', a.email]],
   stav: () => [['Stav', `${a.company ? label('status', a.company.status) + ' → ' : ''}${label('status', a.value)}`]],
   zasilky: () => [['Celkem', `${a.company?.size_month ? num(a.company.size_month) + ' → ' : ''}${num(a.value)}`], a.certainty && ['Jistota', `${a.certainty} %`]],
-  objem: () => [a.target != null && ['Cíl', num(a.target)], a.actual != null && ['Fakt', `${num(a.actual)} ke dni ${date(S.meta.today)}`]],
+  objem: () => [a.usual != null && ['Naše zásilky/m', num(a.usual)], a.target != null && ['Cíl', num(a.target)], a.actual != null && ['Fakt', `${num(a.actual)} ke dni ${date(S.meta.today)}`]],
   sleva: () => [['Sleva', `${a.company?.discount != null ? num(a.company.discount) + ' % → ' : ''}${num(a.value)} %`]],
   otevrit: () => [], odpoved: () => [],
 })[a.type]().filter(Boolean);
@@ -31,7 +31,7 @@ async function store(a) {
   if (['interakce', 'schuzka'].includes(a.type)) return save('activities', null, { ...base, status: a.type === 'schuzka' ? 'planovano' : 'probehlo', type: a.form, topic: a.topic, starts_at: start(a), place: a.place ?? null, outcome: a.outcome ?? null, lead_id: S.me, department: ctx.department(), contacts: a.contact ? [a.contact.id] : [] });
   if (a.type === 'poznamka') return save('notes', null, { ...base, text: a.text });
   if (a.type === 'kontakt') return save('contacts', null, { ...base, name: a.name, position: a.position, telefon: a.phone, email: a.email });
-  if (a.type === 'objem') { const { perf } = await api('companies/' + c), v = { ...(a.target != null && { target: a.target }), ...(a.actual != null && { actual: a.actual, actual_date: S.meta.today }) }; return perf.row ? save('monthly', perf.row.id, { ...v, version: perf.row.version }) : save('monthly', null, { ...base, month: perf.month, ...v }); }
+  if (a.type === 'objem') { const { perf, company } = await api('companies/' + c); if (a.usual != null) return save('companies', c, { ours_month: a.usual, version: company.version }); const v = { ...(a.target != null && { target: a.target }), ...(a.actual != null && { actual: a.actual, actual_date: S.meta.today }) }; return perf.row ? save('monthly', perf.row.id, { ...v, version: perf.row.version }) : save('monthly', null, { ...base, month: perf.month, ...v }); }
   // Verze se bere čerstvá, ať změna nepřepíše nic, co mezitím uložil někdo jiný.
   const now = (await api('companies/' + c)).company, k = { stav: 'status', zasilky: 'size_month', sleva: 'discount' }[a.type], was = a.company[k] ?? null;
   if ((now[k] ?? null) !== was) { a.company = { ...a.company, [k]: now[k] }; throw new Error('Údaj mezitím někdo změnil. Zkontrolujte ho a uložte znovu.'); }
