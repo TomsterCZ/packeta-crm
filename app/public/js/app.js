@@ -258,7 +258,7 @@ const ACTS = {
   async note(x) { const f = await forCompany(x); if (f) { const d = openForm('notes', { title: `Poznámka: ${f.c.company.name}`, fixed: { company_id: f.id, activity_id: x.activity ?? null }, files: true, after: render }), t = $('[name=text]', d); t.rows = 7; } },
   async point(x) { openForm('points', { fixed: { company_id: x.company, activity_id: x.activity }, after: render }); },
   async add(x) {
-    const fixed = x.company ? { company_id: x.company } : {}, ctx = { ...V.store.card, documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva').filter((k) => !V.store.card?.mix.some((m) => m.kind === k)), carrier: [...new Set(V.store.card?.observations.flatMap((o) => o.offers.map((f) => f.carrier)) ?? [])] };
+    const fixed = x.company ? { company_id: x.company } : {}, ctx = { ...V.store.card, documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva'), carrier: [...new Set(V.store.card?.observations.flatMap((o) => o.offers.map((f) => f.carrier)) ?? [])] };
     openForm(x.entity, { fixed, ctx, files: x.entity === 'documents', init: { year: +S.meta.today.slice(0, 4), month: S.meta.today.slice(0, 7), actual_date: S.meta.today, first_date: addDays(S.meta.today, 7), frequency: x.entity === 'pickups' ? 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR' : R.weekly(addDays(S.meta.today, 7)), valid_from: S.meta.today, lead_id: S.me, manager_id: S.meta.team ? S.me : null, date_from: S.meta.today, site_id: ctx.sites?.length === 1 ? ctx.sites[0].id : null, name: x.entity === 'eshops' ? ctx.company?.name : null, url: x.entity === 'eshops' ? ctx.company?.web : null }, after: refresh });
   },
   /** Nová nebo navazující smlouva přímo z přehledu smluv. */

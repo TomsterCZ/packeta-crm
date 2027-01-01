@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.31.1 – 1. 1. 2027
+
+- Oprava: na kartě firmy se smlouvou zase fungují všechna tlačítka Přidat (místo, osoba, dokument, rok, dopravce, e-shop). Nefungovala od verze 0.28.0.
+
 ## 0.31.0 – 1. 1. 2027
 
 - U zákazníka jde zadat, kolik svozů za měsíc k němu jede (běžně 21, každý pracovní den). Pod tabulkou marže je vidět, z kolika procent je auto plné.
