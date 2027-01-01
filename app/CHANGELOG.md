@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.29.2 – 1. 1. 2027
+
+- Marže podle hmotnosti: znak % je u každého podílu, ne v záhlaví.
+
 ## 0.29.1 – 1. 1. 2027
 
 - Místo „ziskovost“ a „zisk“ se všude píše marže: Marže/m v korunách a Marže %.
