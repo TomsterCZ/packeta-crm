@@ -39,8 +39,10 @@ export function usualDiscount(rows) {
 }
 /** Hmotnosti v ceníku a podílech firmy: id je zároveň řádek ceníku i sloupec firmy. Třetí údaj: kolik místa v autě zásilka zabere, v jednokilových zásilkách (horní hranice hmotnosti). */
 export const BANDS = [['share_1', '0–1 kg', 1], ['share_2', '1–2 kg', 2], ['share_5', '2–5 kg', 5], ['share_10', '5–10 kg', 10], ['share_20', '10–20 kg', 20], ['share_30', '20–30 kg', 30]];
-/** Svoz jezdí běžně každý pracovní den, u firmy jde zadat jiný počet. Kolik zásilek připadá na jeden svoz. */
+/** Pracovní den v rozvrhu = 21 svozů za měsíc při pěti dnech v týdnu, tedy 4,2 na každý den. schedule: pravidla všech svozů firmy oddělená |; bez rozvrhu každý pracovní den. */
 export const PICKUP_DAYS = 21;
-export const perPickup = (month, pickups) => (month > 0 ? month / (pickups || PICKUP_DAYS) : null);
+export const pickupsPerMonth = (schedule) => (schedule ? schedule.split('|').reduce((n, r) => n + (r.split('BYDAY=')[1]?.split(',').length ?? 0), 0) * (PICKUP_DAYS / 5) : 0) || PICKUP_DAYS;
+/** Kolik zásilek připadá na jeden svoz. */
+export const perPickup = (month, schedule) => (month > 0 ? month / pickupsPerMonth(schedule) : null);
 /** Ziskovost za víc firem: marže je celkový zisk děleno celkové tržby. */
 export function sumProfit(list) { const known = list.filter((p) => p.total != null), add = (k) => known.reduce((n, p) => n + p[k], 0), revenue = add('revenue'); return { total: known.length ? add('total') : null, margin: revenue > 0 ? add('total') / revenue : null }; }

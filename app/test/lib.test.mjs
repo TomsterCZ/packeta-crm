@@ -64,7 +64,8 @@ test('ziskovost: ceník, sleva, podíly hmotností, poplatek u každé zásilky 
   assert.equal(profitability(prices, { discount: 50, share_1: 100, ours: 21 }).profit, -35, 'jedna zásilka denně nese celý svoz'); for (const ours of [0, null]) { const none = profitability(prices, { discount: 50, share_1: 100, ours }); assert.deepEqual([none.price, none.profit, none.total], [50, null, null]); }
   const big = new Map([['share_1', { price: 100, cost: 0 }], ['share_10', { price: 100, cost: 0 }], ['pickup', { cost: 100, capacity: 100 }]]), heavy = profitability(big, { discount: 0, share_10: 100, ours: 2100 }), light = profitability(big, { discount: 0, share_1: 100, ours: 2100 });
   assert.deepEqual([light.units, light.cars.vans, light.profit, heavy.units, heavy.cars.vans, heavy.profit], [100, 1, 99, 1000, 10, 90], 'desetikilové zásilky naplní desetkrát víc aut');
-  const rare = (pickups_month) => profitability(big, { discount: 0, share_1: 100, ours: 420, pickups_month }); assert.deepEqual([rare(null), rare(21), rare(5), rare(4)].map((x) => [x.each, x.cars.vans, x.cars.full, +x.profit.toFixed(6)]), [[20, 1, 0.2, 95], [20, 1, 0.2, 95], [84, 1, 0.84, 98.809524], [105, 2, 0.525, 98.095238]], 'méně svozů naplní auto');
+  const on = (...days) => days.map((d) => `FREQ=WEEKLY;INTERVAL=1;BYDAY=${d}`).join('|'), plan = (schedule) => { const x = profitability(big, { discount: 0, share_1: 100, ours: 420, schedule }); return [+x.each.toFixed(4), x.cars.vans, +x.profit.toFixed(4)]; };
+  assert.deepEqual([plan(null), plan(on('MO,TU,WE,TH,FR')), plan(on('MO,WE,FR')), plan(on('MO,TU,WE,TH,FR,SA')), plan(on('MO,WE,FR', 'MO,WE,FR'))], [[20, 1, 95], [20, 1, 95], [33.3333, 1, 97], [16.6667, 1, 94], [16.6667, 1, 94]], 'počet svozů vychází z rozvrhu');
   assert.equal(profitability(prices, { discount: null, share_1: 100, ours: 5 }).price, null); assert.equal(profitability(prices, { discount: 0, share_1: 100, ours: null }).total, null); assert.equal(profitability(prices, { discount: 0 }).profit, null); assert.equal(p.rows.length, BANDS.length);
   assert.deepEqual(sumProfit([{ total: 10, revenue: 100 }, { total: null, revenue: null }, { total: 30, revenue: 100 }]), { total: 40, margin: 0.2 }); assert.deepEqual(sumProfit([]), { total: null, margin: null });
 });
@@ -134,4 +135,10 @@ test('asistent: slevu bere jen v rozsahu 0 až 100 %', async () => {
 
 test('vyčerpaný denní limit AI má vlastní zprávu', async () => {
   const { aiLimit } = await import('../src/lib.js'); assert.match(aiLimit(new Error('AiError: 4006: you have used up your daily free allocation of 10,000 neurons')).message, /limit/); assert.equal(aiLimit(new Error('timeout')), false);
+});
+
+test('svoz jezdí aspoň obden, sobota je navíc', async () => {
+  const { pickupError } = await import('../public/js/recurrence.js'), e = (d, n = 1) => pickupError(`FREQ=WEEKLY;INTERVAL=${n};BYDAY=${d}`);
+  for (const d of ['MO,TU,WE,TH,FR', 'MO,TU,WE,TH,FR,SA', 'MO,WE,FR', 'TU,TH,SA', 'TU,TH,FR', 'MO,WE,TH']) assert.equal(e(d), '', d);
+  for (const d of ['MO', 'MO,WE', 'TU,TH', 'MO,TU,FR', 'WE,SA', 'MO,WE,FR,SU']) assert.notEqual(e(d), '', d); assert.notEqual(e('MO,WE,FR', 2), ''); assert.notEqual(pickupError('FREQ=DAILY;INTERVAL=2'), '');
 });

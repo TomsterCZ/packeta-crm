@@ -1,5 +1,11 @@
 # Historie verzí
 
+## 0.32.0 – 1. 1. 2027
+
+- Každý zákazník má rozvrh svozu. Vybírají se dny pondělí až sobota, nejméně obden; sobota je navíc. Nový zákazník začíná na každém pracovním dni a poslední rozvrh nejde smazat.
+- Marže počítá počet svozů z rozvrhu. Číslo Svozů za měsíc zmizelo, na jeho místě je rozvrh.
+- Svoz nemusí mít zadané místo; na kartě firmy jsou Svozy a Místa zvlášť.
+
 ## 0.31.1 – 1. 1. 2027
 
 - Oprava: na kartě firmy se smlouvou zase fungují všechna tlačítka Přidat (místo, osoba, dokument, rok, dopravce, e-shop). Nefungovala od verze 0.28.0.

@@ -15,7 +15,7 @@ export function pickupFor(prices, load) {
   return out;
 }
 export function profitability(prices, c) {
-  const share = BANDS.reduce((n, [id]) => n + (c[id] ?? 0), 0), each = perPickup(c.ours, c.pickups_month);
+  const share = BANDS.reduce((n, [id]) => n + (c[id] ?? 0), 0), each = perPickup(c.ours, c.schedule);
   // Auta se plní jednokilovými zásilkami, těžší zabere místa víc. Cena svozu se dělí podle zabraného místa. Bez objemu a podílů ji rozpočítat nejde, a tedy ani marži.
   const units = each && share > 0 ? (each * BANDS.reduce((n, [id, , kg]) => n + (c[id] ?? 0) * kg, 0)) / share : null, cars = pickupFor(prices, units), perUnit = !cars ? NaN : cars.cost ? cars.cost / units : 0, point = prices.get('point')?.cost ?? 0;
   const rows = BANDS.map(([id, , kg]) => { const p = prices.get(id), price = p?.price == null || c.discount == null ? null : p.price * (1 - c.discount / 100); return { id, share: c[id] ?? null, price, profit: price == null || p.cost == null || Number.isNaN(perUnit) ? null : price - p.cost - point - perUnit * kg }; }), used = rows.filter((r) => r.share > 0);

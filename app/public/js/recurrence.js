@@ -36,6 +36,12 @@ export function occurrences(rule, first, until) {
   return out;
 }
 
+/** Svoz nesmí vynechat dva pracovní dny po sobě; mezi pátkem a pondělím stačí sobota. */
+export const DAILY = 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR';
+export const tooRare = (days) => { const no = (d) => !days.includes(d); return [0, 1, 2, 3].some((i) => no(DAYS[i]) && no(DAYS[i + 1])) || (no('FR') && no('MO') && no('SA')); };
+/** Proč rozvrh svozu neplatí, nebo prázdný text. */
+export const pickupError = (rule) => { const r = parse(rule); return r?.freq !== 'WEEKLY' || r.n !== 1 || r.days.includes('SU') ? 'Vyberte dny svozu od pondělí do soboty.' : tooRare(r.days) ? 'Svoz musí jezdit aspoň každý druhý pracovní den.' : ''; };
+
 const nthOf = (d) => Math.ceil(ymd(d)[2] / 7), isLast = (d) => { const [y, m, x] = ymd(d); return x + 7 > lastOf(y, m); };
 /** Měsíční možnosti odvozené z data: 29. den / čtvrté úterý / poslední úterý. */
 export const monthly = (d, n = 1) => { const wd = DAYS[dow(d)], r = { freq: 'MONTHLY', n }; return [...(nthOf(d) < 5 ? [{ ...r, nth: nthOf(d), wd }] : []), ...(isLast(d) ? [{ ...r, nth: -1, wd }] : []), { ...r, day: ymd(d)[2] }].map(build); };

@@ -233,7 +233,7 @@ async function saveSegments(db, me, body) {
 const OURS = 'NULLIF(c.ours_month, 0)';
 /** Segment podle našich zásilek; dokud pro firmu nic nevozíme, platí ručně zvolený. */
 const SEGMENT = `(CASE WHEN ${OURS} IS NULL THEN c.segment_id ELSE (SELECT s.id FROM segments s WHERE s.min<=${OURS} ORDER BY s.min DESC LIMIT 1) END)`;
-const LIST = `SELECT ${SEGMENT} segment, c.segment_id, ${OURS} ours, (${OURS} IS NULL AND c.segment_id IS NOT NULL AND c.segment_guess) segment_guess, c.size_certainty, c.ours_month, ${BANDS.map(([k]) => 'c.' + k)}, c.pickups_month, c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.discount, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
+const LIST = `SELECT ${SEGMENT} segment, c.segment_id, ${OURS} ours, (${OURS} IS NULL AND c.segment_id IS NOT NULL AND c.segment_guess) segment_guess, c.size_certainty, c.ours_month, ${BANDS.map(([k]) => 'c.' + k)}, (SELECT group_concat(frequency, '|') FROM pickups s WHERE s.company_id=c.id) schedule, c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.discount, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
   (SELECT MAX(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='probehlo' AND x.reached=1) last_contact,
   (SELECT MIN(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='planovano' AND x.starts_at>=?) next_meeting,
   (SELECT MIN(due_date) FROM tasks x WHERE x.company_id=c.id AND x.status='otevreny') next_task,
@@ -303,7 +303,7 @@ async function companyCard(db, cid) {
   const facets = await all(db.prepare('SELECT DISTINCT region, industry FROM companies'));
   out.facets = Object.fromEntries(['region', 'industry'].map((k) => [k, [...new Set(facets.map((x) => x[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'cs'))]));
   out.perf = currentPerf(out.monthly, today()); out.last = lastPerf(out.monthly, today()); out.market = marketShare(out.monthly, today(), c.size_month, c.ours);
-  out.gain = profitability(await readPrices(db), c);
+  out.gain = profitability(await readPrices(db), { ...c, schedule: out.pickups.map((p) => p.frequency).join('|') });
   out.monthly.forEach((x) => (x.perf = (({ row, ...p }) => p)(monthPerf(out.monthly, x.month))));
   out.audit.forEach((x) => (x.changes = JSON.parse(x.changes)));
   await withContacts(db, 'activity_contacts', 'activity_id', out.activities);

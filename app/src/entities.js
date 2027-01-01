@@ -2,7 +2,7 @@
 import { perf } from '../public/js/perf.js';
 import { ENTITIES, ENUMS } from './schema.js';
 import { HttpError, bad, id, utc, today, addDays, fold, validDate } from './lib.js';
-import { parse, occurrences } from '../public/js/recurrence.js';
+import { parse, occurrences, pickupError, DAILY } from '../public/js/recurrence.js';
 
 const JUNCTION = { agreements: ['agreement_contacts', 'agreement_id'], activities: ['activity_contacts', 'activity_id'] };
 const HORIZON = 180;
@@ -67,6 +67,9 @@ async function checkRefs(db, spec, row, changed) {
   }
 }
 
+/** Každý zákazník má rozvrh svozu. Nový začíná na každém pracovním dni. */
+const ensurePickup = (db, companyId, userId) => db.prepare(`INSERT INTO pickups (id, company_id, site_id, first_date, frequency, created_by, created_at, updated_by, updated_at)
+  SELECT ?1, ?2, (SELECT id FROM sites WHERE company_id=?2 ORDER BY created_at LIMIT 1), ?3, ?4, ?5, ?6, ?5, ?6 WHERE NOT EXISTS (SELECT 1 FROM pickups WHERE company_id=?2)`).bind(id(), companyId, today(), DAILY, userId, utc());
 function rules(name, r) {
   const range = (a, b) => { if (r[a] && r[b] && r[b] < r[a]) bad('Konec nesmí být před začátkem.', { field: b }); };
   if (name === 'companies') {
@@ -79,7 +82,7 @@ function rules(name, r) {
   if (name === 'eshops' && r.url && !/^https?:\/\//i.test(r.url)) r.url = 'https://' + r.url;
   if (name === 'documents') { range('valid_from', 'valid_to'); if (r.kind === 'akce' && !r.valid_to) bad('U dočasné akce vyplňte i konec platnosti.', { field: 'valid_to' }); }
   if (name === 'covers') { range('date_from', 'date_to'); if (r.user_id === r.cover_id) bad('Zastupovat musí někdo jiný.', { field: 'cover_id' }); }
-  if (name === 'pickups') range('time_from', 'time_to');
+  if (name === 'pickups') { range('time_from', 'time_to'); const e = pickupError(r.frequency); if (e) bad(e, { field: 'frequency' }); }
   if (name === 'monthly') {
     if (r.target == null && r.actual == null) bad('Vyplňte cíl nebo skutečnost.', { field: 'target' });
     if (r.actual == null) r.actual_date = null;
@@ -196,6 +199,7 @@ export async function create(db, userId, name, body) {
   if (name === 'companies' && row.owner_id && row.owner_id !== userId) st.push(notifyStmt(db, { user_id: row.owner_id, company_id: rowId, kind: 'firma', text: `Přidělená firma: ${row.name}` }));
   try { await db.batch(st); } catch (e) { friendly(e); }
   if (name === 'monthly') await fromMonth(db, userId, row);
+  if (name === 'companies' && row.status === 'zakaznik') await ensurePickup(db, rowId, userId).run();
   if (name === 'agreements') await generate(db, userId, { ...full });
   return rowId;
 }
@@ -250,6 +254,7 @@ export async function update(db, userId, name, rowId, body) {
   const st = [...childStmts(db, name, rowId, row, body, contacts), auditStmt(db, name, rowId, name === 'companies' ? rowId : row.company_id, 'upraveno', userId, changes)];
   if (name === 'tasks' && row.assignee_id !== old.assignee_id && row.assignee_id !== userId) st.push(notifyStmt(db, { user_id: row.assignee_id, company_id: row.company_id, task_id: rowId, kind: 'ukol', text: `Nový úkol: ${row.title}` }));
   await db.batch(st);
+  if (name === 'companies' && row.status === 'zakaznik') await ensurePickup(db, rowId, userId).run();
   if (name === 'monthly' && ['target', 'actual', 'actual_date'].some((k) => changed.includes(k))) await fromMonth(db, userId, row);
   if (name === 'agreements') {
     // Nedotčené budoucí termíny se vytvoří znovu podle nové dohody; upravené zůstávají.
@@ -264,7 +269,9 @@ export async function remove(db, userId, name, rowId) {
   if (!spec.canDelete) throw new HttpError(405, 'Tento záznam nelze smazat.');
   const old = await db.prepare(`SELECT * FROM ${name} WHERE id=?`).bind(rowId).first();
   if (!old) throw new HttpError(404, 'Záznam neexistuje.');
+  if (name === 'pickups' && (await db.prepare("SELECT 1 FROM companies c WHERE c.id=? AND c.status='zakaznik' AND (SELECT COUNT(*) FROM pickups p WHERE p.company_id=c.id)=1").bind(old.company_id).first())) bad('Zákazník musí mít aspoň jeden rozvrh svozu. Upravte ho, mazat nejde.');
   const { search, ...keep } = old, st = [];
+  if (name === 'sites') st.push(db.prepare('UPDATE pickups SET site_id=NULL, version=version+1 WHERE site_id=?').bind(rowId)); // rozvrh zůstává i bez místa
   if (name === 'agreements') st.push(db.prepare(UNTOUCHED).bind(rowId, today()));
   st.push(db.prepare('DELETE FROM file_chunks WHERE file_id IN (SELECT id FROM files WHERE target=? AND target_id=?)').bind(name, rowId),
     db.prepare('DELETE FROM files WHERE target=? AND target_id=?').bind(name, rowId),

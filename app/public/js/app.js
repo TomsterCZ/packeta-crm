@@ -227,8 +227,8 @@ const ACTS = {
     setTimeout(() => print(), 150);
   },
   async recurrence(x) {
-    const row = find(x.entity, x.id), v = await recurrenceDialog(row.frequency, row.first_date); if (!v || v === row.frequency) return;
-    if (!(await confirmChange([['Opakování', R.text(row.frequency, row.first_date), R.text(v, row.first_date)]], row.topic ?? V.store.card.company.name))) return;
+    const row = find(x.entity, x.id), v = await recurrenceDialog(row.frequency, row.first_date, x.entity === 'pickups'); if (!v || v === row.frequency) return;
+    if (!(await confirmChange([[x.entity === 'pickups' ? 'Svoz jezdí' : 'Opakování', R.text(row.frequency, row.first_date), R.text(v, row.first_date)]], row.topic ?? V.store.card.company.name))) return;
     await save(x.entity, x.id, { frequency: v, version: row.version }); toast('Uloženo.'); await render();
   },
   async 'contact-main'(x) {
@@ -259,7 +259,7 @@ const ACTS = {
   async point(x) { openForm('points', { fixed: { company_id: x.company, activity_id: x.activity }, after: render }); },
   async add(x) {
     const fixed = x.company ? { company_id: x.company } : {}, ctx = { ...V.store.card, documents: V.store.card?.documents.filter((d) => d.kind === 'smlouva'), carrier: [...new Set(V.store.card?.observations.flatMap((o) => o.offers.map((f) => f.carrier)) ?? [])] };
-    openForm(x.entity, { fixed, ctx, files: x.entity === 'documents', init: { year: +S.meta.today.slice(0, 4), month: S.meta.today.slice(0, 7), actual_date: S.meta.today, first_date: addDays(S.meta.today, 7), frequency: x.entity === 'pickups' ? 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR' : R.weekly(addDays(S.meta.today, 7)), valid_from: S.meta.today, lead_id: S.me, manager_id: S.meta.team ? S.me : null, date_from: S.meta.today, site_id: ctx.sites?.length === 1 ? ctx.sites[0].id : null, name: x.entity === 'eshops' ? ctx.company?.name : null, url: x.entity === 'eshops' ? ctx.company?.web : null }, after: refresh });
+    openForm(x.entity, { fixed, ctx, files: x.entity === 'documents', init: { year: +S.meta.today.slice(0, 4), month: S.meta.today.slice(0, 7), actual_date: S.meta.today, first_date: addDays(S.meta.today, 7), frequency: x.entity === 'pickups' ? R.DAILY : R.weekly(addDays(S.meta.today, 7)), valid_from: S.meta.today, lead_id: S.me, manager_id: S.meta.team ? S.me : null, date_from: S.meta.today, site_id: ctx.sites?.length === 1 ? ctx.sites[0].id : null, name: x.entity === 'eshops' ? ctx.company?.name : null, url: x.entity === 'eshops' ? ctx.company?.web : null }, after: refresh });
   },
   /** Nová nebo navazující smlouva přímo z přehledu smluv. */
   async contract(x) {
