@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.29.3 – 1. 1. 2027
+
+- Oprava: po přepnutí uživatele vlevo dole se hned změní i menu. Ceník (CSO) a Správa se dřív ukázaly až po obnovení stránky.
+
 ## 0.29.2 – 1. 1. 2027
 
 - Marže podle hmotnosti: znak % je u každého podílu, ne v záhlaví.

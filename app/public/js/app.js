@@ -355,7 +355,13 @@ let st; $('#q').addEventListener('input', () => { clearTimeout(st); st = setTime
 // Enter otevře firmu, pokud zbyla jediná.
 $('#search').addEventListener('submit', (e) => { e.preventDefault(); const c = V.store.companies; if (LISTS.includes(route().path) && c?.length === 1 && route().params.q === $('#q').value.trim()) { $('#q').blur(); location.hash = '#/firma/' + c[0].id; } });
 $('#burger').addEventListener('click', (e) => e.currentTarget.setAttribute('aria-expanded', String($('#side').classList.toggle('open'))));
-$('#who').addEventListener('change', (e) => { S.me = e.target.value; assistant.reset(); localStorage.setItem('crm-kdo', S.me); toast(`Pracujete jako ${person(S.me)}.`); render(); });
+// Práva, tým i menu patří k člověku, proto se po přepnutí načtou znovu. Ze stránky, kterou nový člověk nemá v menu, se jde na Přehled.
+$('#who').addEventListener('change', async (e) => {
+  const before = S.me; S.me = e.target.value; assistant.reset();
+  try { await loadMeta(); } catch (err) { S.me = before; e.target.value = before; return toast(err.message); }
+  localStorage.setItem('crm-kdo', S.me); toast(`Pracujete jako ${person(S.me)}.`);
+  const { page } = route(); if (MENU.some(([k]) => k === page) && !$(`#nav [data-k="${page}"]`)) location.hash = '#/den'; else render();
+});
 
 /** Vstupní obrazovka. Po zadání hesla se začíná jako výchozí uživatel. */
 const gate = () => new Promise((done) => {
