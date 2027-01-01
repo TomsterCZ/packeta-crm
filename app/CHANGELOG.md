@@ -1,5 +1,10 @@
 # Historie verzí
 
+## 0.28.4 – 1. 1. 2027
+
+- Štítky segmentů se liší podle velikosti: Long tail a Malé šedé, Střední černé, Velké tučné, Největší tučné s tmavým okrajem.
+- Prázdné hodnoty v seznamu firem jsou jen pomlčka místo „zadat“, „určit“ a „odhadnout“, klepnutím se dál vyplní.
+
 ## 0.28.3 – 1. 1. 2027
 
 - Graf slevy: jméno obchodníka je v bublině jen tehdy, když graf ukazuje firmy více obchodníků.
