@@ -14,7 +14,7 @@
 10. Karta firmy má záložky Přehled, Objem prodejů, Interakce, Dokumenty, Místa a svozy, E-shopy, Poznámky a Historie. Každá úprava existujícího záznamu se potvrzuje.
 11. Pravidelná schůzka nemá konec, ukončí ji až smazání. Opakování se ukládá jako RRULE, aby šlo později propojit s kalendářem.
 12. Diktování poznámek používá rozpoznávání řeči v prohlížeči. Zvuk zpracuje výrobce prohlížeče (Google, Microsoft, Apple); s ostrými daty je potřeba rozhodnout, zda to stačí, nebo přejít na vlastní přepis.
-13. Ziskovost = ceník CSO × sleva firmy × podíly hmotností × Naše zásilky/m; poplatek výdejnímu místu se odečítá u každé zásilky, cena denního svozu (nejlevnější složení dodávek, skříňových dodávek a nákladních aut podle jejich kapacity v jednokilových zásilkách; zásilka zabere tolik míst, kolik je horní hranice její hmotnosti v kg) se dělí mezi zásilky firmy za den podle zabraného místa (svoz každý pracovní den, 21 za měsíc). Náklady server vydá jen CSO. Dokud není přihlášení, může se na CSO přepnout každý, kdo zná heslo.
+13. Ziskovost = ceník CSO × sleva firmy × podíly hmotností × Naše zásilky/m; poplatek výdejnímu místu se odečítá u každé zásilky, cena svozu (nejlevnější složení dodávek, skříňových dodávek a nákladních aut podle jejich kapacity v jednokilových zásilkách; zásilka zabere tolik míst, kolik je horní hranice její hmotnosti v kg) se dělí mezi zásilky firmy na jeden svoz podle zabraného místa (počet svozů `pickups_month`, běžně 21 za měsíc). Náklady server vydá jen CSO. Dokud není přihlášení, může se na CSO přepnout každý, kdo zná heslo.
 14. Údaje podle IČO jdou ze státního systému ARES, který obsahuje i zápisy obchodního rejstříku. or.justice.cz rozhraní nemá, aplikace na něj jen odkazuje.
 
 ## Převzato z AI specifikací

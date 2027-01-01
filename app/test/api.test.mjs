@@ -183,7 +183,7 @@ test('ceník mění a vidí jen CSO, u firmy je cena a zisk bez nákladů', asyn
   const list = await ok('pricelist', { me: cso }); assert.equal(list.rows.length, 10); assert.equal(list.rows.find((r) => r.id === 'share_1').price, 100.5); assert.ok(list.audit.length >= 3); assert.ok(!(await ok('admin', { me: 'riha' })).audit.some((a) => a.entity === 'pricelist'));
   assert.equal((await set('pickup', { capacity: 0 })).status, 400); assert.equal((await set('pickup', { capacity: 400 })).status, 200);
   const id = await firm({ discount: 0, share_1: 100, ours_month: 10 }), d = await ok('companies/' + id); assert.deepEqual([d.gain.profit, d.gain.total, d.gain.price], [55, 550, 100.5]); assert.doesNotMatch(JSON.stringify(d.gain), /cost|naklad/);
-  const c = (await ok('companies?q=' + d.company.ico)).companies[0]; assert.equal(c.gain.total, 550); assert.equal((await call('e/companies/' + id, { method: 'PATCH', body: { share_1: 101 } })).status, 400);
+  const c = (await ok('companies?q=' + d.company.ico)).companies[0]; assert.equal(c.gain.total, 550); await ok('e/companies/' + id, { method: 'PATCH', body: { pickups_month: 10 } }); assert.equal((await ok('companies/' + id)).gain.profit, 60.5); assert.equal((await call('e/companies/' + id, { method: 'PATCH', body: { pickups_month: 0 } })).status, 400); assert.equal((await call('e/companies/' + id, { method: 'PATCH', body: { share_1: 101 } })).status, 400);
 });
 
 test('preferovaný kontakt je u firmy jen jeden', async () => {

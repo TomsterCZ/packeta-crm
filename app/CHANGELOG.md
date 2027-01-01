@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.31.0 – 1. 1. 2027
+
+- U zákazníka jde zadat, kolik svozů za měsíc k němu jede (běžně 21, každý pracovní den). Pod tabulkou marže je vidět, z kolika procent je auto plné.
+
 ## 0.30.3 – 1. 1. 2027
 
 - Ceník: jasnější poznámka, že náklady na svoz se odečtou až při výpočtu marže konkrétního zákazníka.
