@@ -37,8 +37,8 @@ export function usualDiscount(rows) {
   const mx = p.reduce((s, [x]) => s + x, 0) / n, my = p.reduce((s, [, y]) => s + y, 0) / n, sxx = p.reduce((s, [x]) => s + (x - mx) ** 2, 0); if (sxx < 0.01) return null;
   const k = p.reduce((s, [x, y]) => s + (x - mx) * (y - my), 0) / sxx; return (ours) => Math.max(0, Math.min(100, my + k * (Math.log10(ours) - mx)));
 }
-/** Hmotnosti v ceníku a podílech firmy: id je zároveň řádek ceníku i sloupec firmy. */
-export const BANDS = [['share_1', '0–1 kg'], ['share_2', '1–2 kg'], ['share_5', '2–5 kg'], ['share_10', '5–10 kg'], ['share_20', '10–20 kg'], ['share_30', '20–30 kg']];
+/** Hmotnosti v ceníku a podílech firmy: id je zároveň řádek ceníku i sloupec firmy. Třetí údaj: kolik místa v autě zásilka zabere, v jednokilových zásilkách (horní hranice hmotnosti). */
+export const BANDS = [['share_1', '0–1 kg', 1], ['share_2', '1–2 kg', 2], ['share_5', '2–5 kg', 5], ['share_10', '5–10 kg', 10], ['share_20', '10–20 kg', 20], ['share_30', '20–30 kg', 30]];
 /** Svoz jezdí ke každé firmě jednou za pracovní den; kolik zásilek denně na něj připadá. */
 export const PICKUP_DAYS = 21;
 export const perDay = (month) => (month > 0 ? month / PICKUP_DAYS : null);

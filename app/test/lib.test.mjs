@@ -45,18 +45,25 @@ test('objem: převzatý cíl, výhled a souhrn roku', () => {
   assert.equal(s.actual, 460); assert.equal(s.target, 1240); assert.equal(s.value, 460 / 465); assert.equal(perf('2026-11', 0, 5, '2026-11-30').value, null);
 });
 
-test('svoz: nejlevnější složení aut a nejnižší cena na zásilku', async () => {
-  const { pickupFor } = await import('../src/profit.js'), at = (o) => new Map(Object.entries(o)), both = at({ pickup: { cost: 450, capacity: 400 }, truck: { cost: 3200, capacity: 4500 } }), f = (n, p = both) => { const r = pickupFor(p, n); return r && [r.cost, r.vans, r.trucks]; };
-  assert.deepEqual(f(1), [450, 1, 0]); assert.deepEqual(f(400), [450, 1, 0]); assert.deepEqual(f(401), [900, 2, 0]); assert.deepEqual(f(2800), [3150, 7, 0]); assert.deepEqual(f(2801), [3200, 0, 1]); assert.deepEqual(f(4500), [3200, 0, 1]); assert.deepEqual(f(4600), [3650, 1, 1]); assert.deepEqual(f(9000), [6400, 0, 2]);
-  let last = 0; for (let n = 1; n < 3e6; n = Math.ceil(n * 1.07)) { const [cost, vans, trucks] = f(n); assert.ok(vans * 400 + trucks * 4500 >= n, 'všechno se odveze'); assert.ok(cost >= last, 'víc zásilek nikdy nestojí méně'); assert.ok(cost / n >= 3200 / 4500 - 1e-9, 'ani obří firma nejde pod plné auto'); last = cost; }
-  assert.deepEqual(f(999, at({ pickup: { cost: 450, capacity: null } })), [450, 1, 0]); assert.deepEqual(f(5000, at({ truck: { cost: 3200, capacity: 4500 } })), [6400, 0, 2]); assert.deepEqual(f(5, at({})), [0, 0, 0]); assert.equal(f(null), null);
+test('svoz: nejlevnější složení tří aut a nejnižší cena na zásilku', async () => {
+  const { pickupFor } = await import('../src/profit.js'), at = (o) => new Map(Object.entries(o)), list = { pickup: { cost: 450, capacity: 400 }, middle: { cost: 1400, capacity: 1500 }, truck: { cost: 3200, capacity: 4500 } }, f = (n, p = at(list)) => { const r = pickupFor(p, n); return r && [r.cost, r.vans, r.middles, r.trucks]; };
+  assert.deepEqual(f(1), [450, 1, 0, 0]); assert.deepEqual(f(401), [900, 2, 0, 0]); assert.deepEqual(f(1300), [1400, 0, 1, 0]); assert.deepEqual(f(1900), [1850, 1, 1, 0]); assert.deepEqual(f(4500), [3200, 0, 0, 1]); assert.deepEqual(f(6000), [4600, 0, 1, 1]);
+  // Kontrola proti úplnému výpočtu, i s jinými cenami, než jsou v ceníku.
+  for (const cars of [list, { pickup: { cost: 300, capacity: 250 }, middle: { cost: 700, capacity: 900 }, truck: { cost: 2900, capacity: 3000 } }, { pickup: { cost: 100, capacity: 300 }, middle: { cost: 900, capacity: 1000 }, truck: { cost: 2000, capacity: 2600 } }]) {
+    const step = 50, N = 1200, best = [0]; for (let i = 1; i <= N; i++) best[i] = Math.min(...Object.values(cars).map((c) => c.cost + best[Math.max(0, i - c.capacity / step)]));
+    for (let i = 1; i <= N; i++) assert.equal(f(i * step, at(cars))[0], best[i], `${i * step} zásilek`);
+  }
+  for (let n = 1; n < 3e6; n = Math.ceil(n * 1.3)) { const [cost, v, m, t] = f(n); assert.ok(v * 400 + m * 1500 + t * 4500 >= n, 'všechno se odveze'); assert.ok(cost / n >= 3200 / 4500 - 1e-9, 'ani obří firma nejde pod plné auto'); }
+  assert.deepEqual(f(999, at({ pickup: { cost: 450, capacity: null } })), [450, 1, 0, 0]); assert.deepEqual(f(5000, at({ truck: { cost: 3200, capacity: 4500 } })), [6400, 0, 0, 2]); assert.deepEqual(f(5, at({})), [0, 0, 0, 0]); assert.equal(f(null), null);
 });
 
 test('ziskovost: ceník, sleva, podíly hmotností, poplatek u každé zásilky a denní svoz', async () => {
   const { profitability } = await import('../src/profit.js'), prices = new Map([['share_1', { price: 100, cost: 20 }], ['share_2', { price: 200, cost: 90 }], ['share_5', { price: 300, cost: null }], ['pickup', { cost: 50 }], ['point', { cost: 15 }]]);
-  const p = profitability(prices, { discount: 50, share_1: 75, share_2: 25, ours: 210 }); assert.deepEqual([p.rows[0].price, p.rows[0].profit, p.rows[1].profit, p.rows[2].profit], [50, 10, -10, null]); assert.deepEqual([p.share, p.price, p.profit, p.total, p.revenue, p.margin], [100, 62.5, 5, 1050, 13125, 0.08]);
+  const p = profitability(prices, { discount: 50, share_1: 75, share_2: 25, ours: 210 }); assert.deepEqual([p.rows[0].price, p.rows[0].profit, p.rows[1].profit, p.rows[2].profit], [50, 11, -13, null]); assert.deepEqual([p.share, p.price, p.profit, p.total, p.revenue, p.margin], [100, 62.5, 5, 1050, 13125, 0.08]);
   assert.equal(profitability(prices, { discount: 50, share_1: 30, share_2: 10, ours: 210 }).profit, 5, 'neúplné podíly se přepočtou'); assert.equal(profitability(prices, { discount: 50, share_1: 75, share_5: 25, ours: 1 }).total, null, 'chybí náklad');
   assert.equal(profitability(prices, { discount: 50, share_1: 100, ours: 21 }).profit, -35, 'jedna zásilka denně nese celý svoz'); for (const ours of [0, null]) { const none = profitability(prices, { discount: 50, share_1: 100, ours }); assert.deepEqual([none.price, none.profit, none.total], [50, null, null]); }
+  const big = new Map([['share_1', { price: 100, cost: 0 }], ['share_10', { price: 100, cost: 0 }], ['pickup', { cost: 100, capacity: 100 }]]), heavy = profitability(big, { discount: 0, share_10: 100, ours: 2100 }), light = profitability(big, { discount: 0, share_1: 100, ours: 2100 });
+  assert.deepEqual([light.units, light.cars.vans, light.profit, heavy.units, heavy.cars.vans, heavy.profit], [100, 1, 99, 1000, 10, 90], 'desetikilové zásilky naplní desetkrát víc aut');
   assert.equal(profitability(prices, { discount: null, share_1: 100, ours: 5 }).price, null); assert.equal(profitability(prices, { discount: 0, share_1: 100, ours: null }).total, null); assert.equal(profitability(prices, { discount: 0 }).profit, null); assert.equal(p.rows.length, BANDS.length);
   assert.deepEqual(sumProfit([{ total: 10, revenue: 100 }, { total: null, revenue: null }, { total: 30, revenue: 100 }]), { total: 40, margin: 0.2 }); assert.deepEqual(sumProfit([]), { total: null, margin: null });
 });

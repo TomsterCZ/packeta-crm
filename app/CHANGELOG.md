@@ -1,5 +1,10 @@
 # Historie verzí
 
+## 0.30.0 – 1. 1. 2027
+
+- V Ceníku jsou tři auta: velká dodávka, velká skříňová dodávka a náklaďák. Svoz počítá jejich nejlevnější kombinaci.
+- Auta se plní podle hmotnosti: kapacita je v jednokilových zásilkách, zásilka do 2 kg zabere dvě místa, do 5 kg pět a tak dál. Podle místa se dělí i cena svozu.
+
 ## 0.29.3 – 1. 1. 2027
 
 - Oprava: po přepnutí uživatele vlevo dole se hned změní i menu. Ceník (CSO) a Správa se dřív ukázaly až po obnovení stránky.

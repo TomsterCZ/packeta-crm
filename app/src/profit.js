@@ -2,20 +2,24 @@
 import { BANDS, perDay } from '../public/js/perf.js';
 
 export const readPrices = async (db) => new Map((await db.prepare('SELECT * FROM pricelist').all()).results.map((r) => [r.id, r]));
-/** Nejlevnější složení malých a velkých aut, která za den odvezou zásilky firmy. Jezdí celá auta, takže cena na zásilku nikdy neklesne pod plné auto. */
-export function pickupFor(prices, daily) {
-  const [van, truck] = ['pickup', 'truck'].map((id) => { const r = prices.get(id); return r?.cost == null ? null : { cost: r.cost, holds: r.capacity ?? Infinity }; }), need = (car, n) => (n <= 0 ? 0 : Math.max(1, Math.ceil(n / car.holds)));
-  if (!van && !truck) return { cost: 0, vans: 0, trucks: 0 };
-  if (!daily) return null;
-  const all = truck ? need(truck, daily) : 0, counts = !truck ? [0] : !van ? [all] : [0, all - 1, all];
-  return counts.map((trucks) => { const vans = van ? need(van, trucks ? daily - trucks * truck.holds : daily) : 0; return { cost: trucks * (truck?.cost ?? 0) + vans * (van?.cost ?? 0), vans, trucks }; }).reduce((a, b) => (b.cost < a.cost ? b : a));
+const CARS = { pickup: 'vans', middle: 'middles', truck: 'trucks' };
+/** Nejlevnější složení malých, středních a velkých aut, která za den odvezou zásilky firmy. load = náklad přepočtený na jednokilové zásilky. Jezdí celá auta, takže cena na zásilku nikdy neklesne pod nejvýhodnější plné auto. */
+export function pickupFor(prices, load) {
+  const none = { vans: 0, middles: 0, trucks: 0 }, cars = Object.entries(CARS).flatMap(([id, key]) => { const r = prices.get(id); return r?.cost == null ? [] : [{ key, cost: r.cost, holds: r.capacity ?? Infinity }]; }).sort((a, b) => a.cost / a.holds - b.cost / b.holds);
+  if (!cars.length) return { cost: 0, ...none };
+  if (!load) return null;
+  // Většinu odveze nejvýhodnější auto; zbytek do tří jeho plných jízd se zkusí rozdělit mezi ostatní všemi způsoby.
+  const need = (car, n) => (n <= 0 ? 0 : Math.max(1, Math.ceil(n / car.holds))), left = (car, count, n) => (count ? n - count * car.holds : n), [best, second, third] = cars, all = need(best, load); let out = null;
+  const take = (...counts) => { const cost = counts.reduce((n, k, i) => n + (k ? k * cars[i].cost : 0), 0); if (!out || cost < out.cost) out = { cost, ...none, ...Object.fromEntries(counts.map((k, i) => [cars[i].key, k])) }; };
+  take(all); if (second) for (let a = all - 1; a >= Math.max(0, all - 3); a--) { const rest = left(best, a, load), most = need(second, rest); take(a, most); if (third) for (let b = most - 1; b >= 0; b--) take(a, b, need(third, left(second, b, rest))); }
+  return out;
 }
 export function profitability(prices, c) {
-  // Cena denního svozu se dělí zásilkami firmy za den. Bez objemu nejde svoz na zásilku rozpočítat, a tedy ani zisk.
-  const daily = perDay(c.ours), cars = pickupFor(prices, daily), extra = (prices.get('point')?.cost ?? 0) + (!cars ? NaN : cars.cost ? cars.cost / daily : 0);
-  const rows = BANDS.map(([id]) => { const p = prices.get(id), price = p?.price == null || c.discount == null ? null : p.price * (1 - c.discount / 100); return { id, share: c[id] ?? null, price, profit: price == null || p.cost == null || Number.isNaN(extra) ? null : price - p.cost - extra }; });
-  const used = rows.filter((r) => r.share > 0), share = used.reduce((n, r) => n + r.share, 0);
+  const share = BANDS.reduce((n, [id]) => n + (c[id] ?? 0), 0), daily = perDay(c.ours);
+  // Auta se plní jednokilovými zásilkami, těžší zabere místa víc. Cena svozu se dělí podle zabraného místa. Bez objemu a podílů ji rozpočítat nejde, a tedy ani marži.
+  const units = daily && share > 0 ? (daily * BANDS.reduce((n, [id, , kg]) => n + (c[id] ?? 0) * kg, 0)) / share : null, cars = pickupFor(prices, units), perUnit = !cars ? NaN : cars.cost ? cars.cost / units : 0, point = prices.get('point')?.cost ?? 0;
+  const rows = BANDS.map(([id, , kg]) => { const p = prices.get(id), price = p?.price == null || c.discount == null ? null : p.price * (1 - c.discount / 100); return { id, share: c[id] ?? null, price, profit: price == null || p.cost == null || Number.isNaN(perUnit) ? null : price - p.cost - point - perUnit * kg }; }), used = rows.filter((r) => r.share > 0);
   // Vážený průměr; když podíly nedávají 100 %, dělí se jejich součtem.
   const mean = (k) => (share > 0 && used.every((r) => r[k] != null) ? used.reduce((n, r) => n + r.share * r[k], 0) / share : null), price = mean('price'), profit = mean('profit'), all = (v) => (v == null || c.ours == null ? null : v * c.ours);
-  return { rows, daily, cars: cars && daily ? { vans: cars.vans, trucks: cars.trucks } : null, share, price, profit, margin: price > 0 && profit != null ? profit / price : null, revenue: all(price), total: all(profit) };
+  return { rows, daily, units, cars: cars?.cost && units ? { vans: cars.vans, middles: cars.middles, trucks: cars.trucks } : null, share, price, profit, margin: price > 0 && profit != null ? profit / price : null, revenue: all(price), total: all(profit) };
 }
