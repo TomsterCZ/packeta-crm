@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.30.2 – 1. 1. 2027
+
+- Část Ceníku s auty se jmenuje Náklady na svoz. Jde o náš vnitřní náklad, zákazník ho neplatí.
+
 ## 0.30.1 – 1. 1. 2027
 
 - Auta v Ceníku se jmenují Dodávka, Skříňová dodávka a Nákladní auto.
