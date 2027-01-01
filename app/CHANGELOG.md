@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.29.1 – 1. 1. 2027
+
+- Místo „ziskovost“ a „zisk“ se všude píše marže: Marže/m v korunách a Marže %.
+
 ## 0.29.0 – 1. 1. 2027
 
 - Smlouvy, kterým skončila platnost a nemají navazující, jsou na Přehledu v červeném bloku hned nahoře, od nejdéle prošlé. Tlačítko Prodloužit rovnou založí novou.
