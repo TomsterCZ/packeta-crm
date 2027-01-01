@@ -233,7 +233,7 @@ async function saveSegments(db, me, body) {
 const OURS = 'NULLIF(c.ours_month, 0)';
 /** Segment podle našich zásilek; dokud pro firmu nic nevozíme, platí ručně zvolený. */
 const SEGMENT = `(CASE WHEN ${OURS} IS NULL THEN c.segment_id ELSE (SELECT s.id FROM segments s WHERE s.min<=${OURS} ORDER BY s.min DESC LIMIT 1) END)`;
-const LIST = `SELECT ${SEGMENT} segment, c.segment_id, ${OURS} ours, (${OURS} IS NULL AND c.segment_id IS NOT NULL AND c.segment_guess) segment_guess, c.size_certainty, c.ours_month, ${BANDS.map(([k]) => 'c.' + k)}, (SELECT group_concat(frequency, '|') FROM pickups s WHERE s.company_id=c.id) schedule, c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.discount, c.rating, c.return_date, c.status_note, c.updated_at, c.version,
+const LIST = `SELECT ${SEGMENT} segment, c.segment_id, ${OURS} ours, (${OURS} IS NULL AND c.segment_id IS NOT NULL AND c.segment_guess) segment_guess, c.size_certainty, c.ours_month, ${BANDS.map(([k]) => 'c.' + k)}, (SELECT group_concat(frequency, '|') FROM pickups s WHERE s.company_id=c.id) schedule, c.id, c.ico, c.name, c.status, c.owner_id, c.industry, c.size_month, c.region, c.discount, c.rating, c.status_note, c.updated_at, c.version,
   (SELECT MAX(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='probehlo' AND x.reached=1) last_contact,
   (SELECT MIN(starts_at) FROM activities x WHERE x.company_id=c.id AND x.status='planovano' AND x.starts_at>=?) next_meeting,
   (SELECT MIN(due_date) FROM tasks x WHERE x.company_id=c.id AND x.status='otevreny') next_task,
@@ -408,11 +408,10 @@ async function dashboard(db, users, me, q) {
   const silent = companies.filter((c) => !['odmitnuto', 'byvaly'].includes(c.status) && !c.next_meeting && !c.next_task && (!c.last_contact || c.last_contact.slice(0, 10) < limit))
     .sort((x, y) => (x.last_contact ?? '').localeCompare(y.last_contact ?? ''));
   const expired = companies.filter((c) => served(c) && c.expired).map((c) => ({ id: c.id, name: c.name, owner_id: c.owner_id, ours: c.ours, ...c.expired })).sort((x, y) => x.days - y.days);
-  const returning = companies.filter((c) => c.return_date && c.return_date <= addDays(day, 7) && c.status !== 'zakaznik');
   withFiles(tasks); await withContacts(db, 'activity_contacts', 'activity_id', meetings);
   // Nadřízený vidí souhrn za tým a každé číslo umí rozpadnout na lidi. S vybraným obchodníkem se dívá na jednoho člověka.
   const lead = me.role !== 'obchodnik' && !owner && (!ids || users.some((u) => u.active && u.manager_id === me.id));
-  return { scope, today: day, regions, industries, tasks, meetings, unrecorded, docs, expired, silent, returning, ...figures(companies, day), people: lead ? byPerson(users, ids, day, { companies, tasks, meetings, unrecorded, silent }) : null };
+  return { scope, today: day, regions, industries, tasks, meetings, unrecorded, docs, expired, silent, ...figures(companies, day), people: lead ? byPerson(users, ids, day, { companies, tasks, meetings, unrecorded, silent }) : null };
 }
 
 /* ---------- košíky e-shopů ---------- */
@@ -582,6 +581,9 @@ async function getFile(db, fid, view) {
   for (let i = 0; i < n; i++) parts.push(Buffer.from((await db.prepare('SELECT data FROM file_chunks WHERE file_id=? AND idx=?').bind(fid, i).first()).data, 'base64'));
   // Náhled v prohlížeči jen pro skutečné PDF.
   if (view && parts[0]?.subarray(0, 5).toString('latin1') === '%PDF-') return new Response(Buffer.concat(parts), { headers: { 'content-type': 'application/pdf', 'x-content-type-options': 'nosniff', 'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`, 'cache-control': 'private, no-store' } });
+  // Obrázek se ukáže v prohlížeči, jen když jím podle prvních bajtů opravdu je.
+  const head = parts[0]?.subarray(0, 12).toString('latin1') ?? '', image = head.startsWith('\x89PNG') ? 'png' : head.startsWith('\xff\xd8\xff') ? 'jpeg' : /^GIF8[79]a/.test(head) ? 'gif' : /^RIFF[^]{4}WEBP/.test(head) ? 'webp' : null;
+  if (view && image) return new Response(Buffer.concat(parts), { headers: { 'content-type': 'image/' + image, 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'", 'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`, 'cache-control': 'private, max-age=600' } });
   // Jinak vždy jako stažení, aby se nahraný obsah nemohl spustit pod adresou aplikace.
   return new Response(Buffer.concat(parts), { headers: { 'content-type': 'application/octet-stream', 'x-content-type-options': 'nosniff', 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`, 'cache-control': 'private, no-store' } });
 }

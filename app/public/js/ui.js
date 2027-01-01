@@ -177,4 +177,6 @@ export async function upload(target, id, f) {
   return api(`files?target=${target}&id=${id}&name=${encodeURIComponent(f.name)}`, { method: 'POST', raw: true, body: f, headers: { 'content-type': f.type || 'application/octet-stream' } });
 }
 export const fileUrl = (f, view) => `${API}files/${f.id}?klic=${S.meta.fileKey}${view ? '&nahled=1' : ''}`;
-export const fileLinks = (files, target, id) => files.filter((f) => f.target === target && f.target_id === id).map((f) => h`<a class="small" href="${fileUrl(f, /\.pdf$/i.test(f.name))}" ${/\.pdf$/i.test(f.name) ? h`target="_blank" rel="noopener"` : 'download'}>📎 ${f.name}</a> `);
+/** PDF a obrázek se otevřou v novém okně, ostatní se stáhne. Obrázek se ukáže už po najetí myší. */
+export const fileLinks = (files, target, id) => files.filter((f) => f.target === target && f.target_id === id).map((f) => { const pic = /\.(png|jpe?g|gif|webp)$/i.test(f.name), see = pic || /\.pdf$/i.test(f.name);
+  return h`<span class="${pic && 'has-tip'}"><a class="small" href="${fileUrl(f, see)}" ${see ? h`target="_blank" rel="noopener"` : 'download'}>📎 ${f.name}</a>${pic && h`<template class="tipsrc"><img src="${fileUrl(f, true)}" alt=""></template>`}</span> `; });

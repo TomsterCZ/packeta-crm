@@ -1,5 +1,14 @@
 # Historie verzí
 
+## 0.33.0 – 1. 1. 2027
+
+- Interakce na kartě firmy jsou stejný seznam jako všude jinde: filtry, hledání, řazení podle záhlaví. Body, poznámky a celý zápis jsou po otevření interakce.
+- Telefonát, při kterém se nikdo neozval, má v seznamu stav bez spojení.
+- Marže podle hmotnosti ukazuje i marži v procentech.
+- Obrázek v příloze se ukáže po najetí myší, klepnutím se otevře v novém okně.
+- Odkaz na obchodní rejstřík je vpravo vedle IČO.
+- Zmizela pole Kdy se k firmě vrátit, Parametry služby a Hlavní destinace a zvláštnosti zásilek.
+
 ## 0.32.0 – 1. 1. 2027
 
 - Každý zákazník má rozvrh svozu. Vybírají se dny pondělí až sobota, nejméně obden; sobota je navíc. Nový zákazník začíná na každém pracovním dni a poslední rozvrh nejde smazat.

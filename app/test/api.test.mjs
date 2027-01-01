@@ -378,3 +378,9 @@ test('rozvrh svozu má každý zákazník a nejde smazat ani zředit', async () 
   const site = await ok('e/sites', { body: { company_id: id, name: 'Sklad', kind: 'sklad' } }); await ok('e/pickups/' + p.id, { method: 'PATCH', body: { site_id: site.id } }); assert.equal((await call('e/sites/' + site.id, { method: 'DELETE' })).status, 200); assert.equal((await all(id))[0].site_id, null, 'bez místa rozvrh zůstane');
   const more = await ok('e/pickups', { body: { company_id: id, first_date: today(), frequency: week('TU,TH,SA') } }); assert.equal((await call('e/pickups/' + more.id, { method: 'DELETE' })).status, 200);
 });
+
+test('obrázek jde zobrazit, jiný obsah se jen stáhne', async () => {
+  const id = await firm(), fileKey = (await ok('meta')).fileKey, put = async (name, bytes) => { const r = await fetch(`http://127.0.0.1:${port}/api/files?target=companies&id=${id}&name=${name}`, { method: 'POST', headers: { 'x-vstup': key, 'x-user-id': 'riha', 'content-type': 'application/octet-stream' }, body: Buffer.from(bytes, 'latin1') }); assert.equal(r.status, 201, await r.clone().text()); return (await ok('companies/' + id)).files.find((f) => f.name === name).id; };
+  const see = async (f) => (await fetch(`http://127.0.0.1:${port}/api/files/${f}?klic=${fileKey}&nahled=1`)).headers, a = await see(await put('foto.png', '\x89PNG\r\n\x1a\n0000')), b = await see(await put('podvrh.png', '<script>1</script>'));
+  assert.equal(a.get('content-type'), 'image/png'); assert.match(a.get('content-disposition'), /^inline/); assert.equal(b.get('content-type'), 'application/octet-stream'); assert.match(b.get('content-disposition'), /^attachment/);
+});

@@ -48,8 +48,7 @@ names.forEach(([name, industry, owner, status], i) => {
   const big = name === 'Velký košík', total = big ? 2400000 : int(4, 160) * 1000;
   put('companies', { id: cid, ico: fake, name, status, owner_id: owner, industry, size_month: Math.round(total / 12), region, address: `${pick(['Lipová', 'Nádražní', 'Zahradní', 'Dlouhá'])} ${int(1, 90)}, ${region}`, web,
     discount: status === 'zakaznik' ? int(5, 60) : null, rating: int(2, 5), important: chance(0.3) ? pick(['Volat jen dopoledne.', 'Rozhoduje jednatel, nákup jen připravuje podklady.', 'V prosinci neplánovat schůzky, mají špičku.']) : null,
-    services_note: status === 'zakaznik' ? pick(['Doručení na výdejní místa, dobírka.', 'Výdejní místa i na adresu, vratky zdarma.', 'Na adresu, večerní doručení.']) : null, destinations_note: pick(['Převážně Česko, asi 15 % Slovensko.', 'Jen Česko.', 'Česko a Slovensko, zkoušejí Polsko.']),
-    status_note: status === 'odmitnuto' ? 'Zůstávají u současného dopravce, smlouva jim končí příští rok.' : status === 'byvaly' ? 'Přešli ke konkurenci kvůli ceně.' : null, return_date: status === 'odmitnuto' ? D(int(3, 60)) : null,
+    status_note: status === 'odmitnuto' ? 'Zůstávají u současného dopravce, smlouva jim končí příští rok.' : status === 'byvaly' ? 'Přešli ke konkurenci kvůli ceně.' : null,
     search: fold([name, fake, web, region, industry].join(' ')) }, by, since);
   raw('audit', { entity: 'companies', entity_id: cid, company_id: cid, action: 'vytvoreno', user_id: by, at: since + 'T08:00:00.000Z', changes: JSON.stringify({ name: [null, name], status: [null, 'potencialni'] }) });
 

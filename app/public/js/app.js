@@ -20,7 +20,7 @@ async function render() {
   $('#side').classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false');
   let out; try { out = known ? await view(r.params, ...r.args) : h`<h1>Stránka neexistuje</h1><p><a href="#/den">Přejít na Přehled</a></p>`; } catch (e) { out = h`<div class="card"><h1>Nepodařilo se načíst</h1><p>${e.message}</p><button class="btn" data-act="reload">Zkusit znovu</button></div>`; }
   if (mine !== turn) return;
-  const typing = document.activeElement?.matches?.('.filters [name=q]') ? document.activeElement : null, text = typing?.value, caret = typing?.selectionStart;
+  const typing = r.path === lastPath && document.activeElement?.matches?.('.filters [name=q]') ? document.activeElement : null, text = typing?.value, caret = typing?.selectionStart;
   const opened = r.path === lastPath ? $$('details', main).map((d) => [(d.dataset.key ?? d.querySelector('summary').textContent.replace(/\d+/g, '')), d.open]) : [];
   showTip(null); const y = r.path === lastPath ? scrollY : 0; main.className = r.page === 'o-aplikaci' ? 'full' : ''; main.innerHTML = String(out); $$('details', main).forEach((d) => { const i = opened.findIndex(([t]) => t === (d.dataset.key ?? d.querySelector('summary').textContent.replace(/\d+/g, ''))); if (i >= 0) d.open = opened.splice(i, 1)[0][1]; }); $$('.live textarea', main).forEach(grow); scrollTo(0, y);
   if (r.path !== lastPath) { lastPath = r.path; if (r.page === 'firma' && r.args[1] && !V.tabOf(r.args[1])) $('#s-' + CSS.escape(r.args[1]), main)?.scrollIntoView(); document.title = `${$('h1', main)?.textContent ?? 'O aplikaci'} — nice2meet.you`; if (mine > 1 && document.activeElement !== $('#q')) main.focus({ preventScroll: true }); }
@@ -127,9 +127,18 @@ main.addEventListener('focusout', (e) => { const box = e.target.closest('[data-l
 const tipBox = Object.assign(document.createElement('div'), { id: 'tip', hidden: true }); tipBox.setAttribute('role', 'tooltip'); document.body.append(tipBox);
 let tipFor = null;
 function showTip(el) {
-  if (el === tipFor) return; tipFor = el; const src = el && $('template.tipsrc', el); tipBox.hidden = !src; if (!src) return;
+  if (el === tipFor) return; tipFor = el; placeTip(el);
+}
+function placeTip(el) {
+  const src = el && $('template.tipsrc', el); tipBox.hidden = !src; if (!src) return;
   // Bublinka míří přímo na číslo, název nebo sloupec, ne na celou buňku či řádek; u grafu je nad ním.
-  tipBox.replaceChildren(src.content.cloneNode(true)); const chart = el.matches('.vcol'), marks = chart ? $$('.plot i', el).map((x) => x.getBoundingClientRect()).sort((a, b) => a.top - b.top) : [], r = marks[0] ?? ($('a, .ed, .track i', el) ?? el).getBoundingClientRect(), w = tipBox.offsetWidth, H = tipBox.offsetHeight;
+  tipBox.replaceChildren(src.content.cloneNode(true)); const pic = $('img', tipBox); tipBox.classList.toggle('pic', !!pic);
+  // Velikost obrázku je známá až po načtení, pak se bublinka umístí znovu.
+  if (pic && !pic.complete) { tipBox.hidden = true; pic.onload = () => tipFor === el && (tipBox.hidden = false, setTip(el)); pic.onerror = () => (tipBox.hidden = true); return; }
+  setTip(el);
+}
+function setTip(el) {
+  const chart = el.matches('.vcol'), marks = chart ? $$('.plot i', el).map((x) => x.getBoundingClientRect()).sort((a, b) => a.top - b.top) : [], r = marks[0] ?? ($('a, .ed, .track i', el) ?? el).getBoundingClientRect(), w = tipBox.offsetWidth, H = tipBox.offsetHeight;
   const mid = r.left + Math.min(r.width, 320) / 2, left = Math.max(8, Math.min(mid - w / 2, innerWidth - w - 8)), up = chart ? r.top - H - 9 > 0 : r.bottom + H + 9 > innerHeight;
   tipBox.classList.toggle('up', up); tipBox.style.setProperty('--x', Math.max(12, Math.min(mid - left, w - 12)) + 'px');
   tipBox.style.left = left + 'px'; tipBox.style.top = (up ? r.top - H - 7 : r.bottom + 7) + 'px';
