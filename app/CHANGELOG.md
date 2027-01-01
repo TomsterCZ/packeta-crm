@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.28.3 – 1. 1. 2027
+
+- Graf slevy: jméno obchodníka je v bublině jen tehdy, když graf ukazuje firmy více obchodníků.
+
 ## 0.28.2 – 1. 1. 2027
 
 - V Ceníku jsou dvě velikosti aut: cena za svoz a kolik zásilek se do auta vejde. Ke každé firmě jede nejlevnější kombinace celých aut, takže svoz má svou nejnižší cenu na zásilku i u obřích firem.
