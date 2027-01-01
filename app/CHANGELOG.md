@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.30.1 – 1. 1. 2027
+
+- Auta v Ceníku se jmenují Dodávka, Skříňová dodávka a Nákladní auto.
+
 ## 0.30.0 – 1. 1. 2027
 
 - V Ceníku jsou tři auta: velká dodávka, velká skříňová dodávka a náklaďák. Svoz počítá jejich nejlevnější kombinaci.
