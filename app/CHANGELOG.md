@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.30.3 – 1. 1. 2027
+
+- Ceník: jasnější poznámka, že náklady na svoz se odečtou až při výpočtu marže konkrétního zákazníka.
+
 ## 0.30.2 – 1. 1. 2027
 
 - Část Ceníku s auty se jmenuje Náklady na svoz. Jde o náš vnitřní náklad, zákazník ho neplatí.
