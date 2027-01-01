@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.28.5 – 1. 1. 2027
+
+- Graf slevy má popsané osy: Sleva a Naše zásilky/m.
+
 ## 0.28.4 – 1. 1. 2027
 
 - Štítky segmentů se liší podle velikosti: Long tail a Malé šedé, Střední černé, Velké tučné, Největší tučné s tmavým okrajem.
