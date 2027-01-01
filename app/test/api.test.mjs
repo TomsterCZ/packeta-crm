@@ -362,3 +362,11 @@ test('naše zásilky/m: určují segment, do měsíce nic nezapíšou a přepí�
   await ok('e/monthly/' + m.id, { method: 'PATCH', body: { actual: 10, actual_date: month + '-01' } }); const n = (await get()).company.ours; assert.ok(n >= 280 && n <= 310);
   await patch({ ours_month: 4000 }); await ok('e/monthly/' + m.id, { method: 'PATCH', body: { note: 'jen poznámka' } }); await ok('e/monthly', { body: { company_id: id, month: next, target: 99 } }); await ok('e/monthly/' + (await get()).monthly.find((x) => x.month === prev).id, { method: 'PATCH', body: { actual: 1 } }); assert.equal((await get()).company.ours, 4000);
 });
+
+test('přehled hlásí smlouvu po platnosti, dokud nemá navazující', async () => {
+  const id = await firm({ status: 'zakaznik' }), other = await firm({ status: 'jednani' }), doc = (company_id, valid_from, valid_to) => ok('e/documents', { body: { company_id, kind: 'smlouva', title: 'Rámcová smlouva', valid_from, valid_to } }), mine = async (q = '', o) => (await ok('dashboard' + q, o)).expired.filter((x) => [id, other].includes(x.id));
+  assert.equal((await mine()).length, 0, 'bez smlouvy není co prodlužovat'); await doc(id, addDays(today(), -400), addDays(today(), -36)); await doc(other, addDays(today(), -400), addDays(today(), -36));
+  const [x, ...rest] = await mine(); assert.equal(rest.length, 0, 'jen zákazníci'); assert.deepEqual([x.id, x.end, x.days, x.docs.length], [id, addDays(today(), -36), -36, 1]); assert.equal((await mine('', { me: 'riha' })).length, 1); assert.equal((await mine('?status=jednani')).length, 0, 'řídí se filtrem');
+  const days = (await ok('dashboard', { me: 'riha' })).expired.map((r) => r.days); assert.deepEqual(days, [...days].sort((a, b) => a - b));
+  await doc(id, today(), addDays(today(), 364)); assert.equal((await mine()).length, 0, 'navazující smlouva upozornění zruší');
+});

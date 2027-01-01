@@ -246,10 +246,10 @@ const PHONE = "COALESCE(CASE WHEN p.preferred LIKE 'Telefon: %' THEN substr(p.pr
 // Co u firmy chybí doplnit. Cíl, fakt a smlouva se hlídají jen u zákazníků, odmítnuté a bývalé firmy vůbec.
 const live = (c) => !['odmitnuto', 'byvaly'].includes(c.status), served = (c) => c.status === 'zakaznik';
 const GAPS = { osoba: [live, (c) => c.person], krok: [live, (c) => c.next_meeting || c.next_task], odhad: [live, (c) => c.size_month != null], cil: [served, (c) => c.perf.target > 0], fakt: [served, (c) => c.perf.actual != null], smlouva: [served, (c) => c.contract] };
-/** Doplní k firmám, jestli mají platnou smlouvu. */
+/** Doplní k firmám, jestli mají platnou smlouvu, a u prošlé bez náhrady její konec. */
 async function withContract(db, rows) {
-  const by = Map.groupBy(await all(db.prepare("SELECT id, company_id, valid_from, valid_to FROM documents WHERE kind='smlouva'")), (x) => x.company_id);
-  rows.forEach((c) => (c.contract = ['plati', 'konci'].includes(contractState(by.get(c.id) ?? [], today()).state)));
+  const by = Map.groupBy(await all(db.prepare("SELECT id, company_id, title, valid_from, valid_to FROM documents WHERE kind='smlouva'")), (x) => x.company_id);
+  rows.forEach((c) => { const docs = by.get(c.id) ?? [], s = contractState(docs, today()); c.contract = ['plati', 'konci'].includes(s.state); c.expired = s.state === 'skoncila' ? { ...s, docs } : null; });
 }
 async function companyList(db, users, me, q) {
   const { scope, ids } = await owners(db, users, me, q), where = ['c.archived=?'], args = [today(), today(), q.get('archived') ? 1 : 0];
@@ -407,11 +407,12 @@ async function dashboard(db, users, me, q) {
   await withContract(db, companies); const limit = addDays(day, -60);
   const silent = companies.filter((c) => !['odmitnuto', 'byvaly'].includes(c.status) && !c.next_meeting && !c.next_task && (!c.last_contact || c.last_contact.slice(0, 10) < limit))
     .sort((x, y) => (x.last_contact ?? '').localeCompare(y.last_contact ?? ''));
+  const expired = companies.filter((c) => served(c) && c.expired).map((c) => ({ id: c.id, name: c.name, owner_id: c.owner_id, ours: c.ours, ...c.expired })).sort((x, y) => x.days - y.days);
   const returning = companies.filter((c) => c.return_date && c.return_date <= addDays(day, 7) && c.status !== 'zakaznik');
   withFiles(tasks); await withContacts(db, 'activity_contacts', 'activity_id', meetings);
   // Nadřízený vidí souhrn za tým a každé číslo umí rozpadnout na lidi. S vybraným obchodníkem se dívá na jednoho člověka.
   const lead = me.role !== 'obchodnik' && !owner && (!ids || users.some((u) => u.active && u.manager_id === me.id));
-  return { scope, today: day, regions, industries, tasks, meetings, unrecorded, docs, silent, returning, ...figures(companies, day), people: lead ? byPerson(users, ids, day, { companies, tasks, meetings, unrecorded, silent }) : null };
+  return { scope, today: day, regions, industries, tasks, meetings, unrecorded, docs, expired, silent, returning, ...figures(companies, day), people: lead ? byPerson(users, ids, day, { companies, tasks, meetings, unrecorded, silent }) : null };
 }
 
 /* ---------- košíky e-shopů ---------- */

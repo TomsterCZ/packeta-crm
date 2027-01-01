@@ -1,5 +1,10 @@
 # Historie verzí
 
+## 0.29.0 – 1. 1. 2027
+
+- Smlouvy, kterým skončila platnost a nemají navazující, jsou na Přehledu v červeném bloku hned nahoře, od nejdéle prošlé. Tlačítko Prodloužit rovnou založí novou.
+- Stejné upozornění je na kartě firmy.
+
 ## 0.28.5 – 1. 1. 2027
 
 - Graf slevy má popsané osy: Sleva a Naše zásilky/m.
