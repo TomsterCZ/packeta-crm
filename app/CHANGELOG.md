@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.34.4 – 2. 1. 2027
+
+- Vlevo dole je celé jméno toho, za koho se pracuje, a pod ním barevně jeho role.
+
 ## 0.34.3 – 2. 1. 2027
 
 - Stránka O aplikaci sahá až dolů na konec okna.

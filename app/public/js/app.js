@@ -35,7 +35,9 @@ async function render() {
 const drawMenu = () => { $('#nav').innerHTML = String(h`${MENU.filter(([k]) => (k !== 'sprava' || S.meta.manages) && (k !== 'cenik' || S.meta.cso)).map(([k, t]) => h`<a href="#/${k}" data-k="${k}">${t}</a>`)}`); };
 /** Kdo nemá tým, zadává úkoly jen sobě. */
 const alone = () => S.meta.team?.length === 0;
-async function loadMeta() { S.meta = await api('meta'); S.me = S.meta.me; $('#who').innerHTML = String(h`${S.meta.users.filter((u) => u.active).map((u) => h`<option value="${u.id}" ${u.id === S.me && 'selected'}>${u.name} – ${S.meta.enums.role[u.role]}</option>`)}`);  drawMenu(); }
+async function loadMeta() { S.meta = await api('meta'); S.me = S.meta.me; $('#who').innerHTML = String(h`${S.meta.users.filter((u) => u.active).map((u) => h`<option value="${u.id}" ${u.id === S.me && 'selected'}>${u.name} – ${S.meta.enums.role[u.role]}</option>`)}`);
+  // Vybraný člověk ve dvou řádcích: jméno a pod ním role. Samotný výběr je průhledný přes ně.
+  const me = S.meta.users.find((u) => u.id === S.me); $('#who-now').innerHTML = String(h`<b>${me.name}</b><i>${S.meta.enums.role[me.role]}</i>`); drawMenu(); }
 
 /** Vybere firmu, pokud akce nezačala na její kartě, a načte její kontakty a místa. */
 async function card(id) { if (V.store.card?.company.id === id && route().page !== 'firmy') return V.store.card; return api('companies/' + id); }
