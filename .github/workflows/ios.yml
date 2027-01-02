@@ -1,0 +1,48 @@
+# Sestaví aplikaci pro iPhone na počítačích GitHubu, Xcode na vlastním Macu není potřeba.
+name: Aplikace pro iPhone
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios
+  cancel-in-progress: true
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - run: xcodebuild -version && xcrun simctl list devices available | grep iPhone
+      - run: xcodebuild -project ios/CRM.xcodeproj -target CRM -configuration Debug -sdk iphonesimulator SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Spustit a vyfotit úvodní obrazovku
+        run: |
+          ID=$(xcrun simctl list devices available | grep iPhone | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$ID"
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Debug-iphonesimulator/CRM.app
+          xcrun simctl launch "$ID" you.nice2meet.crm
+          sleep 15
+          xcrun simctl spawn "$ID" launchctl list | grep you.nice2meet.crm
+          xcrun simctl io "$ID" screenshot uvod.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uvodni-obrazovka
+          path: uvod.png
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - run: xcodebuild -project ios/CRM.xcodeproj -target CRM -configuration Release -sdk iphoneos SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO -quiet build
+      # Nepodepsaný balík. Do iPhonu jde až po podepsání účtem Apple.
+      - run: |
+          mkdir Payload && cp -R build/Release-iphoneos/CRM.app Payload/
+          zip -qry CRM.ipa Payload && ls -lh CRM.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aplikace-bez-podpisu
+          path: CRM.ipa
