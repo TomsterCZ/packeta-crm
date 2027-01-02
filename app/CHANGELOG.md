@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.34.3 – 2. 1. 2027
+
+- Stránka O aplikaci sahá až dolů na konec okna.
+
 ## 0.34.2 – 2. 1. 2027
 
 - Backlog: při přetahování tasku ostatní uhnou dřív, už když je tažený překryje ze čtvrtiny.

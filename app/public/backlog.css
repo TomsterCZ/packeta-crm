@@ -19,3 +19,5 @@ dialog:not(.reader) label{display:block;font-size:13px;font-weight:600;margin-bo
 dialog:not(.reader) :is(input,textarea){display:block;width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:inherit;font:400 14px/1.4 inherit;font-family:inherit;resize:vertical}
 dialog:not(.reader) .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 @media print{#backlog .add{display:none}}
+/* Na užší obrazovce poslední řada nezůstane pod tlačítkem Asistent. */
+@media(max-width:1230px){main .page{padding-bottom:84px}}
