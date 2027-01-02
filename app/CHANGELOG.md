@@ -1,12 +1,17 @@
 # Historie verzí
 
+## 0.34.2 – 2. 1. 2027
+
+- Backlog: při přetahování tasku ostatní uhnou dřív, už když je tažený překryje ze čtvrtiny.
+- Položce backlogu se říká task.
+
 ## 0.34.1 – 2. 1. 2027
 
 - Tlačítko Nová interakce je všude bílé jako ostatní.
 
 ## 0.34.0 – 2. 1. 2027
 
-- O aplikaci má dole backlog: barevné dlaždice s názvem a popisem. Tlačítko Přidat založí novou, klepnutím se dlaždice upraví nebo smaže a tažením přesune. Všichni vidí stejnou nástěnku.
+- O aplikaci má dole backlog: barevné tasky s názvem a popisem. Tlačítko Přidat založí nový, klepnutím se task upraví nebo smaže a tažením přesune. Všichni vidí stejnou nástěnku.
 
 ## 0.33.0 – 1. 1. 2027
 
