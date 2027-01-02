@@ -311,7 +311,7 @@ test('každá stránka se vykreslí pro každou roli', async () => {
     for (const me of ['novakova', 'kral', 'riha']) {
       U.S.me = me; U.S.meta = await U.api('meta');
       const pages = [['den', {}], ...['doplneni', 'struktura', 'mesic', 'prace'].flatMap((v) => [['tym', {}, v], ['tym', { rad: 'nejlepsi', co: 'late', status: 'zakaznik' }, v]]), ['firmy', {}], ['prilezitosti', {}], ['kalendar', {}], ['jednani', {}], ['jednani', { status: 'planovano' }], ['jednani', { status: 'bezzapisu', kdy: 'tyden', q: 'x' }], ['jednani', { kdy: 'minulych30', owner: 'novakova' }], ['jednani', {}, a.id], ['jednani', {}, plan.id], ['ukoly', {}], ['smlouvy', {}], ['smlouvy', { stav: 'plati' }], ['kosiky', {}], ['trh', {}], ...(me === 'novakova' ? [] : [['sprava', {}]])];
-      for (const firma of me === 'riha' ? [id, rich] : [id]) for (const tab of ['', 'objem', 'interakce', 'dokumenty', 'mista', 'eshopy', 'poznamky', 'historie']) pages.push(['firma', {}, firma, tab]);
+      for (const firma of me === 'riha' ? [id, rich] : [id]) for (const tab of ['', 'objem', 'kvalita', 'interakce', 'dokumenty', 'mista', 'eshopy', 'poznamky', 'historie']) pages.push(['firma', {}, firma, tab]);
       for (const [name, ...args] of pages) { const html = String(await V[name](...args).catch((e) => assert.fail(`${me} ${name} ${args.slice(1)}: ${e.stack}`))); assert.ok(html.length > 50); assert.doesNotMatch(html, /undefined|NaN|\[object/, `${me} ${name} ${args.slice(1)}`); }
       assert.ok(String(V.firmyPdf(V.store.companies)).length > 50);
     }
@@ -396,9 +396,11 @@ test('backlog: nová dlaždice je na konci a pořadí jde změnit', async () => 
 
 test('příprava na jednání se ukládá po oddílech a cizí text nepřepíše', async () => {
   const id = await firm(), plan = (o = {}) => activity(id, { type: 'osobni', status: 'planovano', starts_at: addDays(today(), 3) + 'T10:00', ...o }), a = (await plan()).id, b = (await plan({ starts_at: addDays(today(), 9) + 'T10:00' })).id, put = (x, body, me) => call('prep/' + x, { me, body }), get = async (x) => (await ok('activities/' + x));
-  assert.deepEqual((await get(a)).prep, {}); for (const body of [{ section: 7, text: 'x', was: '' }, { section: 1, text: 5, was: '' }, { section: 1, text: 'x' }]) assert.equal((await put(a, body)).status, 400); assert.equal((await put('neni', { section: 1, text: 'x', was: '' })).status, 404);
+  assert.deepEqual((await get(a)).prep, {}); for (const body of [{ section: 8, text: 'x', was: '' }, { section: 1, text: 5, was: '' }, { section: 1, text: 'x' }]) assert.equal((await put(a, body)).status, 400); assert.equal((await put('neni', { section: 1, text: 'x', was: '' })).status, 404);
   assert.equal((await put(a, { section: 1, text: 'První', was: '' })).status, 200); assert.equal((await put(a, { section: 1, text: 'První', was: '' })).status, 200, 'opakované uložení nevadí'); assert.equal((await put(a, { section: 1, text: 'Druhý', was: 'První' })).status, 200);
   const late = await put(a, { section: 1, text: 'Cizí', was: 'První' }); assert.deepEqual([late.status, late.data.text], [409, 'Druhý']); assert.deepEqual((await get(a)).prep, { 1: 'Druhý' });
   await put(a, { section: 5, text: 'Nové boxy', was: '' }); assert.deepEqual((await get(b)).news.map((n) => [n.text, n.activity_id]), [['Nové boxy', a]]); assert.equal((await get(a)).news.length, 0);
   await put(a, { section: 1, text: ' ', was: 'Druhý' }); assert.deepEqual((await get(a)).prep, { 5: 'Nové boxy' }); assert.equal((await call('e/activities/' + a, { method: 'DELETE' })).status, 200); assert.equal((await get(b)).news.length, 0, 's jednáním zmizí i příprava');
+  await put(b, { section: 4, text: 'Marže', was: '' }); await put(b, { section: 11, text: 'Cíl', was: '' }); await ok('e/tasks', { me: 'kral', body: { company_id: id, title: 'Pomoc', kind: 'jine', assignee_id: 'svoboda', due_date: today() } });
+  const other = await ok('activities/' + b, { me: 'svoboda' }); assert.deepEqual([other.inner, other.prep], [false, { 11: 'Cíl' }], 'kolega nevidí interní přípravu'); assert.equal((await put(b, { section: 4, text: 'x', was: 'Marže' }, 'svoboda')).status, 403); assert.equal((await ok('activities/' + b, { me: 'kral' })).prep[4], 'Marže');
 });

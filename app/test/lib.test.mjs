@@ -150,3 +150,11 @@ test('kvalita služby: srovnání je vážené zásilkami, pořadí podle toho, 
   assert.equal(edge('wait_hours', 30, 25), -1); assert.equal(edge('next_day', 94.5, 95), 0); assert.ok(waiting(['MO', 'WE', 'FR']) > waiting(['MO', 'TU', 'WE', 'TH', 'FR']) && waiting(['MO', 'TU', 'WE', 'TH', 'FR']) > waiting(['MO', 'TU', 'WE', 'TH', 'FR'], true));
   const say = (days, ours) => advice(r, `FREQ=WEEKLY;INTERVAL=1;BYDAY=${days}`, ours).map((x) => x.text); assert.match(say('MO,WE,FR', 500)[0], /^Přidat svoz v (úterý|čtvrtek)$/); assert.deepEqual(say('MO,TU,WE,TH,FR', 50000).slice(0, 2), ['Přidat sobotní svoz', 'Jezdit dvakrát denně']); assert.ok(!say('MO,TU,WE,TH,FR', 500).includes('Jezdit dvakrát denně'));
 });
+
+test('podklad pro zákazníka nikdy neobsahuje interní oddíl ani marži', async () => {
+  globalThis.localStorage ??= { getItem: () => null }; globalThis.location ??= { hostname: '' }; globalThis.document ??= { addEventListener() {}, querySelector: () => null, cookie: '' };
+  const { content, sheet, docx, pptx, slides } = await import('../public/js/handout.js'), a = { topic: 'Nová smlouva & ceny', starts_at: '2027-01-06T09:00' }, d = { company: { name: 'Firma <s.r.o.>' }, monthly: [{ month: '2026-12', perf: { target: 100, actual: 93, value: 0.93 } }], quality: null };
+  const c = content(a, d, { 1: '• Smlouva končí\nMarže je 48 %\n\u0001volný text', 4: 'TAJNE cokoli', 7: 'TAJNE riziko', 17: 'TAJNE údaje', 11: 'TAJNE cíl', 6: 'naše marži pomůže\n- Sobotní svoz', 5: 'x '.repeat(900) }), all = [String(sheet(c)), ...[docx, pptx].map((f) => new TextDecoder().decode(f(c)))];
+  assert.equal(c.left, 2); assert.deepEqual(c.blocks.map((b) => b.title), ['Výsledky', 'Otevřená témata', 'Vaše témata', 'Co je u nás nového', 'Návrhy']); assert.ok(!/\u0001/.test(JSON.stringify(c)) && !JSON.stringify(c).includes('\\u0001')); assert.ok(slides(c).length >= 6, 'dlouhý text se rozdělí');
+  for (const t of all) { assert.ok(!/marž|TAJNE/i.test(t)); assert.ok(t.includes('Sobotní svoz') && t.includes('Nová smlouva &amp; ceny') && t.includes('Firma &lt;s.r.o.&gt;')); }
+});

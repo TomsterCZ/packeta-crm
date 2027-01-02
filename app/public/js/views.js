@@ -2,6 +2,7 @@ import { h, $, $$, S, api, label, person, num, pct, date, when, stamp, addDays, 
 
 import { usualDiscount, yearPerf, sumPerf, sumShare, sumProfit, BANDS, PICKUP_DAYS } from './perf.js';
 import { contractState } from './contracts.js';
+import { exportIcons } from './handout.js';
 import { planner, prepared, isAhead } from './planner.js';
 import { METRICS, show, edge, advice } from './quality.js';
 import { text as recText } from './recurrence.js';
@@ -67,7 +68,7 @@ const ed = (entity, row, k, { show, link, cls = '', empty: none = 'doplnit' } = 
   return h`<span class="ed">${link && !empty ? h`${link} <button type="button" class="pen" ${data} aria-label="Upravit: ${f.label}" title="Upravit: ${f.label}">✎</button>` : h`<button type="button" class="cell ${cls}" ${data} title="Upravit: ${f.label}">${empty ? h`<span class="muted">${none}</span>` : show ?? (['int', 'number'].includes(f.type) ? num(v) : shown(entity, k, v))}</button>`}</span>`;
 };
 /** Živá políčka na kartě firmy: změna se po potvrzení rovnou uloží. Položka je název pole, nebo [pole, { label, wide, link }]. */
-const live = (entity, row, k, { label: text, wide, link, hint, ctx = {} } = {}) => { const f = S.meta.entities[entity].fields[k];
+export const live = (entity, row, k, { label: text, wide, link, hint, ctx = {} } = {}) => { const f = S.meta.entities[entity].fields[k];
   if (f.fixed) return h`<div class="live"><label class="field"><span>${text ?? f.label}</span><input value="${row[k]}" readonly title="Tento údaj se nemění"></label>${link && h`<span class="go">${link}</span>`}</div>`;
   if (f.type === 'recurrence') return h`<div class="live wide"><div class="field"><span>${text ?? f.label}</span>${btn('recurrence', recText(row[k], row.first_date), { entity, id: row.id }, 'rec-open')}</div></div>`;
   return h`<div class="live ${(wide || f.type === 'textarea') && 'wide'}" data-live="${entity}" data-id="${row.id}" data-k="${k}">${control(k, { ...f, required: false, ...(text && { label: text }) }, f.type === 'contacts' ? row[k]?.map((c) => c.id) : ['int', 'number'].includes(f.type) && k !== 'year' && row[k] != null ? num(row[k]) : row[k], { ...ctx, hint, empty: 'doplnit' })}${link && h`<span class="go">${link}</span>`}</div>`; };
@@ -412,15 +413,15 @@ export async function jednani(p, id) {
   <div class="card">${actTable(rows, p.status, { boss, key: 'jednani', none: Object.keys(p).length ? 'Žádná interakce neodpovídá filtru.' : 'Zatím žádné interakce.' })}</div>`;
 }
 async function jednaniDetail(id) {
-  const { activity: a, card: d, prep, news } = await api('activities/' + id), full = d.activities.find((x) => x.id === id), D = { company: a.company_id, activity: id }, ahead = isAhead(a), missing = a.status === 'planovano' && !ahead;
+  const { activity: a, card: d, prep, news, inner } = await api('activities/' + id), full = d.activities.find((x) => x.id === id), D = { company: a.company_id, activity: id }, ahead = isAhead(a), missing = a.status === 'planovano' && !ahead;
   store.card = d; store.tasks = d.tasks;
   const points = d.points.filter((x) => x.activity_id === id), tasks = d.tasks.filter((t) => t.activity_id === id), openT = d.tasks.filter((t) => t.status === 'otevreny' && t.activity_id !== id);
-  const top = h`<div class="head"><div><h1>${ed('activities', a, 'topic')}</h1><div class="muted">${firm(a.company_id, a.company)} · ${ed('activities', a, 'starts_at')} · ${ed('activities', a, 'type')} · ${ed('activities', a, 'place', { empty: 'doplnit místo' })}</div></div><span class="tag ${missing ? 'warn' : { planovano: 'plan', probehlo: 'ok' }[a.status]}">${missing ? 'chybí zápis' : label('activity_status', a.status)}</span><div class="acts">${missing && btn('record', 'Zapsat průběh', { id }, 'main')}${btn('edit', a.status === 'planovano' ? 'Změnit termín a údaje' : 'Upravit', { entity: 'activities', id })}${btn('attach', 'Přiložit soubor', { target: 'activities', id })}</div></div>`;
+  const top = h`<div class="head"><div><h1>${ed('activities', a, 'topic')}</h1><div class="muted">${firm(a.company_id, a.company)} · ${ed('activities', a, 'starts_at')} · ${ed('activities', a, 'type')} · ${ed('activities', a, 'place', { empty: 'doplnit místo' })}</div></div><span class="tag ${missing ? 'warn' : { planovano: 'plan', probehlo: 'ok' }[a.status]}">${missing ? 'chybí zápis' : label('activity_status', a.status)}</span><div class="acts">${ahead && exportIcons(id)}${missing && btn('record', 'Zapsat průběh', { id }, 'main')}${btn('edit', a.status === 'planovano' ? 'Změnit termín a údaje' : 'Upravit', { entity: 'activities', id })}${btn('attach', 'Přiložit soubor', { target: 'activities', id })}</div></div>`;
   const pointList = list(points.map((x) => h`<li><div class="grow">${ed('points', x, 'text')}</div><div class="acts">${tasks.some((t) => t.point_id === x.id) ? h`<span class="tag ok">má úkol</span>` : btn('task', 'Vytvořit úkol', { ...D, point: x.id, title: x.text }, 'small')}${btn('edit', 'Upravit', { entity: 'points', id: x.id }, 'small')}</div></li>`), 'Žádné body.');
   const todo = (title) => h`<section class="card"><div class="head"><h2>${title}</h2><div class="acts">${openT.length > 0 && btn('task-link', 'Připojit existující', D, 'small')}${btn('task', 'Přidat úkol', D, 'small')}</div></div>${list(tasks.map((t) => taskRow(t, false)), 'Žádné úkoly.')}</section>`;
   const papers = h`${attached(d.files, 'activities', id)}${list(d.notes.filter((n) => n.activity_id === id).map((n) => noteRow(n, d)), '')}`, author = h`<p class="small muted">Zapsal(a) ${person(a.created_by)} ${stamp(a.created_at)}, naposledy uloženo ${stamp(a.updated_at)}${person(a.updated_by) && ` (${person(a.updated_by)})`}</p>`;
   // Co teprve bude, má přípravu a pod ní místo na průběh a další kroky. Jakmile termín nastane, příprava se sbalí.
-  if (ahead) return h`${top}${planner(a, d, prep, news, points.length > 0 && h`<h3>Hlavní body</h3>${pointList}`)}
+  if (ahead) return h`${top}${planner(a, d, prep, news, points.length > 0 && h`<h3>Hlavní body</h3>${pointList}`, inner)}
   <section class="card"><div class="head"><h2>Průběh jednání</h2><div class="acts">${btn('note', 'Přidat poznámku', D, 'small')}${btn('record', 'Zapsat průběh', { id }, 'small')}</div></div>${fields('activities', a, [['transcript', { label: 'Co se na jednání dělo' }], ['outcome', { label: 'Závěr a dohoda' }]])}${papers}</section>
   ${todo('Další kroky a úkoly')}${author}`;
   return h`${top}${prepared(prep)}

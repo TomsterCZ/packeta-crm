@@ -1,5 +1,12 @@
 # Historie verzí
 
+## 0.38.0 – 2. 1. 2027
+
+- Příprava na jednání má oddíly 0 až 7: až tři hlavní cíle, body zákazníka a eskalace, vývoj spolupráce rozdělený na výsledky, kvalitu a situaci zákazníka, interní vyjednávání a ověření údajů, návrhy a nově rizika. Prázdné políčko šedě napovídá, na co myslet.
+- Podklady vpravo jsou podrobnější: meziměsíční vývoj, výhled, prostor pro slevu, dřívější námitky, signály odchodu, chybějící údaje o firmě. Po najetí se u řádku ukáže tlačítko Do programu.
+- Interní oddíly vidí jen ten, kdo jednání vede nebo má firmu na starosti, a vedení.
+- Z přípravy na jednání jde jedním klepnutím udělat podklad pro zákazníka: PDF, PowerPoint nebo Word. Interní oddíl v něm není a řádky, kde se píše o marži, se vynechají i z ostatních oddílů. Tabulky kvality služby a objemů se přidají samy.
+
 ## 0.37.0 – 2. 1. 2027
 
 - Karta firmy má záložku Kvalita služby: doručení do druhého dne, doba a vyrovnanost doručení, čekání na svoz, přesnost svozu, nevyzvednuté a poškozené zásilky a reklamace. U každého ukazatele je srovnání s ostatními zákazníky, pořadí a vývoj za rok.

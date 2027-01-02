@@ -4,7 +4,8 @@ import * as R from './recurrence.js';
 import './picker.js';
 import { monthEnd, BANDS } from './perf.js';
 import { hint } from './voice.js';
-import { fit } from './planner.js';
+import { fit, written } from './planner.js';
+import { content, sheet, docx, pptx, MIME } from './handout.js';
 import * as assistant from './assistant.js';
 
 const MENU = [['den', 'Přehled'], ['firmy', 'Firmy'], ['prilezitosti', 'Příležitosti'], ['kalendar', 'Kalendář'], ['jednani', 'Interakce'], ['ukoly', 'Úkoly'], ['smlouvy', 'Smlouvy'], ['trh', 'Výkon'], ['cenik', 'Ceník'], ['sprava', 'Správa'], ['o-aplikaci', 'O aplikaci']];
@@ -151,6 +152,12 @@ main.addEventListener('pointerleave', () => showTip(null));
 main.addEventListener('focusin', (e) => showTip(e.target.matches('.btn') ? null : e.target.closest('.has-tip')));
 main.addEventListener('focusout', () => showTip(null)); addEventListener('scroll', () => showTip(null), { capture: true, passive: true }); addEventListener('keydown', (e) => e.key === 'Escape' && showTip(null));
 
+/** Vytiskne stránku mimo aplikaci; prohlížeč ji uloží jako PDF pod daným názvem. */
+function printed(html, name) {
+  const page = Object.assign(document.createElement('div'), { id: 'print' }), title = document.title; page.innerHTML = String(html); document.body.append(page); document.body.classList.add('printing'); document.title = name;
+  addEventListener('afterprint', () => { page.remove(); document.body.classList.remove('printing'); document.title = title; }, { once: true });
+  setTimeout(() => print(), 150);
+}
 const meetings = (c, current) => c.activities.filter((a) => a.id === current || (a.status !== 'zruseno' && a.starts_at.slice(0, 10) <= addDays(S.meta.today, 60)));
 const refresh = async () => { await loadMeta(); await render(); };
 
@@ -230,13 +237,17 @@ const ACTS = {
     if (!(await ask('Smazat záznam?', 'Záznam zmizí z aplikace. Jeho původní obsah zůstane v historii změn, přiložené soubory se smažou.', { button: 'Smazat' }))) return;
     await api(`e/${x.entity}/${x.id}`, { method: 'DELETE' }); toast('Smazáno.'); await render();
   },
+  /** Podklad pro zákazníka z právě rozepsané přípravy. */
+  handout(x) {
+    const d = V.store.card, a = d.activities.find((r) => r.id === x.id), c = content(a, d, written()), name = `${c.title} ${d.company.name} ${a.starts_at.slice(0, 10)}`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ');
+    if (c.left) toast(`Vynecháno: ${plural(c.left, 'řádek', 'řádky', 'řádků')} o marži.`);
+    if (x.kind === 'pdf') return printed(sheet(c), name);
+    const url = URL.createObjectURL(new Blob([{ docx, pptx }[x.kind](c)], { type: MIME[x.kind] })), link = Object.assign(document.createElement('a'), { href: url, download: `${name}.${x.kind}` }); document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  },
   export() {
     const rows = [...$$('tbody tr', main)].map((r) => V.store.companies.find((c) => r.querySelector(`a[href="#/firma/${c.id}"]`))).filter(Boolean); // v pořadí, jak je seznam seřazený
     if (!rows.length) return toast('Seznam je prázdný.');
-    const page = Object.assign(document.createElement('div'), { id: 'print' }), title = document.title; page.innerHTML = String(V.firmyPdf(rows)); document.body.append(page); document.body.classList.add('printing');
-    document.title = `Firmy ${V.initials(S.me)} ${S.meta.today}`; // název souboru PDF
-    addEventListener('afterprint', () => { page.remove(); document.body.classList.remove('printing'); document.title = title; }, { once: true });
-    setTimeout(() => print(), 150);
+    printed(V.firmyPdf(rows), `Firmy ${V.initials(S.me)} ${S.meta.today}`);
   },
   async recurrence(x) {
     const row = find(x.entity, x.id), v = await recurrenceDialog(row.frequency, row.first_date, x.entity === 'pickups'); if (!v || v === row.frequency) return;
