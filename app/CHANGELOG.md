@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.35.1 – 2. 1. 2027
+
+- V seznamu interakcí je řádek, který se teprve uskuteční, lehce zelený.
+
 ## 0.35.0 – 2. 1. 2027
 
 - Kontaktní osoba má zaškrtávátko Hlavní kontakt. Hlavní je v seznamu první a má zelenou fajfku. Firma má nejvýš jeden, první přidaná osoba je hlavní sama od sebe.
