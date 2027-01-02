@@ -123,7 +123,7 @@ function friendly(e) {
 
 function childStmts(db, name, rowId, row, body, contacts) {
   const st = [];
-  // Preferovaný kontakt má firma nejvýš jeden.
+  // Hlavní kontakt má firma nejvýš jeden.
   if (name === 'contacts' && row.is_main) st.push(db.prepare('UPDATE contacts SET is_main=0, version=version+1 WHERE company_id=? AND id<>? AND is_main=1').bind(row.company_id, rowId));
   if (name === 'contacts') for (const [k, fs] of Object.entries(ENTITIES.contacts.fields)) {
     if (!fs.channel || !(k in body)) continue;
@@ -185,6 +185,8 @@ export async function create(db, userId, name, body) {
   }
   await checkRefs(db, spec, row, Object.keys(row));
   const contacts = JUNCTION[name] ? await contactIds(db, body.contacts, row.company_id) : null;
+  // První osoba u firmy je hlavní kontakt sama od sebe.
+  if (name === 'contacts' && !row.former && !(await db.prepare('SELECT 1 FROM contacts WHERE company_id=? AND former=0').bind(row.company_id).first())) row.is_main = 1;
   if (name === 'contacts') row.search = await contactSearch(db, row, body);
   if (name === 'tasks' && row.status !== 'otevreny') row.done_at = utc();
   const ts = utc(), rowId = id(), full = { id: rowId, ...row, created_by: userId, created_at: ts, updated_by: userId, updated_at: ts };

@@ -242,11 +242,6 @@ const ACTS = {
     if (!(await confirmChange([[x.entity === 'pickups' ? 'Svoz jezdí' : 'Opakování', R.text(row.frequency, row.first_date), R.text(v, row.first_date)]], row.topic ?? V.store.card.company.name))) return;
     await save(x.entity, x.id, { frequency: v, version: row.version }); toast('Uloženo.'); await render();
   },
-  async 'contact-main'(x) {
-    const all = V.store.card.contacts, c = all.find((p) => p.id === x.id), was = all.find((p) => p.is_main && !p.former);
-    if (!(await confirmChange([['Kontakt v seznamu firem', was?.name ?? '–', c.name]], V.store.card.company.name))) return;
-    await save('contacts', c.id, { is_main: true, version: c.version }); toast('Uloženo.'); await render();
-  },
   async 'contact-del'(x) {
     const c = find('contacts', x.id), d = V.store.card, n = d.activities.filter((a) => a.contacts.some((p) => p.id === c.id)).length, tied = n || d.agreements.some((g) => g.contacts.some((p) => p.id === c.id));
     if (!(await ask(`Smazat: ${c.name}?`, tied ? `Osoba zmizí z kontaktů firmy. V historii zůstane uvedená u svých jednání (${n}).` : 'Osoba se smaže. Původní údaje zůstanou v historii změn.', { button: 'Smazat' }))) return;

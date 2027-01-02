@@ -188,7 +188,8 @@ test('ceník mění a vidí jen CSO, u firmy je cena a zisk bez nákladů', asyn
 
 test('preferovaný kontakt je u firmy jen jeden', async () => {
   const id = await firm(), add = (name) => ok('e/contacts', { body: { company_id: id, name, is_main: true } }), a = await add('První'), b = await add('Druhá'), main = async () => (await ok('companies/' + id)).contacts.filter((c) => c.is_main).map((c) => c.id);
-  assert.deepEqual(await main(), [b.id]); await ok('e/contacts/' + a.id, { method: 'PATCH', body: { is_main: true } }); assert.deepEqual(await main(), [a.id]);
+  assert.deepEqual(await main(), [b.id]); await ok('e/contacts/' + a.id, { method: 'PATCH', body: { is_main: true } }); assert.deepEqual(await main(), [a.id]); assert.equal((await ok('companies/' + id)).contacts[0].id, a.id, 'hlavní je první');
+  const other = await firm(), x = await ok('e/contacts', { body: { company_id: other, name: 'Žofie' } }); await ok('e/contacts', { body: { company_id: other, name: 'Adam' } }); assert.deepEqual((await ok('companies/' + other)).contacts.map((c) => [c.id === x.id, c.is_main]), [[true, 1], [false, 0]], 'první osoba je hlavní sama');
 });
 
 test('seznam úkolů: hledání bez diakritiky, termín a zadavatel', async () => {
