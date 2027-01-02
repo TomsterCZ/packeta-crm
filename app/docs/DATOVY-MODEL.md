@@ -16,6 +16,7 @@ Přesná podoba je v `migrations/`, názvy polí v češtině v `src/schema.js`.
 | `carriers` | Konkurenční dopravci u firmy | IV.3 |
 | `agreements` | Dohoda o pravidelných schůzkách; vytváří termíny na 180 dní dopředu | III.4, IV.2 |
 | `activities`, `points` | Naplánovaná i proběhlá jednání, včetně kontaktů s podporou; hlavní body | III.4, IV.1, IV.4 |
+| `prep` | Příprava na jednání: text v šesti oddílech, ukládá se při psaní | přání uživatele |
 | `tasks` | Úkol s řešitelem a termínem, vazba na jednání a jeho bod | II.8, IV.9 |
 | `backlog` | Tasky na stránce O aplikaci: název, popis, barva, pořadí | přání uživatele |
 | `notes`, `files`, `file_chunks` | Poznámky, soubory do 8 MB | III.5, IV.6 |

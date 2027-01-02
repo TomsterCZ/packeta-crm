@@ -393,3 +393,12 @@ test('backlog: nová dlaždice je na konci a pořadí jde změnit', async () => 
   await ok('e/backlog/' + id, { method: 'PATCH', body: { title: 'Jiný nápad', version: 1 } }); assert.equal((await call('e/backlog/' + id, { method: 'PATCH', body: { title: 'X', version: 1 } })).status, 409); assert.equal((await call('backlog', { body: { ids: 'x' } })).status, 400);
   for (const x of [id, late]) await ok('e/backlog/' + x, { method: 'DELETE' }); assert.deepEqual(await ids(), old);
 });
+
+test('příprava na jednání se ukládá po oddílech a cizí text nepřepíše', async () => {
+  const id = await firm(), plan = (o = {}) => activity(id, { type: 'osobni', status: 'planovano', starts_at: addDays(today(), 3) + 'T10:00', ...o }), a = (await plan()).id, b = (await plan({ starts_at: addDays(today(), 9) + 'T10:00' })).id, put = (x, body, me) => call('prep/' + x, { me, body }), get = async (x) => (await ok('activities/' + x));
+  assert.deepEqual((await get(a)).prep, {}); for (const body of [{ section: 7, text: 'x', was: '' }, { section: 1, text: 5, was: '' }, { section: 1, text: 'x' }]) assert.equal((await put(a, body)).status, 400); assert.equal((await put('neni', { section: 1, text: 'x', was: '' })).status, 404);
+  assert.equal((await put(a, { section: 1, text: 'První', was: '' })).status, 200); assert.equal((await put(a, { section: 1, text: 'První', was: '' })).status, 200, 'opakované uložení nevadí'); assert.equal((await put(a, { section: 1, text: 'Druhý', was: 'První' })).status, 200);
+  const late = await put(a, { section: 1, text: 'Cizí', was: 'První' }); assert.deepEqual([late.status, late.data.text], [409, 'Druhý']); assert.deepEqual((await get(a)).prep, { 1: 'Druhý' });
+  await put(a, { section: 5, text: 'Nové boxy', was: '' }); assert.deepEqual((await get(b)).news.map((n) => [n.text, n.activity_id]), [['Nové boxy', a]]); assert.equal((await get(a)).news.length, 0);
+  await put(a, { section: 1, text: ' ', was: 'Druhý' }); assert.deepEqual((await get(a)).prep, { 5: 'Nové boxy' }); assert.equal((await call('e/activities/' + a, { method: 'DELETE' })).status, 200); assert.equal((await get(b)).news.length, 0, 's jednáním zmizí i příprava');
+});

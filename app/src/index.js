@@ -101,6 +101,7 @@ async function api(req, db, url, env) {
     if (r === 'assistant') return json(await assistant(env, db, users, me, await readJson(req)));
     if (r === 'password' && a) return json(await setPassword(db, me, a, await readJson(req)));
     if (r === 'segments') { if (!admins) throw new HttpError(403, 'Segmenty nastavuje jen admin.'); return json(await saveSegments(db, me, await readJson(req))); }
+    if (r === 'prep' && a) return json(await savePrep(db, users, me, a, await readJson(req)));
     if (r === 'backlog') return json(await orderBacklog(db, await readJson(req)));
     if (r === 'observations') return json(await addObservation(db, me, await readJson(req)), 201);
     if (r === 'handover') return json(await handover(db, users, me, await readJson(req)));
@@ -353,7 +354,20 @@ async function activityDetail(db, users, me, aid) {
   const a = await db.prepare('SELECT a.*, c.name company FROM activities a JOIN companies c ON c.id=a.company_id WHERE a.id=?').bind(aid).first();
   if (!a) throw new HttpError(404, 'Interakce neexistuje.');
   await mayOpen(db, users, me, a.company_id);
-  return { activity: a, card: await companyCard(db, a.company_id) };
+  const [card, prep, news] = await Promise.all([companyCard(db, a.company_id), all(db.prepare('SELECT section, text FROM prep WHERE activity_id=?').bind(aid)),
+    // Novinky u nás bývají pro všechny stejné, proto se nabídnou ty, které uživatel nedávno připravil jinde.
+    all(db.prepare('SELECT p.activity_id, p.text, c.name company, MAX(p.updated_at) at FROM prep p JOIN activities a ON a.id=p.activity_id JOIN companies c ON c.id=a.company_id WHERE p.updated_by=? AND p.section=5 AND p.activity_id<>? GROUP BY p.text ORDER BY at DESC LIMIT 3').bind(me.id, aid))]);
+  return { activity: a, card, prep: Object.fromEntries(prep.map((p) => [p.section, p.text])), news };
+}
+/** Průběžné ukládání přípravy. was = text, ze kterého psaní vyšlo; když ho mezitím změnil někdo jiný, nic se nepřepíše. */
+async function savePrep(db, users, me, aid, { section, text, was }) {
+  const a = await db.prepare('SELECT company_id FROM activities WHERE id=?').bind(aid).first(); if (!a) throw new HttpError(404, 'Interakce neexistuje.');
+  await mayOpen(db, users, me, a.company_id);
+  if (!Number.isInteger(section) || section < 1 || section > 6 || typeof text !== 'string' || typeof was !== 'string') bad('Neplatná příprava.'); if (text.length > 20000) bad('Text je příliš dlouhý.');
+  const ts = utc(), { meta } = was ? await (text.trim() ? db.prepare('UPDATE prep SET text=?, updated_by=?, updated_at=? WHERE activity_id=? AND section=? AND text=?').bind(text, me.id, ts, aid, section, was) : db.prepare('DELETE FROM prep WHERE activity_id=? AND section=? AND text=?').bind(aid, section, was)).run()
+    : text.trim() ? await db.prepare('INSERT OR IGNORE INTO prep (activity_id, section, text, updated_by, updated_at) VALUES (?,?,?,?,?)').bind(aid, section, text, me.id, ts).run() : { meta: { changes: 1 } };
+  if (!meta.changes) { const now = (await db.prepare('SELECT text FROM prep WHERE activity_id=? AND section=?').bind(aid, section).first())?.text ?? ''; if (now !== text) throw new HttpError(409, 'Text mezitím změnil někdo jiný.', { text: now }); }
+  return { ok: true };
 }
 
 const withFiles = (rows) => { rows.forEach((t) => (t.files = JSON.parse(t.files))); return rows; };

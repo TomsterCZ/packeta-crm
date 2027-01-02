@@ -1,5 +1,11 @@
 # Historie verzí
 
+## 0.36.0 – 2. 1. 2027
+
+- Jednání, které teprve bude, má plánovač: šest oddílů přípravy s místem na psaní nebo diktování a vpravo podklady z aplikace (úkoly a interakce od minula, stav smlouvy, závěry posledního jednání, cíle a skutečnost, marže, nabídka v košíku). Odkazy se otevřou v novém okně, tlačítko + vloží podklad do přípravy. Text se ukládá sám.
+- Pod přípravou je místo na průběh jednání a další kroky.
+- O podobě stránky rozhoduje datum a čas. Jakmile termín nastane, příprava se sbalí a je vidět zápis.
+
 ## 0.35.1 – 2. 1. 2027
 
 - V seznamu interakcí je řádek, který se teprve uskuteční, lehce zelený.

@@ -6,8 +6,8 @@ import { parse, occurrences, pickupError, DAILY } from '../public/js/recurrence.
 
 const JUNCTION = { agreements: ['agreement_contacts', 'agreement_id'], activities: ['activity_contacts', 'activity_id'] };
 const HORIZON = 180;
-// Budoucí termíny, se kterými zatím nikdo nepracoval. Termín s úkolem, poznámkou, bodem nebo souborem se při změně dohody nemaže.
-const UNTOUCHED = `DELETE FROM activities WHERE agreement_id=? AND status='planovano' AND version=1 AND starts_at>=? AND NOT EXISTS (SELECT 1 FROM tasks x WHERE x.activity_id=activities.id) AND NOT EXISTS (SELECT 1 FROM notes x WHERE x.activity_id=activities.id) AND NOT EXISTS (SELECT 1 FROM points x WHERE x.activity_id=activities.id) AND NOT EXISTS (SELECT 1 FROM files x WHERE x.target='activities' AND x.target_id=activities.id)`;
+// Budoucí termíny, se kterými zatím nikdo nepracoval. Termín s úkolem, přípravou, poznámkou, bodem nebo souborem se při změně dohody nemaže.
+const UNTOUCHED = `DELETE FROM activities WHERE agreement_id=? AND status='planovano' AND version=1 AND starts_at>=? AND NOT EXISTS (SELECT 1 FROM tasks x WHERE x.activity_id=activities.id) AND NOT EXISTS (SELECT 1 FROM notes x WHERE x.activity_id=activities.id) AND NOT EXISTS (SELECT 1 FROM points x WHERE x.activity_id=activities.id) AND NOT EXISTS (SELECT 1 FROM prep x WHERE x.activity_id=activities.id) AND NOT EXISTS (SELECT 1 FROM files x WHERE x.target='activities' AND x.target_id=activities.id)`;
 
 function clean(name, spec, v) {
   if (spec.type === 'bool') return v === true || v === 1 || v === '1' ? 1 : 0;
