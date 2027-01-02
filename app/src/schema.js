@@ -93,6 +93,7 @@ export const ENTITIES = {
     kind: en('Druh', 'document_kind', { ...R, default: 'smlouva' }), title: t('Název', R), parent_id: ref('Patří ke smlouvě', 'documents'),
     valid_from: date('Platí od', R), valid_to: date('Platí do (prázdné = bez konce)'), terms: area('Dohodnuté podmínky'),
   } },
+  backlog: { label: 'Backlog', canDelete: true, fields: { title: t('Název', R), description: area('Popis'), color: int('Barva', { max: 5, default: 0, createOnly: true }) } },
   eshops: { label: 'E-shop', canDelete: true, fields: { ...company,
     name: t('Název e-shopu', R), url: t('Adresa webu'), countries: t('Sledované země (např. CZ, SK)', { default: 'CZ' }), cart_path: area('Jak se dostat k volbě dopravy'),
   } },

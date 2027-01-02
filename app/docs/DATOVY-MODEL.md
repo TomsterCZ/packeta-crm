@@ -17,6 +17,7 @@ Přesná podoba je v `migrations/`, názvy polí v češtině v `src/schema.js`.
 | `agreements` | Dohoda o pravidelných schůzkách; vytváří termíny na 180 dní dopředu | III.4, IV.2 |
 | `activities`, `points` | Naplánovaná i proběhlá jednání, včetně kontaktů s podporou; hlavní body | III.4, IV.1, IV.4 |
 | `tasks` | Úkol s řešitelem a termínem, vazba na jednání a jeho bod | II.8, IV.9 |
+| `backlog` | Dlaždice na stránce O aplikaci: název, popis, barva, pořadí | přání uživatele |
 | `notes`, `files`, `file_chunks` | Poznámky, soubory do 8 MB | III.5, IV.6 |
 | `documents` | Smlouvy, přílohy, ceníky, akce s obdobím platnosti | III.6, IV.7 |
 | `eshops`, `observations`, `offers` | E-shop, kontrola košíku v zemi a čase, pořadí nabídek | III.7, VI.4–5 |

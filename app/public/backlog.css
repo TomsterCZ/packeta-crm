@@ -1,0 +1,21 @@
+/* Backlog na stránce O aplikaci */
+#backlog{margin-top:26px;padding-top:20px;border-top:2px solid #ed791c}
+#backlog header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#backlog header h2{font-size:20px;letter-spacing:-.3px;margin:0}
+#backlog .err,dialog.reader~dialog .err{color:#b3261e;font-size:13px;margin:0 0 10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px}
+.tile{padding:11px 13px 12px;border-radius:9px;cursor:grab;overflow-wrap:anywhere;transition:box-shadow .12s}
+.tile:hover{box-shadow:0 2px 9px #24160822}.tile:focus-visible{outline:3px solid var(--orange-bright);outline-offset:2px}
+.tile.held{opacity:.4}
+.tile h3{font-size:14px;line-height:1.3;margin:0 0 4px}
+.tile p{font-size:12.5px;line-height:1.42;margin:0;color:#40382f;white-space:pre-line}
+.c0{background:#dcebfa}.c1{background:#fde4d3}.c2{background:#dff1e0}.c3{background:#ece2f8}.c4{background:#fcf0c4}.c5{background:#fadfe6}
+.btn{font-size:13px;font-weight:600;padding:6px 13px;border:1px solid var(--line);border-radius:7px;background:var(--white);color:var(--ink)}
+.btn:hover{border-color:#b9ad9d}.btn.main{background:var(--orange);border-color:var(--orange);color:#fff}.btn.danger{color:#b3261e;margin-right:auto}.btn:disabled{opacity:.5}
+dialog:not(.reader){width:min(440px,calc(100vw - 32px));border:0;border-radius:12px;padding:20px 22px;background:var(--white);color:var(--ink);box-shadow:0 12px 50px #24160844}
+dialog:not(.reader)::backdrop{background:#24160855}
+dialog:not(.reader) h2{font-size:18px;margin:0 0 12px}dialog:not(.reader) p{font-size:14px}
+dialog:not(.reader) label{display:block;font-size:13px;font-weight:600;margin-bottom:12px}
+dialog:not(.reader) :is(input,textarea){display:block;width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:inherit;font:400 14px/1.4 inherit;font-family:inherit;resize:vertical}
+dialog:not(.reader) .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+@media print{#backlog .add{display:none}}

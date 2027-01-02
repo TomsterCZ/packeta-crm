@@ -6,6 +6,6 @@ rmSync(site, { recursive: true, force: true }); cpSync(pub, site, { recursive: t
 for (const f of readdirSync(about).filter((x) => x.endsWith('.pdf'))) cpSync(new URL(encodeURIComponent(f), about), new URL(encodeURIComponent(f), site));
 // Adresy skriptů a stylu nesou verzi, aby prohlížeč po vydání nemíchal staré soubory z mezipaměti s novými.
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')), edit = (f, fn) => { const u = new URL(f, site); writeFileSync(u, fn(readFileSync(u, 'utf8'))); };
-edit('index.html', (t) => t.replace(/(href="\/style\.css|src="\/js\/[\w-]+\.js)"/g, `$1?v=${version}"`));
+for (const f of ['index.html', 'o-aplikaci/index.html']) edit(f, (t) => t.replace(/(href="\/[\w-]+\.css|src="\/js\/[\w-]+\.js)"/g, `$1?v=${version}"`));
 for (const f of readdirSync(new URL('js/', site)).filter((x) => x.endsWith('.js'))) edit('js/' + f, (t) => t.replace(/((?:from|import) '\.\/[\w-]+\.js)'/g, `$1?v=${version}'`));
 console.log('Web je připravený v app/.site');

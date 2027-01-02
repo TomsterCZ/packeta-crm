@@ -79,6 +79,7 @@ async function api(req, db, url, env) {
     if (r === 'notifications') return json(await notifications(db, me));
     if (r === 'admin') return json(await admin(db, me, team));
     if (r === 'pricelist') { onlyCso(); return json({ rows: [...(await readPrices(db)).values()], audit: (await all(db.prepare("SELECT * FROM audit WHERE entity='pricelist' ORDER BY id DESC LIMIT 100"))).map((x) => ({ ...x, changes: JSON.parse(x.changes) })) }); }
+    if (r === 'backlog') return json({ rows: await all(db.prepare('SELECT id, title, description, color, version FROM backlog ORDER BY position, created_at')) });
     if (r === 'ares') return json(await ares(db, a, q.get('znovu')));
     if (r === 'files' && a) return getFile(db, a, q.get('nahled'));
   }
@@ -100,12 +101,20 @@ async function api(req, db, url, env) {
     if (r === 'assistant') return json(await assistant(env, db, users, me, await readJson(req)));
     if (r === 'password' && a) return json(await setPassword(db, me, a, await readJson(req)));
     if (r === 'segments') { if (!admins) throw new HttpError(403, 'Segmenty nastavuje jen admin.'); return json(await saveSegments(db, me, await readJson(req))); }
+    if (r === 'backlog') return json(await orderBacklog(db, await readJson(req)));
     if (r === 'observations') return json(await addObservation(db, me, await readJson(req)), 201);
     if (r === 'handover') return json(await handover(db, users, me, await readJson(req)));
     if (r === 'files') return json(await addFile(req, db, me, q), 201);
     if (r === 'notifications' && a === 'read') { await db.prepare('UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL').bind(utc(), me.id).run(); return json({ ok: true }); }
   }
   throw new HttpError(404, 'Adresa neexistuje.');
+}
+
+/** Nové pořadí dlaždic. Dlaždice, kterou mezitím přidal někdo jiný, zůstane na konci. */
+async function orderBacklog(db, { ids }) {
+  if (!Array.isArray(ids) || ids.length > 1000 || ids.some((x) => typeof x !== 'string')) bad('Neplatné pořadí.');
+  await db.prepare('UPDATE backlog SET position=(SELECT key FROM json_each(?1) WHERE value=backlog.id) WHERE id IN (SELECT value FROM json_each(?1))').bind(JSON.stringify([...new Set(ids)])).run();
+  return { ok: true };
 }
 
 /* ---------- správa lidí ---------- */

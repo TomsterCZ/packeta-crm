@@ -1,5 +1,9 @@
 # Historie verzí
 
+## 0.34.0 – 2. 1. 2027
+
+- O aplikaci má dole backlog: barevné dlaždice s názvem a popisem. Tlačítko Přidat založí novou, klepnutím se dlaždice upraví nebo smaže a tažením přesune. Všichni vidí stejnou nástěnku.
+
 ## 0.33.0 – 1. 1. 2027
 
 - Interakce na kartě firmy jsou stejný seznam jako všude jinde: filtry, hledání, řazení podle záhlaví. Body, poznámky a celý zápis jsou po otevření interakce.

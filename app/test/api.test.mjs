@@ -384,3 +384,11 @@ test('obrázek jde zobrazit, jiný obsah se jen stáhne', async () => {
   const see = async (f) => (await fetch(`http://127.0.0.1:${port}/api/files/${f}?klic=${fileKey}&nahled=1`)).headers, a = await see(await put('foto.png', '\x89PNG\r\n\x1a\n0000')), b = await see(await put('podvrh.png', '<script>1</script>'));
   assert.equal(a.get('content-type'), 'image/png'); assert.match(a.get('content-disposition'), /^inline/); assert.equal(b.get('content-type'), 'application/octet-stream'); assert.match(b.get('content-disposition'), /^attachment/);
 });
+
+test('backlog: nová dlaždice je na konci a pořadí jde změnit', async () => {
+  const ids = async () => (await ok('backlog')).rows.map((r) => r.id), old = await ids(); assert.ok(old.length >= 4);
+  assert.equal((await call('e/backlog', { body: { title: ' ' } })).status, 400); const { id } = await ok('e/backlog', { body: { title: 'Nápad', description: 'Popis', color: 4 } }); assert.deepEqual(await ids(), [...old, id]);
+  await ok('backlog', { body: { ids: [id, ...old] } }); assert.deepEqual(await ids(), [id, ...old]); const late = (await ok('e/backlog', { body: { title: 'Pozdější' } })).id; await ok('backlog', { body: { ids: [...old, id] } }); assert.deepEqual(await ids(), [...old, id, late], 'cizí nová zůstane na konci');
+  await ok('e/backlog/' + id, { method: 'PATCH', body: { title: 'Jiný nápad', version: 1 } }); assert.equal((await call('e/backlog/' + id, { method: 'PATCH', body: { title: 'X', version: 1 } })).status, 409); assert.equal((await call('backlog', { body: { ids: 'x' } })).status, 400);
+  for (const x of [id, late]) await ok('e/backlog/' + x, { method: 'DELETE' }); assert.deepEqual(await ids(), old);
+});
