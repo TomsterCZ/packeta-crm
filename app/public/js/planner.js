@@ -1,6 +1,7 @@
 // Příprava na jednání, které teprve bude: vlevo šest oddílů k vyplnění, vpravo podklady z aplikace.
 import { h, $, $$, S, api, label, num, pct, date, when, plural, fileLinks, nowLocal, MIC } from './ui.js';
 import { contractState } from './contracts.js';
+import { METRICS, show, edge, advice } from './quality.js';
 import { tip, taskBrief, kc, mtd, firm, reach } from './views.js';
 
 /** O tom, jestli se jednání teprve chystá, rozhoduje datum a čas. */
@@ -8,7 +9,7 @@ export const isAhead = (a) => a.status === 'planovano' && a.starts_at > nowLocal
 const SECTIONS = [
   ['Otevřené úkoly a témata', 'Dodat řešení, okomentovat, co se dělo.'],
   ['Na čem jsme se domluvili minule', 'Co z toho je hotové a co ne.'],
-  ['Jak jde obchod', 'Zeptat se na novinky u nich, projít cíl a skutečnost.'],
+  ['Jak jde obchod a kvalita služby', 'Ukázat, jak jim služba funguje a co by ji zlepšilo. Zeptat se na novinky u nich.'],
   ['Naše spolupráce z našeho pohledu', 'Co se pro ně u nás mění. Kroky podle marže.'],
   ['Co je u nás nového', 'Obecné novinky, služby a síť.'],
   ['Nápady a návrhy', 'Akce, dočasné nabídky, změny a zlepšení.'],
@@ -33,7 +34,8 @@ function sources(a, d, news) {
   const two = last ? h`${block('Poslední jednání', [act(last)])}${last.outcome && h`<p class="quote">${last.outcome}</p>`}${block('Hlavní body', d.points.filter((x) => x.activity_id === last.id).map((x) => row(x.text)))}${block('Úkoly z jednání', d.tasks.filter((t) => t.activity_id === last.id).map(task))}${block('Poznámky z jednání', d.notes.filter((n) => n.activity_id === last.id).map(note))}${last.transcript && h`<details><summary class="small">Celý zápis</summary><p class="small pre">${last.transcript}</p></details>`}${fileLinks(d.files, 'activities', last.id)}` : h`<p class="small muted">S firmou zatím žádné jednání neproběhlo.</p>`;
 
   const name = (m) => `${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}`, months = d.monthly.filter((m) => m.month <= now.slice(0, 7)).slice(0, 4), share = d.market?.value;
-  const three = h`${months.length > 0 && h`<table class="mini"><thead><tr><th>Zásilky/m</th><th class="num">Cíl</th><th class="num">Fakt</th><th class="num">Plnění</th><th></th></tr></thead><tbody>${months.map(({ month, perf: p }) => h`<tr><td>${name(month)}</td><td class="num">${num(p.target)}</td><td class="num">${num(p.actual)}</td><td class="num">${mtd(p.value)}</td><td>${p.actual != null && plus(`${name(month)}: ${num(p.actual)} zásilek${p.target != null ? ` z cíle ${num(p.target)}` : ''}${p.value != null ? `, plnění ${pct(p.value)}` : ''}`)}</td></tr>`)}</tbody></table>`}
+  const q = d.quality, fix = advice(q, d.pickups.map((p) => p.frequency).join('|'), d.company.ours), good = q && h`<table class="mini"><thead><tr><th>Kvalita služby ${+q.month.slice(5)}/${q.month.slice(0, 4)}</th><th class="num">Oni</th><th class="num">Ostatní</th><th></th></tr></thead><tbody>${METRICS.map(([k, t, , , , why]) => { const v = q.rows[0][k], e = edge(k, v, q.others[k]); return h`<tr><td title="${why}">${t}</td><td class="num"><b class="${e < 0 ? 'late' : e > 0 ? 'good' : ''}">${show(k, v)}</b></td><td class="num">${show(k, q.others[k])}</td><td>${v != null && plus(`${t}: ${show(k, v)}, ostatní zákazníci ${show(k, q.others[k])}`)}</td></tr>`; })}</tbody></table><p class="small"><a href="${home}/kvalita" target="_blank" rel="noopener">Kvalita služby</a></p>${block('Co by pomohlo', fix.map((x) => row(x.text, { sub: x.why, put: `${x.text}. ${x.why}` })))}`;
+  const three = h`${good}${months.length > 0 && h`<table class="mini"><thead><tr><th>Zásilky/m</th><th class="num">Cíl</th><th class="num">Fakt</th><th class="num">Plnění</th><th></th></tr></thead><tbody>${months.map(({ month, perf: p }) => h`<tr><td>${name(month)}</td><td class="num">${num(p.target)}</td><td class="num">${num(p.actual)}</td><td class="num">${mtd(p.value)}</td><td>${p.actual != null && plus(`${name(month)}: ${num(p.actual)} zásilek${p.target != null ? ` z cíle ${num(p.target)}` : ''}${p.value != null ? `, plnění ${pct(p.value)}` : ''}`)}</td></tr>`)}</tbody></table>`}
     <p class="small"><a href="${home}/objem" target="_blank" rel="noopener">Objem prodejů</a></p>${block('Zeptat se', ['Jak se jim daří a jaký čekají vývoj objednávek?', 'Chystají akce, sezónu nebo nový sortiment?', 'Plánují nové země, sklad nebo e-shop?', 'Mění něco u ostatních dopravců?'].map((q) => row(q)))}`;
 
   const g = d.gain, c = d.company, four = h`<ul class="src facts">${[['Sleva', c.discount == null ? '–' : pc(c.discount)], ['Marže/m', g.total == null ? '–' : kc(Math.round(g.total))], ['Marže %', pct(g.margin)], ['Marže na zásilku', g.profit == null ? '–' : kc(g.profit)], ['Náš podíl', share == null ? '–' : pct(share)]].map(([k, v]) => h`<li><span class="grow">${k}</span><b>${v}</b></li>`)}</ul><p class="small"><a href="${home}/objem" target="_blank" rel="noopener">Marže podle hmotnosti</a></p>`;

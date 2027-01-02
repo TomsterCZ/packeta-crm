@@ -3,6 +3,7 @@ import { h, $, $$, S, api, label, person, num, pct, date, when, stamp, addDays, 
 import { usualDiscount, yearPerf, sumPerf, sumShare, sumProfit, BANDS, PICKUP_DAYS } from './perf.js';
 import { contractState } from './contracts.js';
 import { planner, prepared, isAhead } from './planner.js';
+import { METRICS, show, edge, advice } from './quality.js';
 import { text as recText } from './recurrence.js';
 export const store = {}; // data právě zobrazené stránky pro akce v app.js
 const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v)).toString();
@@ -250,7 +251,7 @@ export const auditRows = (rows, withFirm) => list(rows.map((a) => h`<li><div cla
 
 const more = (rows, n, text) => h`${list(rows.slice(0, n), 'Zatím nic.')}${rows.length > n && h`<details><summary class="small">${text} (${rows.length - n})</summary><ul class="list">${rows.slice(n)}</ul></details>`}`;
 /** Záložky karty firmy; zasilky a zmeny jsou starší odkazy. Jiná část adresy je oddíl na Přehledu. */
-const TABS = { '': 'Přehled', objem: 'Objem prodejů', interakce: 'Interakce', dokumenty: 'Dokumenty', mista: 'Místa a svozy', eshopy: 'E-shopy', poznamky: 'Poznámky', historie: 'Historie' };
+const TABS = { '': 'Přehled', objem: 'Objem prodejů', kvalita: 'Kvalita služby', interakce: 'Interakce', dokumenty: 'Dokumenty', mista: 'Místa a svozy', eshopy: 'E-shopy', poznamky: 'Poznámky', historie: 'Historie' };
 export const tabOf = (x) => ({ zasilky: 'objem', zmeny: 'historie' }[x] ?? (x && TABS[x] ? x : ''));
 export async function firma(p, id, tab) {
   const d = await api('companies/' + id), c = d.company, D = { company: id }, now = S.meta.today; store.card = d; store.tasks = d.tasks;
@@ -267,7 +268,8 @@ export async function firma(p, id, tab) {
   const thisMonth = `${+d.perf.month.slice(5)}/${d.perf.month.slice(0, 4)}`;
   const volume = (more) => h`<div class="levels ${!more && 'brief'}"><section class="lvl ours"><h3>${OURS}</h3><div class="stats eight">${stat('Zásilky', live('companies', c, 'ours_month'))}${!more && h`${stat(`Cíl ${thisMonth}`, live('monthly', cur, 'target'))}${stat(`Fakt ${thisMonth}`, num(d.perf.actual), d.perf.as_of && h`<div class="small muted">k ${date(d.perf.as_of)}</div>`)}`}<div title="${MTD_NOTE}" class="stat"><span>Plnění MTD</span><b>${mtd(d.perf.value)}</b></div>${lastStat(d.last)}${more}<div class="stat" title="${SHARE_NOTE}"><span>Náš podíl</span><b>${marketPct(d.market)}</b></div></div></section>
     ${more && h`<section class="lvl whole"><h3>${WHOLE}</h3><div class="stats eight">${stat('Celkem', live('companies', c, 'size_month'))}${stat('Jistota odhadu', c.size_month == null ? '–' : live('companies', c, 'size_certainty'))}</div></section>`}
-    <section class="lvl gain"><h3>Marže</h3><div class="stats eight">${stat('Marže/m', h`<span class="${d.gain.total < 0 && 'late'}" title="${kc(d.gain.total)}">${short(d.gain.total)}${d.gain.total != null && ' Kč'}</span>`)}${stat('Marže %', pct(d.gain.margin))}${!more && stat('Marže na zásilku', kc(d.gain.profit))}</div></section></div>`;
+    <section class="lvl gain"><h3>Marže</h3><div class="stats eight">${stat('Marže/m', h`<span class="${d.gain.total < 0 && 'late'}" title="${kc(d.gain.total)}">${short(d.gain.total)}${d.gain.total != null && ' Kč'}</span>`)}${stat('Marže %', pct(d.gain.margin))}${!more && stat('Marže na zásilku', kc(d.gain.profit))}</div></section>
+    ${!more && d.quality && h`<section class="lvl qual"><h3><a class="plainlink" href="#/firma/${id}/kvalita">Kvalita služby</a></h3><div class="stats eight">${['next_day', 'delivery_hours', 'wait_hours'].map((k) => { const v = d.quality.rows[0][k], e = edge(k, v, d.quality.others[k]); return h`<div class="stat" title="Ostatní zákazníci: ${show(k, d.quality.others[k])}"><span>${METRICS.find((m) => m[0] === k)[1]}</span><b class="${e < 0 ? 'late' : e > 0 ? 'good' : ''}">${show(k, v)}</b></div>`; })}</div></section>`}</div>`;
   const sec = (key, title, acts, body) => h`<section class="card" id="s-${key}"><div class="head"><h2>${title}</h2><div class="acts">${acts}</div></div>${body}</section>`, add = (text, entity, cls = '') => btn('add', text, { ...D, entity }, 'small ' + cls);
   const deals = { documents: d.documents.filter((x) => x.kind === 'smlouva') }, meets = { activities: d.activities.filter((a) => a.status !== 'zruseno' && a.starts_at.slice(0, 10) <= addDays(now, 60)) };
   const taskLive = (t) => h`<li class="rec ${t.due_date < now && 'overdue'}">${brief('tasks', t.id, h`<b>${t.title}</b><span class="small line ${t.due_date < now ? 'late' : 'muted'}">${t.due_date < now ? 'po termínu ' : 'do '}${date(t.due_date)} · ${label('task_kind', t.kind)}${t.created_by !== S.me && ` · zadal(a) ${person(t.created_by)}`}</span>`, h`${fields('tasks', t, [['title', { wide: true }], 'kind', 'due_date', ['activity_id', { wide: true, ctx: { activities: d.activities.filter((a) => a.id === t.activity_id || meets.activities.includes(a)) }, link: t.activity_id && h`<a href="#/jednani/${t.activity_id}">otevřít jednání</a>` }], 'description'], 'two')}<div class="acts">${btn('task-done', 'Splněno', { id: t.id }, 'small main')}${btn('attach', 'Přiložit', { target: 'tasks', id: t.id }, 'small')}${taskFiles(t)}</div>`)}</li>`;
@@ -279,6 +281,7 @@ export async function firma(p, id, tab) {
   <nav class="tabs" aria-label="Karta firmy">${Object.entries(TABS).map(([k, t]) => h`<a href="#/firma/${id}${k && '/' + k}" ${k === at && h`aria-current="page"`}>${t}</a>`)}</nav>`;
   const deal = contractState(deals.documents, now), gone = c.status === 'zakaznik' && deal.state === 'skoncila' && h`<div class="alarm line"><b>Smlouva ${ended(deal)}</b>${btn('contract', 'Prodloužit', { company: id }, 'small')}</div>`; store.contracts = [{ id, name: c.name, docs: deals.documents, ...deal }];
   if (at === 'objem') return h`${top}${objem(d, p, volume, sec, add)}`;
+  if (at === 'kvalita') return h`${top}${kvalita(d, sec)}`;
   if (at === 'eshopy') return h`${top}
   ${sec('eshopy', 'E-shopy a košíky', add('Přidat e-shop', 'eshops'), d.eshops.length ? list(d.eshops.map((e) => { const obs = d.observations.filter((o) => o.eshop_id === e.id); return h`<li class="rec">${fields('eshops', e, ['name', ['url', { link: e.url && openWeb(e.url) }], ['countries', { label: 'Sledované země' }], 'cart_path'], 'three')}<div class="acts">${btn('observe', 'Zapsat kontrolu košíku', { eshop: e.id, name: e.name, countries: e.countries ?? '' }, 'small')}${del('eshops', e.id)}</div>${obs.map((o, i) => h`<details ${i === 0 && 'open'}><summary class="small">${o.country}, ${when(o.observed_at)}</summary>${obsRow(o)}${fileLinks(d.files, 'observations', o.id)} ${btn('attach', 'Přiložit snímek', { target: 'observations', id: o.id }, 'small')}</details>`)}</li>`; }), '') : none('Firma zatím nemá evidovaný e-shop.'))}`;
   if (at === 'mista') return h`${top}
@@ -326,6 +329,17 @@ function carrierShare(d) {
   <p class="small muted">Rok ${y.year}, celkem ${num(y.total_parcels)} zásilek (${label('total_source', y.total_source).toLowerCase() || 'zdroj neuveden'}).${rest < 0 && h` <span class="late">Součet dopravců je o ${num(-rest)} vyšší než celek.</span>`}</p>`;
 }
 /** Podíly hmotností, cena se slevou firmy a zisk. Náklady se tu záměrně neukazují, spravuje je CSO v Ceníku. */
+/** Průběh ukazatele za poslední rok; tečka je poslední měsíc. */
+function spark(rows, k) {
+  const v = rows.map((r) => r[k]).reverse(), has = v.filter((x) => x != null), lo = Math.min(...has), hi = Math.max(...has), y = (x) => (hi === lo ? 14 : 25 - ((x - lo) / (hi - lo)) * 22), x = (i) => 3 + (i * 114) / Math.max(1, v.length - 1);
+  return has.length > 1 && h`<svg class="spark" viewBox="0 0 120 28" width="120" height="28" role="img" aria-label="Od ${show(k, v[0])} k ${show(k, v.at(-1))}"><polyline points="${v.map((n, i) => (n == null ? '' : `${x(i).toFixed(1)},${y(n).toFixed(1)}`)).join(' ')}" fill="none" stroke="#8a8178" stroke-width="1.5" stroke-linejoin="round"/><circle cx="${x(v.length - 1)}" cy="${y(v.at(-1))}" r="3" fill="var(--ink)"/></svg>`;
+}
+function kvalita(d, sec) {
+  const q = d.quality, c = d.company; if (!q) return sec('kvalita', 'Kvalita služby', '', none('Pro firmu zatím nejsou žádná data.'));
+  const tips = advice(q, d.pickups.map((p) => p.frequency).join('|'), c.ours), [y, m] = q.month.split('-');
+  return h`${sec('kvalita', `Kvalita služby ${+m}/${y}`, '', table(['', ['Zákazník'], ['Ostatní zákazníci'], ['Pořadí'], 'Poslední rok'], METRICS.map(([k, name, , , , why]) => { const v = q.rows[0][k], e = edge(k, v, q.others[k]); return h`<tr><td title="${why}"><b>${name}</b><div class="small muted">${why}</div></td><td class="num"><b class="big ${e < 0 ? 'late' : e > 0 ? 'good' : ''}">${show(k, v)}</b></td><td class="num">${show(k, q.others[k])}</td><td class="num">${q.rank[k] ? `${q.rank[k]}. z ${q.count}` : '–'}</td><td class="has-tip">${tip(h`<div class="tb">${q.rows.map((r) => h`<div>${+r.month.slice(5)}/${r.month.slice(0, 4)}: <b>${show(k, r[k])}</b></div>`)}</div>`)}${spark(q.rows, k)}</td></tr>`; })))}
+  ${sec('doporuceni', 'Co by pomohlo', '', list(tips.map((t) => h`<li><div class="grow"><b>${t.text}</b><div class="small muted">${t.why}</div></div>${btn('task', 'Vytvořit úkol', { company: c.id, title: t.text }, 'small')}</li>`), 'Ve všem jsme na tom stejně jako u ostatních zákazníků, nebo lépe.'))}`;
+}
 function ziskovost(d, sec) {
   const g = d.gain, c = d.company; const low = (v) => v < 0 && 'late', some = (v) => num(v < 10 ? Math.round(v * 10) / 10 : Math.round(v));
   return sec('ziskovost', 'Marže podle hmotnosti', btn('shares', 'Zadat podíly', {}, 'small'), h`<div class="tight-table gain">${table(['Hmotnost', ['Podíl'], [c.discount == null ? 'Cena (Kč)' : `Cena se slevou ${pc(c.discount)} (Kč)`], ['Marže na zásilku (Kč)'], ['Marže %']], g.rows.map((r, i) => h`<tr><td>${BANDS[i][1]}</td><td class="num">${live('companies', c, r.id)}</td><td class="num">${one(r.price)}</td><td class="num ${low(r.profit)}">${one(r.profit)}</td><td class="num ${low(r.profit)}">${r.price > 0 && r.profit != null ? pct(r.profit / r.price) : '–'}</td></tr>`), null, h`<tr><td>Vážený průměr</td><td class="num ${g.share > 0 && Math.abs(g.share - 100) > 0.01 && 'late'}">${g.share ? `${num(Math.round(g.share * 100) / 100)} %` : '–'}</td><td class="num">${one(g.price)}</td><td class="num ${low(g.profit)}">${one(g.profit)}</td><td class="num ${low(g.profit)}">${g.margin == null ? '–' : pct(g.margin)}</td></tr>`)}</div>

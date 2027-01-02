@@ -1,5 +1,11 @@
 # Historie verzí
 
+## 0.37.0 – 2. 1. 2027
+
+- Karta firmy má záložku Kvalita služby: doručení do druhého dne, doba a vyrovnanost doručení, čekání na svoz, přesnost svozu, nevyzvednuté a poškozené zásilky a reklamace. U každého ukazatele je srovnání s ostatními zákazníky, pořadí a vývoj za rok.
+- Pod čísly jsou doporučení, například přidat svozový den nebo jezdit dvakrát denně. Z doporučení jde rovnou udělat úkol.
+- Hlavní ukazatele jsou i na Přehledu firmy a všechny v přípravě na jednání, oddíl 3.
+
 ## 0.36.0 – 2. 1. 2027
 
 - Jednání, které teprve bude, má plánovač: šest oddílů přípravy s místem na psaní nebo diktování a vpravo podklady z aplikace (úkoly a interakce od minula, stav smlouvy, závěry posledního jednání, cíle a skutečnost, marže, nabídka v košíku). Odkazy se otevřou v novém okně, tlačítko + vloží podklad do přípravy. Text se ukládá sám.

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { compare, edge, waiting, advice } from '../public/js/quality.js';
 import { occurrences, parse, rebase, text, monthly } from '../public/js/recurrence.js';
 import { perf, targetFor, yearPerf, sumPerf, sumProfit, BANDS } from '../public/js/perf.js';
 import { publicRecord } from '../src/register.js';
@@ -141,4 +142,11 @@ test('svoz jezdí aspoň obden, sobota je navíc', async () => {
   const { pickupError } = await import('../public/js/recurrence.js'), e = (d, n = 1) => pickupError(`FREQ=WEEKLY;INTERVAL=${n};BYDAY=${d}`);
   for (const d of ['MO,TU,WE,TH,FR', 'MO,TU,WE,TH,FR,SA', 'MO,WE,FR', 'TU,TH,SA', 'TU,TH,FR', 'MO,WE,TH']) assert.equal(e(d), '', d);
   for (const d of ['MO', 'MO,WE', 'TU,TH', 'MO,TU,FR', 'WE,SA', 'MO,WE,FR,SU']) assert.notEqual(e(d), '', d); assert.notEqual(e('MO,WE,FR', 2), ''); assert.notEqual(pickupError('FREQ=DAILY;INTERVAL=2'), '');
+});
+
+test('kvalita služby: srovnání je vážené zásilkami, pořadí podle toho, co je lepší, a doporučení sedí na rozvrh', () => {
+  const q = (company_id, parcels, next_day, wait_hours) => ({ company_id, parcels, month: '2026-12', next_day, wait_hours }), peers = [q('a', 100, 90, 30), q('b', 300, 96, 20), q('c', 100, 92, 40)], r = compare([peers[0]], peers, 'a');
+  assert.deepEqual([r.others.next_day, r.others.wait_hours, r.rank.next_day, r.rank.wait_hours, r.rank.damaged, r.count], [95, 25, 3, 2, null, 3]); assert.equal(compare([], peers, 'a'), null);
+  assert.equal(edge('wait_hours', 30, 25), -1); assert.equal(edge('next_day', 94.5, 95), 0); assert.ok(waiting(['MO', 'WE', 'FR']) > waiting(['MO', 'TU', 'WE', 'TH', 'FR']) && waiting(['MO', 'TU', 'WE', 'TH', 'FR']) > waiting(['MO', 'TU', 'WE', 'TH', 'FR'], true));
+  const say = (days, ours) => advice(r, `FREQ=WEEKLY;INTERVAL=1;BYDAY=${days}`, ours).map((x) => x.text); assert.match(say('MO,WE,FR', 500)[0], /^Přidat svoz v (úterý|čtvrtek)$/); assert.deepEqual(say('MO,TU,WE,TH,FR', 50000).slice(0, 2), ['Přidat sobotní svoz', 'Jezdit dvakrát denně']); assert.ok(!say('MO,TU,WE,TH,FR', 500).includes('Jezdit dvakrát denně'));
 });

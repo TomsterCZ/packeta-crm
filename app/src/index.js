@@ -9,6 +9,7 @@ import { aboutFirm, acrossFirms, ABOUT } from './answers.js';
 import { aliasKey, resolve, shortName } from './names.js';
 import { profitability, readPrices } from './profit.js';
 import { fileKey, guard, unlock } from './gate.js';
+import { compare } from '../public/js/quality.js';
 import { hashPassword, MIN, MAX } from './password.js';
 import { create, update, remove, topUp, auditStmt, notifyStmt } from './entities.js';
 
@@ -314,6 +315,9 @@ async function companyCard(db, cid) {
   out.facets = Object.fromEntries(['region', 'industry'].map((k) => [k, [...new Set(facets.map((x) => x[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'cs'))]));
   out.perf = currentPerf(out.monthly, today()); out.last = lastPerf(out.monthly, today()); out.market = marketShare(out.monthly, today(), c.size_month, c.ours);
   out.gain = profitability(await readPrices(db), { ...c, schedule: out.pickups.map((p) => p.frequency).join('|') });
+  const own = await all(db.prepare('SELECT * FROM quality WHERE company_id=? ORDER BY month DESC LIMIT 12').bind(cid));
+  const peers = own.length ? await all(db.prepare("SELECT q.*, m.actual parcels FROM quality q JOIN companies c ON c.id=q.company_id LEFT JOIN monthly m ON m.company_id=q.company_id AND m.month=q.month WHERE q.month=? AND c.status='zakaznik' AND c.archived=0").bind(own[0].month)) : [];
+  out.quality = compare(own, peers, cid);
   out.monthly.forEach((x) => (x.perf = (({ row, ...p }) => p)(monthPerf(out.monthly, x.month))));
   out.audit.forEach((x) => (x.changes = JSON.parse(x.changes)));
   await withContacts(db, 'activity_contacts', 'activity_id', out.activities);
